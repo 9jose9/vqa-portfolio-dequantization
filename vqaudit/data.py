@@ -19,12 +19,22 @@ UNIVERSES: dict[str, list[str]] = {
     "u10": ["VOO", "VXUS", "BND", "BNDX", "VNQ", "GLD", "AAPL", "MSFT", "NVDA", "JNJ"],
     "u15": ["VOO", "VXUS", "BND", "BNDX", "VNQ", "GLD", "AAPL", "MSFT", "NVDA",
             "JNJ", "MRK", "XOM", "WMT", "PG", "JPM"],
+    # Los nueve SPDR sectoriales originales. No es un universo del articulo
+    # auditado, y por eso mismo importa: sirve para comprobar si el mecanismo
+    # depende de aquel universo o es del metodo.
+    #
+    # Tiene dos propiedades que los otros tres no tienen. Primero, **no hay
+    # sesgo de supervivencia**: los sectores no desaparecen ni se eligen por
+    # haber rendido bien, mientras que u5, u10 y u15 se escribieron en 2025 y
+    # contienen a NVDA. Segundo, cotizan sin interrupcion desde 1999, de modo
+    # que la muestra pasa de nueve anos utiles a veinticinco.
+    "sectores": ["XLK", "XLF", "XLE", "XLV", "XLI", "XLP", "XLY", "XLU", "XLB"],
 }
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
-def download(name: str, start="2000-01-01", end="2024-12-31") -> pd.DataFrame:
+def download(name: str, start="1999-01-01", end="2024-12-31") -> pd.DataFrame:
     import yfinance as yf
 
     df = yf.download(UNIVERSES[name], start=start, end=end,

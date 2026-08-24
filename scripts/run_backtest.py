@@ -106,7 +106,12 @@ def main():
             se = sharpe_standard_error(monthly[name][:12])
             print(f"  {name:16s} {se:.3f}")
 
-        df.to_csv(f"results/backtest_{universe}_{int(args.cost_bps)}bps.csv", index=False)
+        # El rango de anos va en el nombre. Sin el, la corrida que respeta la
+        # disponibilidad de datos sobrescribia a la que empieza en 2016, porque
+        # ambas usan coste cero.
+        df.to_csv(
+            f"results/backtest_{universe}_{int(args.cost_bps)}bps"
+            f"_{years[0]}_{years[-1]}.csv", index=False)
 
 
 if __name__ == "__main__":
