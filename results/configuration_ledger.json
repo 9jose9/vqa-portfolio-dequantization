@@ -1,0 +1,30 @@
+{
+  "total": 724,
+  "detalle": {
+    "backtest": {
+      "descripcion": "4 universos x 10 brazos x 2 niveles de coste x 2 rangos de anos",
+      "n": 160
+    },
+    "permutacion_exploratoria": {
+      "descripcion": "30 permutaciones x 3 universos",
+      "n": 90
+    },
+    "permutacion_contraste": {
+      "descripcion": "200 permutaciones x 2 universos",
+      "n": 400
+    },
+    "presupuesto": {
+      "descripcion": "5 presupuestos x 3 universos",
+      "n": 15
+    },
+    "ruido_control": {
+      "descripcion": "16 realizaciones de ruido x 3 universos",
+      "n": 48
+    },
+    "ansatz": {
+      "descripcion": "3 capas x 3 entrelazadores + 2 controles clasicos",
+      "n": 11
+    }
+  },
+  "nota": "Recuento conservador de configuraciones evaluadas sobre los mismos meses. La redundancia entre ellas no se descuenta aqui: se estima como correlacion media y entra en la deflacion via el numero efectivo de pruebas."
+}

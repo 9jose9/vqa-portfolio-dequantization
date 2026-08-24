@@ -53,6 +53,7 @@ def main():
     ap.add_argument("--universes", nargs="+", default=["u5", "u10", "u15"])
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 0, 1, 2, 3])
     ap.add_argument("--cost-bps", type=float, default=0.0)
+    ap.add_argument("--first-year", type=int, default=2016)
     ap.add_argument("--last-year", type=int, default=2024)
     ap.add_argument("--respect-availability", action="store_true",
                     help="empezar en el primer ano con ventana de 5 anos completa")
@@ -60,7 +61,7 @@ def main():
 
     for universe in args.universes:
         prices = load(universe)
-        start = first_complete_year(prices) if args.respect_availability else 2016
+        start = first_complete_year(prices) if args.respect_availability else args.first_year
         years = list(range(start, args.last_year + 1))
 
         print("=" * 78)
