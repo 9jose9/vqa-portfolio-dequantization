@@ -7,3 +7,4 @@ venv/
 data/*.csv
 results/**/*.npy
 *.egg-info/
+logs/
