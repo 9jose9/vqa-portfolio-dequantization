@@ -29,6 +29,20 @@ UNIVERSES: dict[str, list[str]] = {
     # contienen a NVDA. Segundo, cotizan sin interrupcion desde 1999, de modo
     # que la muestra pasa de nueve anos utiles a veinticinco.
     "sectores": ["XLK", "XLF", "XLE", "XLV", "XLI", "XLP", "XLY", "XLU", "XLB"],
+    # Universo grande y limpio: ETF de pais de iShares (1996) mas sectoriales
+    # SPDR (1998) mas tres indices amplios. Treinta y dos activos, todos vivos
+    # desde julio de 2000, primer ano con ventana completa 2006.
+    #
+    # No hay sesgo de supervivencia: son indices de pais y de sector, no
+    # empresas elegidas por haber rendido bien. Y el tamano importa por si
+    # mismo, porque la ley de escala predice que el sesgo hacia 1/N CRECE con
+    # el numero de activos: a n = 32 el producto acumulado de cosenos vale
+    # e^-16 en la cola, de modo que casi todos los pesos deberian ser
+    # indistinguibles entre si.
+    "amplio": ["EWA", "EWC", "EWD", "EWG", "EWH", "EWI", "EWJ", "EWK", "EWL",
+               "EWM", "EWN", "EWO", "EWP", "EWQ", "EWS", "EWU", "EWW", "EWY",
+               "EWZ", "EZU", "IWM", "QQQ", "SPY", "XLB", "XLE", "XLF", "XLI",
+               "XLK", "XLP", "XLU", "XLV", "XLY"],
 }
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"

@@ -1,0 +1,14 @@
+{
+  "universo": "sectores",
+  "anos": [
+    2004,
+    2024
+  ],
+  "meses": 252,
+  "correlacion_media": 0.6074436706645061,
+  "configuraciones": 725,
+  "equivalente_independiente": 23.5,
+  "umbral_deflactado_z": 3.3104495225943733,
+  "umbral_sin_deflactar_z": 1.6449,
+  "metrica": "diferencia de Sharpe frente a 1/N, estadistico de Ledoit-Wolf"
+}

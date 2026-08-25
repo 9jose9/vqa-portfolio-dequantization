@@ -13,6 +13,7 @@ antes, y fingir lo contrario seria subestimar la busqueda.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import warnings
 from pathlib import Path
@@ -31,8 +32,13 @@ SEEDS = [42, 0, 1, 2, 3]
 
 
 def main():
-    prices = load("sectores")
-    years = list(range(first_complete_year(prices), 2025))
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--universe", default="sectores")
+    ap.add_argument("--first-year", type=int, default=None)
+    args = ap.parse_args()
+
+    prices = load(args.universe)
+    years = list(range(args.first_year or first_complete_year(prices), 2025))
 
     series = {}
     for name in BASELINES:
@@ -52,7 +58,7 @@ def main():
     threshold = critical_z(n_configs, rho, 0.05)
 
     declaration = {
-        "universo": "sectores",
+        "universo": args.universe,
         "anos": [years[0], years[-1]],
         "meses": int(len(reference)),
         "correlacion_media": rho,
@@ -62,7 +68,7 @@ def main():
         "umbral_sin_deflactar_z": 1.6449,
         "metrica": "diferencia de Sharpe frente a 1/N, estadistico de Ledoit-Wolf",
     }
-    Path("results/threshold_declaration.json").write_text(
+    Path(f"results/threshold_{args.universe}.json").write_text(
         json.dumps(declaration, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print()

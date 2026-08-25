@@ -40,6 +40,15 @@ GRIDS = {
         "descripcion": "3 capas x 3 entrelazadores + 2 controles clasicos",
         "n": 3 * 3 + 2,
     },
+    "vqa_fuerte": {
+        "descripcion": "1 configuracion pre-especificada x 2 universos",
+        "n": 2,
+    },
+    "universo_amplio": {
+        "descripcion": ("32 activos: 10 brazos x 2 costes, 5 presupuestos, "
+                        "16 ruidos, 200 permutaciones"),
+        "n": 10 * 2 + 5 + 16 + 200,
+    },
 }
 
 

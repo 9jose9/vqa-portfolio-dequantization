@@ -33,16 +33,19 @@ BASELINES = ["equal_weight", "max_sharpe", "min_variance", "risk_parity", "inver
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--universe", default="sectores")
+    ap.add_argument("--first-year", type=int, default=None,
+                    help="por defecto, el primero con ventana completa")
     args = ap.parse_args()
 
-    declaration = json.loads(Path("results/threshold_declaration.json").read_text())
+    declaration = json.loads(
+        Path(f"results/threshold_{args.universe}.json").read_text())
     threshold = float(declaration["umbral_deflactado_z"])
     print(f"umbral deflactado declarado: z = {threshold:.4f}")
     print(f"umbral sin deflactar       : z = {declaration['umbral_sin_deflactar_z']}")
     print()
 
     prices = load(args.universe)
-    years = list(range(first_complete_year(prices), 2025))
+    years = list(range(args.first_year or first_complete_year(prices), 2025))
     print(f"universo {args.universe}: {prices.shape[1]} activos, {years[0]}-{years[-1]}")
 
     series, timings = {}, {}

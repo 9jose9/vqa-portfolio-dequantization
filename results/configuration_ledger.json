@@ -1,5 +1,5 @@
 {
-  "total": 724,
+  "total": 967,
   "detalle": {
     "backtest": {
       "descripcion": "4 universos x 10 brazos x 2 niveles de coste x 2 rangos de anos",
@@ -24,6 +24,14 @@
     "ansatz": {
       "descripcion": "3 capas x 3 entrelazadores + 2 controles clasicos",
       "n": 11
+    },
+    "vqa_fuerte": {
+      "descripcion": "1 configuracion pre-especificada x 2 universos",
+      "n": 2
+    },
+    "universo_amplio": {
+      "descripcion": "32 activos: 10 brazos x 2 costes, 5 presupuestos, 16 ruidos, 200 permutaciones",
+      "n": 241
     }
   },
   "nota": "Recuento conservador de configuraciones evaluadas sobre los mismos meses. La redundancia entre ellas no se descuenta aqui: se estima como correlacion media y entra en la deflacion via el numero efectivo de pruebas."
