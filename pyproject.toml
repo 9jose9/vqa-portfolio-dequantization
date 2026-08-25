@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Que hace realmente el ansatz variacional en optimizacion cuantica de carteras"
 requires-python = ">=3.10"
 dependencies = [
+    "PyPortfolioOpt>=1.5",
     "numpy>=1.26",
     "pandas>=2.0",
     "scipy>=1.11",
