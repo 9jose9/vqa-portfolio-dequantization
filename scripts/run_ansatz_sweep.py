@@ -16,6 +16,8 @@ from __future__ import annotations
 import argparse
 import warnings
 
+from pathlib import Path
+
 import pandas as pd
 
 from vqaudit.ansatz import classical_cosine, classical_tanh
@@ -50,13 +52,27 @@ def main():
     arms["equal_weight"] = baseline_strategy("equal_weight")
     arms["max_sharpe"] = baseline_strategy("max_sharpe")
 
+    # Se guarda DESPUES DE CADA configuracion, no al final. Simular circuitos
+    # cuesta del orden de una hora por configuracion, y una version que solo
+    # escribiese al terminar obligaria a tirar todo el trabajo hecho si hubiera
+    # que interrumpirla. Ya paso una vez.
+    path = Path(f"results/ansatz_sweep_{args.universe}.csv")
+    done = set()
     rows = []
+    if path.exists():
+        previous = pd.read_csv(path)
+        rows = previous.to_dict("records")
+        done = set(previous["estrategia"])
+        print(f"  reanudando: {len(done)} configuraciones ya hechas")
+
     for name, fn in arms.items():
+        if name in done:
+            continue
         rows.append(summarise(run_years(prices, years, fn), name))
-        print(f"  {name:22s} listo")
+        pd.DataFrame(rows).to_csv(path, index=False)
+        print(f"  {name:22s} listo y guardado")
 
     df = pd.DataFrame(rows).sort_values("sharpe_agregado", ascending=False)
-    df.to_csv(f"results/ansatz_sweep_{args.universe}.csv", index=False)
     print()
     print(
         df[["estrategia", "retorno_medio_anual", "sharpe_agregado",
