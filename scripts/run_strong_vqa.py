@@ -86,7 +86,7 @@ def main():
     reference = series["equal_weight"]
     print()
     print("CONTRASTE DECLARADO  diferencia de Sharpe frente a 1/N (Ledoit-Wolf)")
-    print(f"{'estrategia':16s} {'dif Sharpe':>11s} {'z':>8s} {'p':>8s} {'supera 3.31':>12s}")
+    print(f"{'estrategia':16s} {'dif Sharpe':>11s} {'z':>8s} {'p':>8s} {'supera umbral':>13s}")
     results = []
     for name, values in series.items():
         if name == "equal_weight":
