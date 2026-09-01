@@ -112,3 +112,77 @@ def effective_trials(n_trials: int, rho: float) -> float:
         else:
             hi = mid
     return 0.5 * (lo + hi)
+
+
+# --------------------------------------------------------------------------
+# Version sin suponer equicorrelacion
+# --------------------------------------------------------------------------
+
+def empirical_max_distribution(
+    correlation: np.ndarray,
+    n_configs: int,
+    n_draws: int = 40_000,
+    seed: int = 0,
+) -> np.ndarray:
+    """Distribucion del maximo bajo la nula usando la correlacion REAL.
+
+    `prob_max_below` supone que todas las configuraciones estan igualmente
+    correlacionadas entre si, que es una aproximacion comoda pero falsa: las
+    semillas de un mismo metodo se parecen mucho mas entre si que a un metodo
+    distinto. Aqui se sustituye la aproximacion por simulacion directa a partir
+    de la matriz observada.
+
+    Cuando hay mas configuraciones contabilizadas que series disponibles --que es
+    el caso, 967 frente a nueve-- se replica la estructura de bloques observada
+    hasta alcanzar `n_configs`, lo cual conserva la heterogeneidad de la
+    correlacion en lugar de aplanarla a su media.
+    """
+    corr = np.asarray(correlation, dtype=float)
+    k = len(corr)
+    if n_configs < k:
+        corr = corr[:n_configs, :n_configs]
+        k = n_configs
+
+    # Los bloques de la DIAGONAL reciben la correlacion observada, que conserva
+    # su heterogeneidad interna. Los de fuera reciben la correlacion media entre
+    # configuraciones.
+    #
+    # Es importante no usar `np.kron(ones, corr)` aqui, que fue el primer
+    # intento: esa construccion pone `corr[a, a] = 1` en los bloques fuera de la
+    # diagonal, es decir crea copias PERFECTAMENTE correlacionadas, y entonces el
+    # numero efectivo de pruebas se queda clavado en `k` por muchas
+    # configuraciones que se declaren. El umbral salia plano en n y la deflacion
+    # habria resultado demasiado indulgente.
+    off_mean = float(corr[~np.eye(k, dtype=bool)].mean()) if k > 1 else 0.0
+    reps = int(np.ceil(n_configs / k))
+    big = np.full((reps * k, reps * k), off_mean)
+    for i in range(reps):
+        big[i * k:(i + 1) * k, i * k:(i + 1) * k] = corr
+    np.fill_diagonal(big, 1.0)
+    big = big[:n_configs, :n_configs]
+
+    # Proyeccion al cono PSD: replicar bloques puede sacar de el.
+    eigenvalues, vectors = np.linalg.eigh(big)
+    eigenvalues = np.maximum(eigenvalues, 1e-10)
+    factor = vectors * np.sqrt(eigenvalues)
+
+    rng = np.random.default_rng(seed)
+    maxima = np.empty(n_draws)
+    chunk = max(1, 2_000_000 // n_configs)
+    done = 0
+    while done < n_draws:
+        size = min(chunk, n_draws - done)
+        draws = rng.standard_normal((size, n_configs)) @ factor.T
+        draws /= np.sqrt(np.diag(big))
+        maxima[done:done + size] = draws.max(axis=1)
+        done += size
+    return maxima
+
+
+def empirical_deflated_pvalue(z_observed: float, maxima: np.ndarray) -> float:
+    """Valor p deflactado a partir de la distribucion simulada del maximo."""
+    return float((np.asarray(maxima) >= z_observed).mean())
+
+
+def empirical_critical_z(maxima: np.ndarray, level: float = 0.05) -> float:
+    return float(np.quantile(np.asarray(maxima), 1.0 - level))
