@@ -23,7 +23,8 @@ import pandas as pd
 from vqaudit.ansatz import classical_cosine, classical_tanh
 from vqaudit.backtest import run_years, summarise
 from vqaudit.data import load
-from vqaudit.strategies import baseline_strategy, layered_vqa_strategy, vqa_strategy
+from vqaudit.strategies import (baseline_strategy, fast_layered_vqa_strategy,
+                                vqa_strategy)
 
 warnings.filterwarnings("ignore")
 
@@ -46,7 +47,7 @@ def main():
     arms = {}
     for layers in args.layers:
         for entangler in args.entanglers:
-            arms[f"vqc_L{layers}_{entangler}"] = layered_vqa_strategy(layers, entangler)
+            arms[f"vqc_L{layers}_{entangler}"] = fast_layered_vqa_strategy(layers, entangler)
     arms["control_coseno"] = vqa_strategy(readout=classical_cosine)
     arms["control_tanh"] = vqa_strategy(readout=classical_tanh)
     arms["equal_weight"] = baseline_strategy("equal_weight")

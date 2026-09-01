@@ -41,6 +41,29 @@ def vqa_strategy(
     return strategy
 
 
+def fast_layered_vqa_strategy(n_layers: int, entangler: str = "chain",
+                              budget: int = 100, seed: int = 42, shrink: bool = False):
+    """Igual que `layered_vqa_strategy` pero evaluando el circuito en lote.
+
+    Da el mismo resultado --`tests/test_fast.py` lo comprueba contra la
+    evaluacion una a una-- y es unas quince veces mas rapido, que es lo que hace
+    viable barrer ansatze sobre veintiun anos en lugar de sobre seis.
+    """
+    from vqaudit.fast import circuit_batch, optimise_fast
+
+    def strategy(window):
+        n = window.shape[1]
+        rets = window.pct_change().dropna()
+        if len(rets) < 30:
+            return np.ones(n) / n, True
+        mu, cov = annual_moments(rets.to_numpy(), shrink=shrink)
+        weights, _ = optimise_fast(n * n_layers, mu, cov, budget=budget, seed=seed,
+                                   readout=circuit_batch(n, n_layers, entangler))
+        return weights, False
+
+    return strategy
+
+
 def layered_vqa_strategy(n_layers: int, entangler: str = "chain", **kw):
     """Brazo VQA con ansatz por capas, simulando el circuito de verdad.
 

@@ -80,3 +80,37 @@ def test_different_seeds_give_different_starting_points():
     a, _ = optimise_fast(len(mu), mu, cov, budget=0, seed=1)
     b, _ = optimise_fast(len(mu), mu, cov, budget=0, seed=2)
     assert not np.allclose(a, b)
+
+
+# --------------------------------------------- circuito simulado en lote
+
+def test_the_broadcast_circuit_matches_the_closed_form():
+    """Una capa con cadena tiene forma cerrada, asi que el circuito difundido
+    debe reproducirla. Es la comprobacion que autoriza a usar la difusion."""
+    from vqaudit.fast import circuit_batch
+    readout = circuit_batch(7, 1, "chain")
+    batch = np.random.default_rng(0).normal(size=(6, 7))
+    np.testing.assert_allclose(readout(batch), closed_form_batch(batch), atol=1e-12)
+
+
+def test_the_broadcast_circuit_matches_one_at_a_time():
+    """Y para ansatze sin forma cerrada, contra la evaluacion una a una."""
+    from vqaudit.ansatz import layered_expvals
+    from vqaudit.fast import circuit_batch
+
+    n, layers = 6, 2
+    readout = circuit_batch(n, layers, "ring")
+    batch = np.random.default_rng(1).normal(size=(5, n * layers))
+    expected = np.array([layered_expvals(row, n, layers, "ring") for row in batch])
+    np.testing.assert_allclose(readout(batch), expected, atol=1e-12)
+
+
+def test_optimising_through_the_circuit_matches_the_closed_form_route():
+    """El optimizador debe dar lo mismo por los dos caminos cuando coinciden."""
+    from vqaudit.fast import circuit_batch
+    mu, cov = _problem(n_assets=7)
+    a, cost_a = optimise_fast(7, mu, cov, budget=40, seed=42)
+    b, cost_b = optimise_fast(7, mu, cov, budget=40, seed=42,
+                              readout=circuit_batch(7, 1, "chain"))
+    np.testing.assert_allclose(a, b, atol=1e-9)
+    assert cost_a == pytest.approx(cost_b, abs=1e-9)
