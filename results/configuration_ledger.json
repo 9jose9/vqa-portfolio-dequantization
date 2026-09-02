@@ -1,5 +1,5 @@
 {
-  "total": 967,
+  "total": 1063,
   "detalle": {
     "backtest": {
       "descripcion": "4 universos x 10 brazos x 2 niveles de coste x 2 rangos de anos",
@@ -32,6 +32,26 @@
     "universo_amplio": {
       "descripcion": "32 activos: 10 brazos x 2 costes, 5 presupuestos, 16 ruidos, 200 permutaciones",
       "n": 241
+    },
+    "mecanismo_del_orden": {
+      "descripcion": "3 ordenes construidos + 40 aleatorios + 1/N sobre amplio; posterior al umbral declarado",
+      "n": 44
+    },
+    "ruido_hardware": {
+      "descripcion": "8 niveles de despolarizacion x 2 universos",
+      "n": 16
+    },
+    "mecanismo_posicional": {
+      "descripcion": "11 posiciones del bloque IWM/QQQ/SPY sobre amplio",
+      "n": 11
+    },
+    "h1_semillas": {
+      "descripcion": "3 brazos x 5 semillas sobre sectores, menos las 3 ya contadas en el barrido",
+      "n": 12
+    },
+    "ansatz_sectores": {
+      "descripcion": "3 capas x 3 entrelazadores + 2 controles + 2 clasicos sobre el universo limpio",
+      "n": 13
     }
   },
   "nota": "Recuento conservador de configuraciones evaluadas sobre los mismos meses. La redundancia entre ellas no se descuenta aqui: se estima como correlacion media y entra en la deflacion via el numero efectivo de pruebas."

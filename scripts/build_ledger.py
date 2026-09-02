@@ -49,6 +49,38 @@ GRIDS = {
                         "16 ruidos, 200 permutaciones"),
         "n": 10 * 2 + 5 + 16 + 200,
     },
+    # Posterior a la declaracion del umbral de amplio, y por eso se anota aparte.
+    # Anadirlas SUBE el umbral, nunca lo baja, de modo que incluirlas solo puede
+    # perjudicar a una eventual afirmacion de ventaja: es la direccion segura.
+    # Los contrastes ya publicados con el umbral anterior siguen siendo validos
+    # porque ninguno lo superaba, y con mas configuraciones lo superarian menos.
+    "mecanismo_del_orden": {
+        "descripcion": ("3 ordenes construidos + 40 aleatorios + 1/N sobre "
+                        "amplio; posterior al umbral declarado"),
+        "n": 3 + 40 + 1,
+    },
+    # El barrido de ruido NO es una busqueda de configuracion ganadora: cada
+    # nivel es una prediccion declarada de antemano sobre la direccion del
+    # efecto, no un candidato a mejor resultado. Se cuenta igualmente, porque el
+    # criterio del registro es "toda evaluacion que produjo una serie comparable
+    # con 1/N" y no "toda evaluacion que aspiraba a ganar".
+    "ruido_hardware": {
+        "descripcion": "8 niveles de despolarizacion x 2 universos",
+        "n": 8 * 2,
+    },
+    "mecanismo_posicional": {
+        "descripcion": "11 posiciones del bloque IWM/QQQ/SPY sobre amplio",
+        "n": 11,
+    },
+    "h1_semillas": {
+        "descripcion": "3 brazos x 5 semillas sobre sectores, menos las 3 ya contadas en el barrido",
+        "n": 12,
+    },
+    "ansatz_sectores": {
+        "descripcion": ("3 capas x 3 entrelazadores + 2 controles + 2 clasicos "
+                        "sobre el universo limpio"),
+        "n": 13,
+    },
 }
 
 
