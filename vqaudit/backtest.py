@@ -50,7 +50,21 @@ def run_year(
     window_years: int = 5,
     cost_bps: float = 0.0,
     min_rows: int = 252,
+    track_drift: bool = False,
 ) -> YearResult:
+    """Backtest rodante de un ano.
+
+    `track_drift` decide contra que se mide el turnover. Con `False` --el valor
+    heredado-- la cartera retenida es el peso OBJETIVO del mes anterior, de modo
+    que una estrategia cuyo objetivo no cambia registra turnover cero. Es lo que
+    hace que 1/N salga con 0,000 exacto, que es imposible: los precios se mueven
+    dentro del mes y volver a la equiponderada exige operar.
+
+    Con `True` la cartera retenida es la que dejaron los precios, `w_i (1+r_i)`
+    renormalizada, que es el turnover que un gestor pagaria de verdad. Se deja
+    como opcion y no como cambio directo porque afecta a todas las cifras del
+    proyecto, y el efecto se mide antes de decidir.
+    """
     returns = prices.pct_change()
     n_assets = prices.shape[1]
 
@@ -75,10 +89,17 @@ def run_year(
         block = returns.loc[month: month + pd.DateOffset(months=1) - pd.DateOffset(days=1)]
         if len(block) == 0:
             monthly.append(0.0)
+            held = w
         else:
             gross = float((1.0 + (block * w).sum(axis=1)).prod() - 1.0)
             monthly.append(gross - turnover * cost_bps / 1e4)
-        held = w
+            if track_drift:
+                growth = (1.0 + block).prod(axis=0).to_numpy(dtype=float)
+                drifted = w * growth
+                total = drifted.sum()
+                held = drifted / total if total > 0 else w
+            else:
+                held = w
 
     return YearResult(year, np.array(monthly), np.array(turnovers), weights, fallbacks)
 

@@ -109,3 +109,52 @@ def test_window_shrinkage_detects_silent_sample_loss():
     clean = window_shrinkage(prices, 2020, window_years=5)
     assert clean["fraccion_conservada"] > 0.99
     assert clean["activos_incompletos"] == []
+
+
+def test_drift_makes_equal_weight_pay_turnover():
+    """La cartera equiponderada NO tiene turnover cero.
+
+    Los precios se mueven dentro del mes, de modo que volver a 1/N el dia del
+    rebalanceo exige operar. Que el motor registrase 0,000 exacto era un
+    artefacto de medir contra el peso objetivo en lugar de contra el realizado, y
+    abarataba al benchmark justo en la comparacion que sostiene el trabajo.
+    """
+    import numpy as np
+    import pandas as pd
+
+    from vqaudit.backtest import run_year
+    from vqaudit.strategies import baseline_strategy
+
+    rng = np.random.default_rng(0)
+    days = pd.date_range("2015-01-01", "2021-12-31", freq="B")
+    prices = pd.DataFrame(
+        100 * np.exp(np.cumsum(rng.normal(0.0003, 0.011, (len(days), 4)), axis=0)),
+        index=days, columns=list("ABCD"))
+
+    fn = baseline_strategy("equal_weight")
+    sin_deriva = run_year(prices, 2021, fn, track_drift=False)
+    con_deriva = run_year(prices, 2021, fn, track_drift=True)
+
+    assert sin_deriva.mean_turnover == 0.0
+    assert con_deriva.mean_turnover > 0.0
+
+
+def test_drift_does_not_change_gross_returns():
+    """La deriva solo cambia contra que se mide el turnover. Sin costes, los
+    retornos deben ser identicos; si cambiaran, estaria alterando la cartera."""
+    import numpy as np
+    import pandas as pd
+
+    from vqaudit.backtest import run_year
+    from vqaudit.strategies import baseline_strategy
+
+    rng = np.random.default_rng(1)
+    days = pd.date_range("2015-01-01", "2021-12-31", freq="B")
+    prices = pd.DataFrame(
+        100 * np.exp(np.cumsum(rng.normal(0.0003, 0.011, (len(days), 4)), axis=0)),
+        index=days, columns=list("ABCD"))
+
+    fn = baseline_strategy("min_variance")
+    a = run_year(prices, 2021, fn, track_drift=False, cost_bps=0.0)
+    b = run_year(prices, 2021, fn, track_drift=True, cost_bps=0.0)
+    np.testing.assert_allclose(a.monthly_returns, b.monthly_returns, atol=1e-12)
