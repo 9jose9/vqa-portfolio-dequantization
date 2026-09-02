@@ -25,6 +25,8 @@ from __future__ import annotations
 import argparse
 import warnings
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -106,27 +108,42 @@ def main():
     print()
 
     def evaluate(order, label):
+        if label == "equal_weight":
+            return summarise(run_years(prices, years, baseline_strategy("equal_weight")),
+                             label)
         res = run_years(prices[order], years, vqa_strategy())
         record = summarise(res, label)
         record["orden"] = ",".join(order)
         return record
 
-    rows = [
-        evaluate(tickers, "alfabetico"),
-        evaluate(grouped, "agrupado"),
-        evaluate(inter, "intercalado"),
-    ]
-
+    # El plan entero se construye ANTES de evaluar nada, y de una sola pasada del
+    # generador, para que `aleatorio_k` designe el mismo orden se reanude o no.
+    # Si las permutaciones se sortearan dentro del bucle, saltarse las ya hechas
+    # desplazaria el generador y los rotulos dejarian de corresponderse.
     rng = np.random.default_rng(7)
-    randoms = []
-    for k in range(args.n_random):
-        randoms.append(evaluate(list(rng.permutation(tickers)), f"aleatorio_{k}"))
-    rows.extend(randoms)
-    rows.append(summarise(run_years(prices, years, baseline_strategy("equal_weight")),
-                          "equal_weight"))
+    plan = [(tickers, "alfabetico"), (grouped, "agrupado"), (inter, "intercalado")]
+    plan += [(list(rng.permutation(tickers)), f"aleatorio_{k}")
+             for k in range(args.n_random)]
+    plan.append((tickers, "equal_weight"))
+
+    # Se guarda DESPUES DE CADA evaluacion, como en `run_ansatz_sweep`. Son
+    # cuarenta y cuatro backtests de treinta y dos activos, media hora larga, y
+    # escribir solo al final significa perderlo todo ante cualquier interrupcion.
+    path = Path(f"results/ordering_mechanism_{args.universe}.csv")
+    rows, done = [], set()
+    if path.exists():
+        previous = pd.read_csv(path)
+        rows = previous.to_dict("records")
+        done = set(previous["estrategia"])
+        print(f"reanudando: {len(done)} de {len(plan)} ordenes ya evaluados")
+
+    for order, label in plan:
+        if label in done:
+            continue
+        rows.append(evaluate(order, label))
+        pd.DataFrame(rows).to_csv(path, index=False)
 
     df = pd.DataFrame(rows)
-    df.to_csv(f"results/ordering_mechanism_{args.universe}.csv", index=False)
 
     fixed = df[df["estrategia"].isin(
         ["alfabetico", "agrupado", "intercalado", "equal_weight"])]

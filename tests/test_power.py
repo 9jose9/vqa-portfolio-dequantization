@@ -57,30 +57,47 @@ def test_the_minimum_detectable_effect_has_the_declared_power():
     assert power_at(mde, se, 1.645) == pytest.approx(0.80, abs=1e-6)
 
 
-@pytest.mark.slow
 def test_the_minimum_detectable_effect_is_recovered_by_simulation():
     """El contraste que hace creible el numero.
 
     Se inyecta un efecto del tamano del MDE en series simuladas y se comprueba
     que el contraste lo detecta cerca del 80% de las veces.
+
+    El efecto se inyecta **con el mismo proceso generador** con el que se calculo
+    el MDE, y esa es toda la sustancia del test. La version anterior simulaba
+    `common + shift` contra `common`: dos series identicas salvo una constante,
+    sin ruido propio. Ahi la diferencia es determinista, el error tipico sale
+    diez veces menor que aquel del que salio el MDE, y la potencia daba 1,000 por
+    construccion. Media el MDE contra un diseno que no era el suyo.
+
+    La asercion sobre el error tipico esta para que eso no vuelva a pasar
+    inadvertido: si la simulacion se desvia del diseno, falla ahi y dice por que,
+    en lugar de fallar en la potencia y parecer un problema de la formula.
     """
     base_a, base_b = _pair(T=252)
-    se = sharpe_difference_se(base_a, base_b)
+    se_reference = sharpe_difference_se(base_a, base_b)
     mde = minimum_detectable_sharpe(base_a, base_b, threshold=1.645, power=0.80)
     # Un desplazamiento de la media que produzca esa diferencia de Sharpe.
     shift = mde * base_b.std(ddof=0)
 
-    rng = np.random.default_rng(5)
-    detections = 0
-    trials = 150
-    for _ in range(trials):
-        common = rng.normal(0.006, 0.04, size=252)
-        out = sharpe_difference_test(common + shift, common, n_boot=250,
-                                     seed=int(rng.integers(1e6)))
+    detections, ses = 0, []
+    trials = 300
+    for k in range(trials):
+        a, b = _pair(T=252, edge=shift, seed=1000 + k)
+        # `n_boot=1`: el estadistico es `diferencia / error_tipico` y no depende
+        # del bootstrap, que solo interviene en `p_bootstrap`. Remuestrear aqui
+        # multiplicaba por cien el coste sin cambiar lo que se mide.
+        out = sharpe_difference_test(a, b, n_boot=1, seed=k)
+        ses.append(out["error_tipico"])
         if out["estadistico"] > 1.645:
             detections += 1
+
+    assert np.mean(ses) == pytest.approx(se_reference, rel=0.10), (
+        "la simulacion no reproduce el error tipico con el que se calculo el "
+        f"MDE: {np.mean(ses):.6f} frente a {se_reference:.6f}")
+
     rate = detections / trials
-    assert 0.65 < rate < 0.92, f"potencia empirica {rate:.3f}"
+    assert 0.72 < rate < 0.88, f"potencia empirica {rate:.3f}"
 
 
 def test_months_required_scales_quadratically_with_the_inverse_effect():
