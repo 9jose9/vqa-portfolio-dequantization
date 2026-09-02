@@ -1,15 +1,27 @@
 # ¿Qué hace realmente el ansatz variacional en optimización cuántica de carteras?
 
-Auditoría de los algoritmos cuánticos variacionales (VQA) aplicados a
-construcción de carteras, y del trabajo propio *Stable and Diversified Portfolio
-Optimization using Variational Quantum Algorithms* en particular.
+Análisis de la construcción variacional que la línea de aprendizaje por refuerzo
+cuántico y políticas variacionales usa para construir carteras: medir `⟨Z_i⟩` por
+qubit y normalizar clásicamente. Se caracteriza qué hace ese mapa, con qué
+decisiones no documentadas se juega su resultado, y qué haría falta medir para
+sostener una afirmación de ventaja. Incluye trabajo propio del mismo grupo, que
+se declara.
 
 ## La tesis
 
-> Las ventajas reportadas para VQA en optimización de carteras son atribuibles a
-> una **reparametrización clásica e infra-optimizada del símplex** que sesga la
-> solución hacia la cartera equiponderada. Y 1/N ya bate a la media-varianza
-> fuera de muestra por razones conocidas desde DeMiguel, Garlappi y Uppal (2009).
+> La construcción es una **reparametrización clásica del símplex** cuyo resultado
+> lo deciden tres cosas que nadie declara —el orden de los activos, el
+> presupuesto del optimizador y la semilla— y no el circuito. Con los
+> competidores adecuados y la búsqueda contabilizada, no queda ventaja. Y 1/N ya
+> bate a la media-varianza fuera de muestra por razones conocidas desde DeMiguel,
+> Garlappi y Uppal (2009).
+
+**Sobre qué se apoya.** Todas las afirmaciones empíricas de este repositorio se
+sostienen sobre experimentos propios, ejecutables desde `scripts/`, sobre cinco
+universos de los cuales tres no tienen sesgo de supervivencia. No se reproducen
+ni se citan cifras publicadas por nadie como evidencia: cuando el resultado
+contradice a un trabajo previo —incluido el nuestro— lo que se contrasta es la
+construcción, no su tabla.
 
 Tres afirmaciones, en orden decreciente de generalidad.
 
@@ -64,18 +76,47 @@ vqaudit/
   weights.py    el mapa de lectura y sus dos propiedades no enunciadas
   baselines.py  1/N, Markowitz, mínima varianza, paridad de riesgo, inversa de vol
   optimise.py   Adam común a todos los brazos; el presupuesto es una variable
-  backtest.py   motor rodante con costes y turnover
-  data.py       universos y auditoría de disponibilidad
+  fast.py       evaluación en lote del circuito, quince veces más rápida
+  backtest.py   motor rodante con costes y turnover, con y sin deriva
+  data.py       cinco universos y auditoría de disponibilidad
+  noise.py      canal despolarizante y su forma cerrada contraída
+  sharpe_test.py  Ledoit-Wolf con HAC y bootstrap estudentizado
+  deflation.py  umbral deflactado por la búsqueda, con y sin equicorrelación
+  stats.py      Holm por familia, bootstrap estacionario, contraste pareado
 ```
 
 ## Reproducir
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                  # 49 pruebas
+pytest -q                  # 172 pruebas
 ```
+
+Las cifras exactas y el entorno congelado están en `REPRODUCE.md`. El protocolo
+se fijó en `ANALYSIS_PLAN.md` antes de ejecutar la batería, y sus desviaciones
+están declaradas en la adenda de ese mismo fichero.
 
 ## Estado
 
-En construcción. El resultado analítico está cerrado y probado; los experimentos
-empíricos están en curso.
+El resultado analítico está cerrado y probado: la identidad se verifica contra el
+simulador de estados, contra el de matriz densidad con ruido, y a lo largo de un
+backtest completo con discrepancia de 4e-08.
+
+La batería empírica está ejecutada sobre cinco universos, tres sin sesgo de
+supervivencia. Los resultados están en `docs/findings.md`, en diecisiete
+secciones. Los principales:
+
+- **Ninguno de los veinticinco brazos VQA sobrevive a Holm** sobre la métrica
+  primaria, en ningún universo ni a ningún nivel de coste. El único brazo que
+  sobrevive en todo el proyecto es `risk_parity`, una heurística clásica.
+- El **orden de los activos** decide el resultado, y no hay mecanismo que lo
+  explique: fallaron las dos hipótesis contrastadas. Mover tres tickers a lo
+  largo de la cadena abre el mismo rango que permutar los treinta y dos.
+- El **ruido de hardware** degrada la cartera hacia 1/N y no hacia el azar, de
+  modo que un experimento en hardware puede parecer que funciona justo cuando el
+  circuito ha dejado de elegir.
+- El **VQA fuerte**, preespecificado y con las cuatro debilidades corregidas,
+  falla el umbral que se declaró antes de ejecutarlo.
+
+Queda abierto el contraste de H1 con semillas, y una decisión editorial que no es
+técnica y está descrita al final de `docs/paper_outline.md`.
