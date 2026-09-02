@@ -216,3 +216,89 @@ cinco universos deja sitio real para que salga al reves.
 - **No se reportara el mejor tamano como resultado.** Se reporta la curva entera.
 - **Las 40 configuraciones nuevas entran en el registro** y suben el umbral
   deflactado, como todas las demas.
+
+---
+
+# Pre-especificacion del barrido de esfuerzo, 2026-09-02
+
+**Congelado antes de ejecutarlo.** Este commit contiene la prediccion y el
+instrumental, y ningun resultado.
+
+## Por que existe: una objecion propia, y es correcta
+
+Todo el argumento sobre **dinamica de optimizacion** se ha contrastado con un
+unico optimizador (Adam), un unico paso (0,01) y una unica inicializacion
+(`randn`). El barrido de presupuesto exploro un eje, pero **solo para el brazo
+cuantico**: los controles clasicos emparejados, `control_coseno` y
+`control_tanh`, nunca se barrieron. Concluir «no hay ventaja» habiendo explorado
+un solo punto del espacio de optimizacion es precisamente el tipo de atajo que
+este trabajo denuncia, cometido en la direccion contraria.
+
+Lo que **no** esta en duda es la expresividad: la salida es un punto del simplex
+de dimension `n-1` y ninguna configuracion del optimizador puede cambiar eso. Lo
+que se contrasta aqui es lo unico que queda abierto, que es si el circuito tiene
+mejor **sesgo inductivo** o es **mas facil de entrenar**.
+
+## La regla que hace que el resultado signifique algo
+
+**Todo lo que se le da al circuito se le da a su control.** Mismo optimizador,
+mismo paso, misma inicializacion, mismos reinicios, mismo presupuesto. Afinar el
+brazo cuantico y dejar el clasico en su configuracion por defecto encontraria una
+ventaja que seria de ajuste, no de metodo.
+
+Y **el presupuesto se cuenta en evaluaciones de la funcion de coste, no en
+pasos**: Adam con diferencias centradas gasta `2n+1` por paso y SPSA gasta dos,
+de modo que igualar pasos regalaria el experimento a SPSA por un factor de `n`.
+Los cien pasos del articulo con nueve activos son **1.901 evaluaciones**.
+
+## La rejilla, fijada
+
+| eje | valores |
+|---|---|
+| Brazos | `vqc_L1_chain` (el auditado), `control_coseno`, `control_tanh` |
+| Optimizador | Adam, SPSA, Nelder-Mead |
+| Paso | Adam 0,003 / 0,01 / 0,03 / 0,1; SPSA 0,05 / 0,2; Nelder-Mead no lo usa |
+| Presupuesto | **200, 2.000, 20.000** evaluaciones |
+| Inicializacion | `randn`, `small` (sigma 0,1), `uniform` (**arranque caliente exactamente en 1/N**) |
+| Reinicios | 1 y 8, **repartiendo** el presupuesto, elegidos por coste de entrenamiento |
+| Ventanas | 12, repartidas por el universo sectorial 2004-2024 |
+
+La inicializacion `uniform` merece constar: con `theta_i = pi/2` el mapa da
+exactamente la equiponderada, de modo que el circuito **arranca en la cartera que
+tiene que batir**. Es la mejor oportunidad que se le puede dar.
+
+## Etapa 2, declarada ahora para que no sea un anadido posterior
+
+De la etapa 1 sale **una configuracion por brazo**, la de menor **coste de
+entrenamiento medio**. Nunca la de mejor resultado fuera de muestra: seleccionar
+por eso es el error que el trabajo denuncia. Esas configuraciones, y solo esas,
+pasan al backtest completo con contraste de Ledoit-Wolf.
+
+## Prediccion, declarada antes de medir
+
+- **P1 (entrenabilidad).** Con la mejor configuracion de cada uno, el circuito
+  **no** alcanza un coste de entrenamiento medio mejor que el mejor de sus dos
+  controles.
+- **P2 (transferencia).** Aunque lo alcanzara, la ventaja fuera de muestra no
+  superara el suelo de ruido de inicializacion medido en la seccion 19,
+  **0,120** de Sharpe.
+- **P3 (el arranque caliente).** Partir de 1/N no producira una cartera que bata
+  a 1/N fuera de muestra de forma consistente entre ventanas.
+
+## Que lo haria falso, y por que se corre
+
+Si el circuito entrena mejor **y** eso se transfiere fuera de muestra por encima
+del suelo de ruido, entonces la construccion tiene un sesgo inductivo util que
+solo aparece bien optimizada. Seria un resultado **mejor que el actual** y
+cambiaria la conclusion del articulo de «no aporta» a «no aporta como se usa,
+pero si optimizada asi».
+
+Se declara que la objecion que motiva este experimento es razonable y que el
+resultado no esta decidido: el eje del optimizador es real y estaba sin explorar.
+
+## Que NO se hara
+
+- No se anadiran valores a la rejilla despues de ver los resultados.
+- No se seleccionara ninguna configuracion por su resultado fuera de muestra.
+- No se afinara el circuito sin afinar identicamente sus controles.
+- Las configuraciones nuevas entran en el registro y suben el umbral deflactado.
