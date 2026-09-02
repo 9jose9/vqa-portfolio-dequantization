@@ -70,3 +70,32 @@ def test_sharpe_standard_error_shrinks_with_sample_size():
     long = sharpe_standard_error(rng.normal(0.02, 0.03, size=240))
     short = sharpe_standard_error(rng.normal(0.02, 0.03, size=12))
     assert long < short / 2
+
+
+def test_holm_by_family_corrects_within_each_family_only():
+    """Un brazo no debe verse penalizado por cuantos brazos haya en OTRO
+    universo. Si lo estuviera, la familia declarada no seria la aplicada."""
+    from vqaudit.stats import holm_by_family
+
+    solo = holm_by_family({"a": {"x": 0.02, "y": 0.30}})
+    acompanado = holm_by_family({
+        "a": {"x": 0.02, "y": 0.30},
+        "b": {"p": 0.01, "q": 0.01, "r": 0.01, "s": 0.01},
+    })
+    assert solo["a"]["x"] == acompanado["a"]["x"]
+
+
+def test_holm_by_family_matches_holm_within_a_family():
+    from vqaudit.stats import holm_bonferroni, holm_by_family
+
+    ps = {"x": 0.001, "y": 0.02, "z": 0.4}
+    assert holm_by_family({"u": ps})["u"] == holm_bonferroni(ps)
+
+
+def test_holm_by_family_is_stricter_than_the_raw_pvalue():
+    """Control de sentido: con cuatro contrastes, un p de 0,03 ya no pasa."""
+    from vqaudit.stats import holm_by_family
+
+    out = holm_by_family({"u": {"a": 0.03, "b": 0.2, "c": 0.5, "d": 0.9}})["u"]
+    assert out["a"]["p"] == 0.03
+    assert not out["a"]["rechaza"]

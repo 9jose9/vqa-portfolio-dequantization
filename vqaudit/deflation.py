@@ -186,3 +186,42 @@ def empirical_deflated_pvalue(z_observed: float, maxima: np.ndarray) -> float:
 
 def empirical_critical_z(maxima: np.ndarray, level: float = 0.05) -> float:
     return float(np.quantile(np.asarray(maxima), 1.0 - level))
+
+
+def pairwise_correlation_matrix(series: dict) -> "tuple[np.ndarray, list[str]]":
+    """Matriz de correlacion entre configuraciones de **distinta longitud**.
+
+    `average_correlation` apila las series en una matriz, lo cual exige que todas
+    tengan el mismo numero de meses. En cuanto se cruzan universos deja de ser
+    cierto --u5 arranca en 2018 y sectores en 2004-- y revienta con un
+    `ValueError` de dimensiones. Ese fallo estuvo vivo desde el principio y hacia
+    que la deflacion **cruzando universos no se calculase nunca**: el CSV se
+    escribia antes del bloque de contabilidad, de modo que solo se perdia el
+    resumen impreso y nadie lo notaba.
+
+    Aqui se alinea por fecha y se correlaciona por pares sobre los meses que
+    ambas comparten, que es lo que corresponde: dos brazos de universos distintos
+    sí compiten sobre el calendario que solapan, y suponerlos incorrelacionados
+    deflactaria de mas.
+
+    Recibe `{nombre: pandas.Series indexada por fecha}`.
+    """
+    import pandas as pd
+
+    frame = pd.DataFrame(series)
+    corr = frame.corr(min_periods=12).to_numpy(dtype=float)
+    # Pares sin solape suficiente quedan NaN. Se tratan como incorrelacionados,
+    # que es la hipotesis conservadora: baja la correlacion media y por tanto
+    # SUBE el umbral.
+    corr = np.nan_to_num(corr, nan=0.0)
+    np.fill_diagonal(corr, 1.0)
+    return corr, list(frame.columns)
+
+
+def average_off_diagonal(corr: np.ndarray) -> float:
+    """Correlacion media fuera de la diagonal de una matriz ya calculada."""
+    corr = np.asarray(corr, dtype=float)
+    if len(corr) < 2:
+        return 0.0
+    off = corr[~np.eye(len(corr), dtype=bool)]
+    return float(np.clip(np.nanmean(off), 0.0, 0.999))

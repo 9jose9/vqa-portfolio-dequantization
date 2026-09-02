@@ -81,3 +81,21 @@ def sharpe_standard_error(returns: np.ndarray, periods_per_year: int = 12) -> fl
     n = len(r)
     sr = r.mean() / (r.std(ddof=1) + 1e-12)
     return float(np.sqrt((1 + 0.5 * sr**2) / n) * np.sqrt(periods_per_year))
+
+
+def holm_by_family(pvalues: dict[str, dict[str, float]], level: float = 0.05) -> dict:
+    """Holm-Bonferroni aplicado **por familia**, que es como lo declara el plan.
+
+    `ANALYSIS_PLAN.md` fija la familia = universo: los brazos de un universo se
+    corrigen entre si y no contra los de otro, porque son los que compiten sobre
+    los mismos meses. Corregir todo junto seria mas conservador pero responderia
+    a otra pregunta.
+
+    Existe porque durante un tiempo el proyecto declaro Holm sobre la metrica
+    primaria --el Sharpe agregado-- y solo lo aplicaba sobre la secundaria, la
+    diferencia de retorno medio, en `run_backtest`. Declarar un contraste y
+    ejecutar otro es exactamente el descuido que este trabajo audita.
+
+    Recibe `{familia: {brazo: p}}` y devuelve `{familia: {brazo: {...}}}`.
+    """
+    return {family: holm_bonferroni(ps, level) for family, ps in pvalues.items()}

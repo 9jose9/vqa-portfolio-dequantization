@@ -92,3 +92,43 @@ def test_the_simulated_marginals_are_standard_normal():
     draws = rng.standard_normal((40_000, 15)) @ factor.T
     assert draws.std(axis=0).mean() == pytest.approx(1.0, abs=0.02)
     assert abs(draws.mean()) < 0.02
+
+
+def test_pairwise_correlation_handles_series_of_different_length():
+    """El caso que hacia reventar a `average_correlation`: universos con
+    distinto numero de meses. Es el fallo que impidio calcular la deflacion
+    cruzada durante todo el proyecto."""
+    import pandas as pd
+
+    from vqaudit.deflation import pairwise_correlation_matrix
+
+    rng = np.random.default_rng(0)
+    largo = pd.date_range("2004-01-01", periods=252, freq="MS")
+    corto = pd.date_range("2018-01-01", periods=84, freq="MS")
+    base = pd.Series(rng.normal(size=252), index=largo)
+
+    corr, names = pairwise_correlation_matrix({
+        "sectores:a": base,
+        "sectores:b": base + pd.Series(rng.normal(0, 0.1, 252), index=largo),
+        "u5:a": pd.Series(rng.normal(size=84), index=corto),
+    })
+    assert corr.shape == (3, 3)
+    assert np.allclose(np.diag(corr), 1.0)
+    # Las dos de sectores comparten casi todo, asi que su correlacion es alta.
+    assert corr[0, 1] > 0.9
+
+
+def test_pairs_without_overlap_count_as_uncorrelated():
+    """Sin meses en comun no hay correlacion estimable. Tratarlos como cero es
+    la eleccion conservadora, porque baja la media y sube el umbral."""
+    import pandas as pd
+
+    from vqaudit.deflation import (average_off_diagonal,
+                                   pairwise_correlation_matrix)
+
+    rng = np.random.default_rng(1)
+    a = pd.Series(rng.normal(size=60), index=pd.date_range("2000-01-01", periods=60, freq="MS"))
+    b = pd.Series(rng.normal(size=60), index=pd.date_range("2010-01-01", periods=60, freq="MS"))
+    corr, _ = pairwise_correlation_matrix({"a": a, "b": b})
+    assert corr[0, 1] == 0.0
+    assert average_off_diagonal(corr) == 0.0
