@@ -96,3 +96,123 @@ VQA) para `run_backtest`, más 5 presupuestos, más 9 combinaciones de
 capa/entrelazador, más 2 controles clásicos, más 30 permutaciones. La corrección
 de Holm se aplica por familia dentro de cada universo, y el número de
 configuraciones se reporta íntegro aunque no todas entren en el mismo contraste.
+
+---
+
+# Adenda de desviaciones, 2026-09-02
+
+El cuerpo de arriba queda **como se congeló**. Reescribirlo destruiría lo único
+que lo hace valer, que es su marca temporal. Lo que sigue registra en qué se
+apartó el trabajo de lo planeado, con el motivo y la dirección del efecto.
+
+## 1. Se amplió el universo, y el plan decía que no
+
+El apartado 5 declara: «No se ampliará el universo de activos. Los tres conjuntos
+son los del artículo auditado». Se añadieron dos:
+
+- **sectores**: los nueve SPDR sectoriales, 2004–2024, 252 meses.
+- **amplio**: 32 ETF de país y de sector, 2006–2024, 228 meses.
+
+**Motivo.** Los tres universos originales se escribieron en 2025 y contienen a
+NVDA. El apartado 5 justificaba no corregir ese sesgo diciendo que corregirlo
+cambiaría el objeto de estudio, y eso era un error de razonamiento: mantiene el
+objeto y añade el control que dice si el mecanismo depende de aquel universo o es
+del método. Sin los universos limpios, la sección 9 de `findings.md` —donde H2 se
+comporta al revés que en u15— no existiría.
+
+**Dirección del efecto.** Contra el método, no a favor. En sectores y amplio el
+VQA rinde peor en términos relativos que en u15, y en amplio queda por debajo de
+los dos clásicos principales. Ampliar no fue buscar un universo donde ganara: fue
+encontrar dos donde pierde más. Un desvío que hubiera ido en la otra dirección
+exigiría mucha más justificación que este.
+
+## 2. H2 no tiene el signo que se predijo, y el signo depende del universo
+
+El plan declaraba que H2 podía resultar falsa sin que el trabajo perdiera valor,
+y así se reporta. Lo que no estaba previsto es que **el signo dependiera del
+universo**: se cumple en sectores y falla en u15 y amplio. No se ha identificado
+qué propiedad lo decide. Se reporta como cabo suelto, no como hallazgo.
+
+## 3. Holm se declaró sobre la métrica primaria y durante meses se aplicó a la
+secundaria
+
+La tabla del apartado 4 fija el Sharpe agregado como primaria y Holm por familia
+como corrección. `holm_bonferroni` solo se invocaba sobre los p-valores de la
+diferencia de retorno medio. Corregido; `findings.md` §16 tiene el resultado.
+Ninguno de los veinticinco brazos VQA sobrevive.
+
+## 4. La contabilidad de configuraciones creció de 725 a 1.040
+
+El apartado 6 enumeraba la batería prevista. El proyecto ejecutó más: dos
+universos nuevos, el contraste de permutación formal, el VQA fuerte, el barrido
+de ruido, el mecanismo del orden y el barrido de ansatz sobre el universo limpio.
+Todas están en `results/configuration_ledger.json` con su familia. Añadir
+configuraciones **sube** el umbral deflactado —de z = 3,3104 a z = 3,7455— de modo
+que declararlas solo puede perjudicar a una afirmación de ventaja. Ningún
+contraste ya reportado cambia de signo.
+
+## 5. Lo que NO se desvió
+
+La métrica primaria no ha cambiado en ningún momento. El brazo por defecto sigue
+siendo 100 pasos, paso 0,01, semilla 42 y covarianza sin shrinkage. No se ha
+afinado ningún brazo para que gane ni para que pierda. Y ningún año aislado se
+reporta como resultado.
+
+---
+
+# Pre-especificacion del barrido de tamano, 2026-09-02
+
+**Congelado antes de ejecutarlo.** El commit que introduce esta seccion es su
+marca temporal. Si esta seccion y los resultados entran en el mismo commit, la
+pre-especificacion **no vale** y hay que reportarla como analisis exploratorio.
+
+## Por que existe
+
+La pregunta es si el VQA mejora su posicion relativa en universos de otro tamano.
+Es legitima y esta abierta, pero es exactamente la forma que tiene el error que
+este trabajo denuncia: barrer una dimension hasta encontrar la celda que gana y
+narrar esa. Se contrasta con prediccion declarada y reportando todas las celdas.
+
+Lo que hay hoy **no es** un contraste de tamano: son cinco universos que difieren
+en tamano *y* en periodo, clase de activo y sesgo de supervivencia. La fraccion
+hacia 1/N va 0,81 (n=15), 0,59 (n=9) y 0,55 (n=32), que ni siquiera es monotona,
+porque no mide `n` sino cinco cosas a la vez.
+
+## El diseno, fijado
+
+| decision | valor | motivo |
+|---|---|---|
+| Universo base | **amplio**, 32 activos, 2006-2024 | limpio, y el unico con activos suficientes para subconjuntos grandes |
+| Tamanos | **4, 8, 12, 16, 20, 24, 28, 32** | |
+| Subconjuntos | **5 por tamano, anidados** dentro de cada extraccion | anidar reduce la varianza entre tamanos y aisla `n` |
+| Orden dentro del subconjunto | **alfabetico** | es la convencion del proveedor; mantenerla evita confundir tamano con orden |
+| Semilla del VQA | **una por extraccion**, de la lista declarada 42, 0, 1, 2, 3 | la media por tamano promedia ruido de subconjunto y de inicializacion a la vez, con 40 corridas en vez de 200 |
+| Brazos | vqa (presupuesto 100) y los cinco clasicos | |
+| Metricas | Sharpe agregado, fraccion hacia 1/N, turnover | |
+
+## Prediccion, declarada antes de medir
+
+Se deriva de la ley de escala ya establecida, `E[<Z_k>] = exp(-k sigma^2/2)`: la
+cola de la cadena se aplana exponencialmente con la posicion, de modo que a mayor
+`n` mas indistinguibles son los pesos del final.
+
+- **P1.** La fraccion del camino hacia 1/N **crece** con `n`. Spearman positivo.
+- **P2.** La diferencia entre el mejor VQA y el mejor clasico **decrece** con `n`.
+- **P3.** En ningun tamano el VQA supera al mejor clasico por mas que el suelo de
+  ruido de inicializacion medido en la seccion 19, que es **0,120** de Sharpe.
+
+## Que haria falso esto, y por que se corre
+
+Si existe un regimen de `n` donde el VQA mejora de forma **sistematica** su
+posicion frente a los clasicos, la ley de escala esta incompleta y ese es un
+resultado publicable por si mismo, mejor que el actual. No se considera
+improbable hasta el punto de no medirlo: la no monotonia de la fraccion entre los
+cinco universos deja sitio real para que salga al reves.
+
+## Que NO se hara
+
+- **No se anadiran tamanos despues de ver los resultados.** La rejilla esta fija
+  arriba.
+- **No se reportara el mejor tamano como resultado.** Se reporta la curva entera.
+- **Las 40 configuraciones nuevas entran en el registro** y suben el umbral
+  deflactado, como todas las demas.
