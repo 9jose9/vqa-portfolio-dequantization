@@ -160,3 +160,113 @@ def figure_noise_control(vqa_sharpe: float, noise_sharpe: np.ndarray,
     ax.legend(frameon=False, fontsize=8, loc="upper center",
               bbox_to_anchor=(0.5, 1.45), ncol=3)
     return _save(fig, name)
+
+
+def figure_noise_collapse(levels, fraction, sharpe, equal_sharpe,
+                          universe_label="", note=None,
+                          name="noise_collapse"):
+    """La trampa: el circuito deja de elegir y el Sharpe apenas cae.
+
+    Es la figura central del articulo, y por eso lleva las dos series juntas. La
+    de la izquierda muestra que la cartera se va a 1/N; la de la derecha, que el
+    Sharpe no se entera. Separadas, cada una parece un resultado menor; juntas
+    dicen que la metrica que se reporta no ve el fallo.
+    """
+    _setup()
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.2, 2.9))
+    x = np.arange(len(levels))
+    labels = [f"{p:g}" for p in levels]
+
+    ax.plot(x, fraction, "o-", color=ACCENT, linewidth=1.5, markersize=4)
+    ax.axhline(1.0, color=MUTED, linestyle=":", linewidth=1.1)
+    ax.text(0, 1.0, " la equiponderada", fontsize=7.5, va="bottom", color=MUTED)
+    ax.set_xticks(x); ax.set_xticklabels(labels)
+    ax.set_ylim(0, 1.08)
+    ax.set_xlabel("ruido despolarizante p")
+    ax.set_ylabel("fraccion del camino hacia 1/N")
+
+    bx.plot(x, sharpe, "o-", color=INK, linewidth=1.5, markersize=4)
+    bx.axhline(equal_sharpe, color=MUTED, linestyle=":", linewidth=1.1)
+    # Se rotula la linea en vez de poner leyenda: con la curva descendiendo de
+    # izquierda a derecha, cualquier caja de leyenda cae encima de los datos.
+    bx.text(0.02, equal_sharpe, " equiponderada", fontsize=7.5, va="bottom",
+            color=MUTED)
+    bx.set_xticks(x); bx.set_xticklabels(labels)
+    bx.set_xlabel("ruido despolarizante p")
+    bx.set_ylabel("Sharpe agregado")
+
+    # La anotacion es el argumento entero: al maximo ruido el circuito ya no
+    # elige --la izquierda lo dice-- y sigue por encima del benchmark.
+    span = max(sharpe) - min(sharpe)
+    bx.set_ylim(min(equal_sharpe, min(sharpe)) - 0.25 * span,
+                max(sharpe) + 0.35 * span)
+    bx.annotate(note or "aqui ya no elige",
+                xy=(len(levels) - 1, sharpe[-1]),
+                xytext=(len(levels) - 3.9, max(sharpe) + 0.05 * span),
+                fontsize=7.5, color=ACCENT, ha="left",
+                arrowprops=dict(arrowstyle="->", color=ACCENT, linewidth=0.9,
+                                connectionstyle="arc3,rad=-0.25"))
+    if universe_label:
+        fig.suptitle(universe_label, fontsize=8.5, color=MUTED, y=1.02)
+    fig.tight_layout()
+    return _save(fig, name)
+
+
+def figure_size_scaling(sizes, vqa, best_classical, equal, name="size_scaling"):
+    """Crecer el universo no le da margen al circuito, se lo quita.
+
+    Se dibujan los tres niveles y no solo la diferencia, porque el punto es que
+    el VQA queda SIEMPRE entre 1/N y el mejor clasico: bate al benchmark que esta
+    literatura usa y pierde contra el que no usa, a todos los tamanos.
+    """
+    _setup()
+    fig, ax = plt.subplots(figsize=(6.0, 3.2))
+    x = np.asarray(sizes, dtype=float)
+
+    ax.fill_between(x, equal, vqa, color=LIGHT, alpha=0.55,
+                    label="ventaja sobre 1/N")
+    ax.fill_between(x, vqa, best_classical, color=ACCENT, alpha=0.16,
+                    label="lo que le falta al mejor clasico")
+    ax.plot(x, best_classical, "s-", color=INK, linewidth=1.4, markersize=4,
+            label="mejor clasico")
+    ax.plot(x, vqa, "o-", color=ACCENT, linewidth=1.5, markersize=4, label="VQA")
+    ax.plot(x, equal, "^:", color=MUTED, linewidth=1.2, markersize=4,
+            label="equiponderada")
+
+    ax.set_xlabel("numero de activos")
+    ax.set_ylabel("Sharpe agregado")
+    ax.set_xticks(x)
+    ax.set_ylim(min(equal) - 0.03, max(best_classical) + 0.03)
+    # La leyenda va DEBAJO: las cuatro series ocupan toda la caja y cualquier
+    # posicion interior tapaba datos.
+    ax.legend(frameon=False, fontsize=8, ncol=4, loc="upper center",
+              bbox_to_anchor=(0.5, -0.22), handlelength=1.6, columnspacing=1.2)
+    return _save(fig, name)
+
+
+def figure_effort_robustness(arms, labels, name="effort_robustness"):
+    """El control clasico llega al mismo optimo desde cualquier sitio. El
+    circuito no.
+
+    `arms` es {nombre: [costes por configuracion]}. Se dibuja la distribucion
+    completa y no solo el mejor, porque el hallazgo no es el minimo --que
+    tambien-- sino la DISPERSION: la version clasica del mapa es robusta a todo y
+    la cuantica es fragil a todo.
+    """
+    _setup()
+    fig, ax = plt.subplots(figsize=(6.0, 3.0))
+    colours = [MUTED, LIGHT, ACCENT]
+    for i, (key, values) in enumerate(arms.items()):
+        v = np.asarray(values, dtype=float)
+        y = np.full_like(v, i, dtype=float) + np.random.default_rng(i).normal(0, 0.06, len(v))
+        ax.scatter(v, y, s=13, color=colours[i % len(colours)],
+                   edgecolor=INK, linewidth=0.25, alpha=0.75, zorder=2)
+        ax.scatter([v.min()], [i], s=70, marker="|", color=INK, zorder=3,
+                   linewidth=1.6)
+    ax.set_yticks(range(len(arms)))
+    ax.set_yticklabels(labels)
+    ax.set_xlabel("coste de entrenamiento alcanzado (menor es mejor)\n"
+                  "cada punto es una de las 126 configuraciones; "
+                  "la barra es el mejor de cada brazo", fontsize=8.5)
+    ax.invert_xaxis()
+    return _save(fig, name)
