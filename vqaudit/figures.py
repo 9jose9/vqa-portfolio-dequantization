@@ -66,8 +66,8 @@ def figure_weight_blocks(weights_by_date: dict[str, np.ndarray], labels: list[st
     ax.set_xticks(range(0, len(dates), step))
     ax.set_xticklabels([dates[i] for i in range(0, len(dates), step)],
                        rotation=90, fontsize=7)
-    ax.set_ylabel("activo, en el orden en que se asigna a los cables")
-    fig.colorbar(im, ax=ax, label="peso", fraction=0.025, pad=0.02)
+    ax.set_ylabel("asset, in the order assigned to wires")
+    fig.colorbar(im, ax=ax, label="weight", fraction=0.025, pad=0.02)
     return _save(fig, name)
 
 
@@ -84,18 +84,18 @@ def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
 
     ax.hist(perm_returns * 100, bins=18, color=LIGHT, edgecolor=MUTED, linewidth=0.6)
     ax.axvline(alphabetical * 100, color=ACCENT, linewidth=1.6,
-               label="orden alfabetico (el del articulo)")
+               label="alphabetical order")
 
     centre = float(np.median(perm_returns)) * 100
     ax.annotate("", xy=(centre - method_spread * 50, ax.get_ylim()[1] * 0.82),
                 xytext=(centre + method_spread * 50, ax.get_ylim()[1] * 0.82),
                 arrowprops=dict(arrowstyle="<->", color=INK, linewidth=1.1))
     ax.text(centre, ax.get_ylim()[1] * 0.86,
-            f"1/N frente a Markowitz: {method_spread*100:.1f} puntos",
+            f"1/N vs. mean-variance: {method_spread*100:.1f} points",
             ha="center", fontsize=8)
 
-    ax.set_xlabel("retorno medio anual (%) al permutar el orden de los activos")
-    ax.set_ylabel("permutaciones")
+    ax.set_xlabel("mean annual return (%) under permutations of the asset order")
+    ax.set_ylabel("permutations")
     ax.legend(frameon=False, fontsize=8, loc="upper right")
     return _save(fig, name)
 
@@ -112,18 +112,18 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
     x = np.arange(len(budgets))
 
     ax.plot(x, sharpe, "o-", color=INK, linewidth=1.4, markersize=4,
-            label="Sharpe agregado")
+            label="aggregate Sharpe")
     ax.axhline(reference_sharpe, color=MUTED, linestyle=":", linewidth=1.1,
-               label="equiponderada")
+               label="equal weight")
     ax.set_xticks(x)
     ax.set_xticklabels([str(b) for b in budgets])
-    ax.set_xlabel("pasos del optimizador")
-    ax.set_ylabel("Sharpe agregado")
+    ax.set_xlabel("optimiser steps")
+    ax.set_ylabel("aggregate Sharpe")
 
     twin = ax.twinx()
     twin.plot(x, equal_fraction, "s--", color=ACCENT, linewidth=1.2, markersize=4,
-              label="cercania a 1/N")
-    twin.set_ylabel("fraccion del camino hacia 1/N", color=ACCENT)
+              label="closeness to 1/N")
+    twin.set_ylabel("fraction of the way to 1/N", color=ACCENT)
     twin.tick_params(axis="y", colors=ACCENT)
     twin.spines["right"].set_visible(True)
     twin.spines["right"].set_color(ACCENT)
@@ -132,7 +132,7 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
         ax.axvline(list(budgets).index(paper_budget), color=INK, linewidth=0.8,
                    alpha=0.35)
         ax.text(list(budgets).index(paper_budget), min(sharpe),
-                " presupuesto del articulo", fontsize=7.5, va="bottom")
+                " budget used in the literature", fontsize=7.5, va="bottom")
 
     handles = ax.get_legend_handles_labels()[0] + twin.get_legend_handles_labels()[0]
     labels = ax.get_legend_handles_labels()[1] + twin.get_legend_handles_labels()[1]
@@ -148,14 +148,14 @@ def figure_noise_control(vqa_sharpe: float, noise_sharpe: np.ndarray,
 
     ax.scatter(noise_sharpe, np.zeros_like(noise_sharpe), s=34, color=LIGHT,
                edgecolor=MUTED, linewidth=0.6, zorder=2,
-               label="ruido con la misma desviacion respecto a 1/N")
+               label="noise matched on distance to 1/N")
     ax.scatter([equal_sharpe], [0], s=60, marker="D", color=MUTED, zorder=3,
-               label="equiponderada")
+               label="equal weight")
     ax.scatter([vqa_sharpe], [0], s=80, marker="*", color=ACCENT, zorder=4,
                label="VQA")
 
     ax.set_yticks([])
-    ax.set_xlabel("Sharpe agregado")
+    ax.set_xlabel("aggregate Sharpe")
     ax.spines["left"].set_visible(False)
     ax.legend(frameon=False, fontsize=8, loc="upper center",
               bbox_to_anchor=(0.5, 1.45), ncol=3)
@@ -179,28 +179,28 @@ def figure_noise_collapse(levels, fraction, sharpe, equal_sharpe,
 
     ax.plot(x, fraction, "o-", color=ACCENT, linewidth=1.5, markersize=4)
     ax.axhline(1.0, color=MUTED, linestyle=":", linewidth=1.1)
-    ax.text(0, 1.0, " la equiponderada", fontsize=7.5, va="bottom", color=MUTED)
+    ax.text(0, 1.0, " equal weight", fontsize=7.5, va="bottom", color=MUTED)
     ax.set_xticks(x); ax.set_xticklabels(labels)
     ax.set_ylim(0, 1.08)
-    ax.set_xlabel("ruido despolarizante p")
-    ax.set_ylabel("fraccion del camino hacia 1/N")
+    ax.set_xlabel("depolarising noise p")
+    ax.set_ylabel("fraction of the way to 1/N")
 
     bx.plot(x, sharpe, "o-", color=INK, linewidth=1.5, markersize=4)
     bx.axhline(equal_sharpe, color=MUTED, linestyle=":", linewidth=1.1)
     # Se rotula la linea en vez de poner leyenda: con la curva descendiendo de
     # izquierda a derecha, cualquier caja de leyenda cae encima de los datos.
-    bx.text(0.02, equal_sharpe, " equiponderada", fontsize=7.5, va="bottom",
+    bx.text(0.02, equal_sharpe, " equal weight", fontsize=7.5, va="bottom",
             color=MUTED)
     bx.set_xticks(x); bx.set_xticklabels(labels)
-    bx.set_xlabel("ruido despolarizante p")
-    bx.set_ylabel("Sharpe agregado")
+    bx.set_xlabel("depolarising noise p")
+    bx.set_ylabel("aggregate Sharpe")
 
     # La anotacion es el argumento entero: al maximo ruido el circuito ya no
     # elige --la izquierda lo dice-- y sigue por encima del benchmark.
     span = max(sharpe) - min(sharpe)
     bx.set_ylim(min(equal_sharpe, min(sharpe)) - 0.25 * span,
                 max(sharpe) + 0.35 * span)
-    bx.annotate(note or "aqui ya no elige",
+    bx.annotate(note or "no longer selecting",
                 xy=(len(levels) - 1, sharpe[-1]),
                 xytext=(len(levels) - 3.9, max(sharpe) + 0.05 * span),
                 fontsize=7.5, color=ACCENT, ha="left",
@@ -224,17 +224,17 @@ def figure_size_scaling(sizes, vqa, best_classical, equal, name="size_scaling"):
     x = np.asarray(sizes, dtype=float)
 
     ax.fill_between(x, equal, vqa, color=LIGHT, alpha=0.55,
-                    label="ventaja sobre 1/N")
+                    label="advantage over 1/N")
     ax.fill_between(x, vqa, best_classical, color=ACCENT, alpha=0.16,
-                    label="lo que le falta al mejor clasico")
+                    label="shortfall vs. best classical")
     ax.plot(x, best_classical, "s-", color=INK, linewidth=1.4, markersize=4,
-            label="mejor clasico")
+            label="best classical")
     ax.plot(x, vqa, "o-", color=ACCENT, linewidth=1.5, markersize=4, label="VQA")
     ax.plot(x, equal, "^:", color=MUTED, linewidth=1.2, markersize=4,
-            label="equiponderada")
+            label="equal weight")
 
-    ax.set_xlabel("numero de activos")
-    ax.set_ylabel("Sharpe agregado")
+    ax.set_xlabel("number of assets")
+    ax.set_ylabel("aggregate Sharpe")
     ax.set_xticks(x)
     ax.set_ylim(min(equal) - 0.03, max(best_classical) + 0.03)
     # La leyenda va DEBAJO: las cuatro series ocupan toda la caja y cualquier
@@ -265,8 +265,8 @@ def figure_effort_robustness(arms, labels, name="effort_robustness"):
                    linewidth=1.6)
     ax.set_yticks(range(len(arms)))
     ax.set_yticklabels(labels)
-    ax.set_xlabel("coste de entrenamiento alcanzado (menor es mejor)\n"
-                  "cada punto es una de las 126 configuraciones; "
-                  "la barra es el mejor de cada brazo", fontsize=8.5)
+    ax.set_xlabel("training cost attained (lower is better)\n"
+                  "each point is one of the 126 configurations; "
+                  "the bar marks the best of each arm", fontsize=8.5)
     ax.invert_xaxis()
     return _save(fig, name)

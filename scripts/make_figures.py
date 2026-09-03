@@ -18,8 +18,10 @@ import pandas as pd
 
 from vqaudit.backtest import run_years
 from vqaudit.data import first_complete_year, load
-from vqaudit.figures import (figure_budget, figure_noise_control,
-                             figure_permutation, figure_weight_blocks)
+from vqaudit.figures import (figure_budget, figure_effort_robustness,
+                             figure_noise_collapse, figure_noise_control,
+                             figure_permutation, figure_size_scaling,
+                             figure_weight_blocks)
 from vqaudit.strategies import vqa_strategy
 
 warnings.filterwarnings("ignore")
@@ -69,9 +71,15 @@ def permutation(universe: str, years: list[int]):
     original = float(df.iloc[0]["retorno_medio_anual"])
     rest = df.iloc[1:]["retorno_medio_anual"].to_numpy()
 
+    # El fichero CON rango de anos va primero, y el orden importa. De u15 hay
+    # dos backtests: `backtest_u15_0bps.csv` cubre siete anos y
+    # `backtest_u15_0bps_2016_2024.csv` cubre nueve. La distribucion por
+    # permutacion y todas las cifras de `findings` usan 2016-2024, de modo que
+    # tomar el otro mezclaba periodos: la banda entre metodos salia 2,43 puntos
+    # en la figura y 3,45 en el texto.
     back = pd.read_csv(_first_existing(
-        f"backtest_{universe}_0bps.csv",
-        f"backtest_{universe}_0bps_*.csv")).set_index("estrategia")
+        f"backtest_{universe}_0bps_*.csv",
+        f"backtest_{universe}_0bps.csv")).set_index("estrategia")
     spread = abs(float(back.loc["equal_weight", "retorno_medio_anual"])
                  - float(back.loc["max_sharpe", "retorno_medio_anual"]))
     return figure_permutation(rest, original, spread,
@@ -103,6 +111,67 @@ def noise(universe: str, years: list[int]):
     )
 
 
+# --------------------------------------------------------------------------
+# Figuras que no dependen del universo o que lo combinan. Todo el texto visible
+# va en INGLES, porque sale impreso en el articulo; los comentarios siguen en
+# castellano como el resto del repositorio.
+# --------------------------------------------------------------------------
+
+NOISE_NOTE = {
+    "sectores": "no longer selecting,\nyet still ABOVE\nthe benchmark",
+    "amplio": "no longer selecting,\nand INDISTINGUISHABLE\nfrom the benchmark",
+}
+NOISE_TITLE = {
+    "sectores": "sector universe, 9 assets, 2004-2024",
+    "amplio": "broad universe, 32 assets, 2006-2024",
+}
+
+
+def noise_collapse(universe: str):
+    """El colapso hacia 1/N al subir el ruido. La figura central del articulo."""
+    df = pd.read_csv(RESULTS / f"noise_sweep_{universe}.csv")
+    sweep = df[df["p"].notna()].sort_values("p")
+    reference = float(df.loc[df["estrategia"] == "equal_weight",
+                             "sharpe_agregado"].iloc[0])
+    return figure_noise_collapse(
+        list(sweep["p"]),
+        sweep["fraccion_equiponderada"].to_numpy(),
+        sweep["sharpe_agregado"].to_numpy(),
+        reference,
+        universe_label=NOISE_TITLE.get(universe, universe),
+        note=NOISE_NOTE.get(universe),
+        name=f"noise_collapse_{universe}",
+    )
+
+
+def size_scaling(universe: str = "amplio"):
+    """El VQA queda entre 1/N y el mejor clasico a todos los tamanos."""
+    df = pd.read_csv(RESULTS / f"size_sweep_{universe}.csv")
+    classical = df[~df["brazo"].isin(["vqa", "equal_weight"])]
+    sizes, vqa, best, equal = [], [], [], []
+    for n in sorted(df["n"].unique()):
+        sizes.append(int(n))
+        vqa.append(df[(df["n"] == n) & (df["brazo"] == "vqa")]["sharpe_agregado"].mean())
+        equal.append(df[(df["n"] == n)
+                        & (df["brazo"] == "equal_weight")]["sharpe_agregado"].mean())
+        # El mejor clasico se elige DENTRO de cada extraccion y luego se
+        # promedia; elegirlo sobre la media favoreceria al VQA.
+        per_draw = [classical[(classical["n"] == n)
+                              & (classical["extraccion"] == d)]["sharpe_agregado"].max()
+                    for d in df["extraccion"].unique()]
+        best.append(float(np.mean(per_draw)))
+    return figure_size_scaling(sizes, vqa, best, equal)
+
+
+def effort_robustness(universe: str = "sectores"):
+    """El control clasico llega al mismo optimo desde cualquier sitio."""
+    df = pd.read_csv(RESULTS / f"effort_sweep_{universe}.csv")
+    arms = {k: df[df["brazo"] == k]["coste_medio"].to_numpy()
+            for k in ("control_coseno", "control_tanh", "vqc_L1_chain")}
+    return figure_effort_robustness(
+        arms, ["cosine control", "tanh control", "circuit L1 chain"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--universes", nargs="+",
@@ -123,6 +192,16 @@ def main():
                 print(f"  {name:14s} pendiente: falta {exc}")
             except KeyError as exc:
                 print(f"  {name:14s} pendiente: falta la columna o fila {exc}")
+
+    print("=== figuras globales ===")
+    for name, fn, arg in [("ruido sectores", noise_collapse, "sectores"),
+                          ("ruido amplio", noise_collapse, "amplio"),
+                          ("tamano", size_scaling, "amplio"),
+                          ("esfuerzo", effort_robustness, "sectores")]:
+        try:
+            print(f"  {name:14s} -> {fn(arg)}")
+        except FileNotFoundError as exc:
+            print(f"  {name:14s} pendiente: falta {exc}")
 
 
 if __name__ == "__main__":
