@@ -76,6 +76,23 @@ GRIDS = {
         "descripcion": "3 brazos x 5 semillas sobre sectores, menos las 3 ya contadas en el barrido",
         "n": 12,
     },
+    # Se cuentan los 240 brazos y no los 40 cuanticos que anticipo la
+    # pre-especificacion. El criterio del registro es "toda evaluacion que
+    # produjo una serie comparable con 1/N", y las familias anteriores cuentan
+    # asi sus brazos clasicos. Contar de mas sube el umbral, que es la direccion
+    # segura.
+    "barrido_tamano": {
+        "descripcion": "8 tamanos x 5 extracciones anidadas x 6 brazos sobre amplio",
+        "n": 8 * 5 * 6,
+    },
+    # La ETAPA 1 del barrido de esfuerzo NO entra: sus 378 configuraciones miden
+    # coste de ENTRENAMIENTO y no producen ninguna serie de retornos comparable
+    # con 1/N. Es seleccion de modelo, no una familia de contrastes fuera de
+    # muestra. Entra la etapa 2, que si hace backtest.
+    "esfuerzo_etapa2": {
+        "descripcion": "3 brazos afinados x 3 semillas + 1/N sobre sectores",
+        "n": 10,
+    },
     "ansatz_sectores": {
         "descripcion": ("3 capas x 3 entrelazadores + 2 controles + 2 clasicos "
                         "sobre el universo limpio"),

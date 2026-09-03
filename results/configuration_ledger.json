@@ -1,5 +1,5 @@
 {
-  "total": 1063,
+  "total": 1313,
   "detalle": {
     "backtest": {
       "descripcion": "4 universos x 10 brazos x 2 niveles de coste x 2 rangos de anos",
@@ -48,6 +48,14 @@
     "h1_semillas": {
       "descripcion": "3 brazos x 5 semillas sobre sectores, menos las 3 ya contadas en el barrido",
       "n": 12
+    },
+    "barrido_tamano": {
+      "descripcion": "8 tamanos x 5 extracciones anidadas x 6 brazos sobre amplio",
+      "n": 240
+    },
+    "esfuerzo_etapa2": {
+      "descripcion": "3 brazos afinados x 3 semillas + 1/N sobre sectores",
+      "n": 10
     },
     "ansatz_sectores": {
       "descripcion": "3 capas x 3 entrelazadores + 2 controles + 2 clasicos sobre el universo limpio",
