@@ -8,3 +8,12 @@ data/*.csv
 results/**/*.npy
 *.egg-info/
 logs/
+
+# Auxiliares de LaTeX
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+missfont.log
