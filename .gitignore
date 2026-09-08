@@ -17,3 +17,7 @@ logs/
 *.fdb_latexmk
 *.synctex.gz
 missfont.log
+
+# Plantilla de Springer descargada, no es fuente del proyecto
+docs/springer/*.bst
+docs/springer/sn-jnl.cls
