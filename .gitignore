@@ -21,3 +21,7 @@ missfont.log
 # Plantilla de Springer descargada, no es fuente del proyecto
 docs/springer/*.bst
 docs/springer/sn-jnl.cls
+
+# Pagina de revision y su intermedio: se generan desde manuscript_es.tex
+docs/revision_es.html
+docs/_revision_datos.json
