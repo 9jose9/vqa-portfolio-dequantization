@@ -82,17 +82,32 @@ def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
     _setup()
     fig, ax = plt.subplots(figsize=(6.2, 3.0))
 
-    ax.hist(perm_returns * 100, bins=18, color=LIGHT, edgecolor=MUTED, linewidth=0.6)
+    counts, _, _ = ax.hist(perm_returns * 100, bins=18, color=LIGHT,
+                           edgecolor=MUTED, linewidth=0.6)
     ax.axvline(alphabetical * 100, color=ACCENT, linewidth=1.6,
                label="alphabetical order")
 
+    # La anotacion va en una banda despejada POR ENCIMA de la barra mas alta.
+    # Anclarla a una fraccion del ylim, como se hacia antes, la dejaba encima de
+    # las barras: el ylim lo fija la barra mas alta, asi que el 0,86 de ese
+    # limite cae dentro de los datos siempre que haya una barra alta cerca.
+    techo = counts.max()
+    ax.set_ylim(0, techo * 1.42)
+    banda = techo * 1.12
+
+    # La etiqueta va centrada sobre la mediana, que cae a la izquierda del
+    # histograma, asi que sin margen su extremo izquierdo se monta sobre las
+    # marcas del eje Y. Se abre sitio ensanchando el limite izquierdo.
+    x0, x1 = ax.get_xlim()
+    ax.set_xlim(x0 - 0.16 * (x1 - x0), x1)
+
     centre = float(np.median(perm_returns)) * 100
-    ax.annotate("", xy=(centre - method_spread * 50, ax.get_ylim()[1] * 0.82),
-                xytext=(centre + method_spread * 50, ax.get_ylim()[1] * 0.82),
+    ax.annotate("", xy=(centre - method_spread * 50, banda),
+                xytext=(centre + method_spread * 50, banda),
                 arrowprops=dict(arrowstyle="<->", color=INK, linewidth=1.1))
-    ax.text(centre, ax.get_ylim()[1] * 0.86,
+    ax.text(centre, banda + techo * 0.06,
             f"1/N vs. mean-variance: {method_spread*100:.1f} points",
-            ha="center", fontsize=8)
+            ha="center", va="bottom", fontsize=8)
 
     ax.set_xlabel("mean annual return (%) under permutations of the asset order")
     ax.set_ylabel("permutations")
@@ -129,10 +144,16 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
     twin.spines["right"].set_color(ACCENT)
 
     if paper_budget in list(budgets):
-        ax.axvline(list(budgets).index(paper_budget), color=INK, linewidth=0.8,
-                   alpha=0.35)
-        ax.text(list(budgets).index(paper_budget), min(sharpe),
-                " budget used in the literature", fontsize=7.5, va="bottom")
+        # La etiqueta iba anclada a min(sharpe), que es justo donde se cruzan las
+        # dos curvas y la linea de equiponderada: se leia encima de los datos.
+        # Se abre cabecera arriba y se cuelga de ella, junto a la vertical.
+        lo, hi = min(min(sharpe), reference_sharpe), max(sharpe)
+        margen = (hi - lo) or 1.0
+        ax.set_ylim(lo - 0.10 * margen, hi + 0.22 * margen)
+        i = list(budgets).index(paper_budget)
+        ax.axvline(i, color=INK, linewidth=0.8, alpha=0.35)
+        ax.text(i + 0.12, hi + 0.17 * margen, "budget used in the literature",
+                fontsize=7.5, va="top", ha="left", color=INK)
 
     handles = ax.get_legend_handles_labels()[0] + twin.get_legend_handles_labels()[0]
     labels = ax.get_legend_handles_labels()[1] + twin.get_legend_handles_labels()[1]
@@ -198,12 +219,15 @@ def figure_noise_collapse(levels, fraction, sharpe, equal_sharpe,
     # La anotacion es el argumento entero: al maximo ruido el circuito ya no
     # elige --la izquierda lo dice-- y sigue por encima del benchmark.
     span = max(sharpe) - min(sharpe)
+    # La nota son tres lineas y antes se anclaba por su base, de modo que crecia
+    # hacia arriba y se salia por el borde superior. Ahora se cuelga desde el
+    # techo (va="top") y la cabecera se amplia para que quepa entera.
     bx.set_ylim(min(equal_sharpe, min(sharpe)) - 0.25 * span,
-                max(sharpe) + 0.35 * span)
+                max(sharpe) + 0.62 * span)
     bx.annotate(note or "no longer selecting",
                 xy=(len(levels) - 1, sharpe[-1]),
-                xytext=(len(levels) - 3.9, max(sharpe) + 0.05 * span),
-                fontsize=7.5, color=ACCENT, ha="left",
+                xytext=(len(levels) - 3.9, max(sharpe) + 0.56 * span),
+                fontsize=7.5, color=ACCENT, ha="left", va="top",
                 arrowprops=dict(arrowstyle="->", color=ACCENT, linewidth=0.9,
                                 connectionstyle="arc3,rad=-0.25"))
     if universe_label:
