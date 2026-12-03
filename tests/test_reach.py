@@ -94,3 +94,42 @@ def test_el_intervalo_factible_puede_degenerar_a_un_punto():
               for _ in range(4000)]
     anchos = [a for a in anchos if a >= 0]
     assert min(anchos) < 5e-3
+
+
+def test_el_tope_del_intervalo_importa():
+    """Las semirrectas pueden cortarse FUERA del intervalo admisible.
+
+    Ejemplo de un revisor de QMI: para w = (0.6, 0.3, 0.1) las dos semirrectas
+    son c >= 10/9 y c >= 5/2 y se cortan, pero c no puede pasar de
+    1/max(w) = 5/3. La cartera no es alcanzable, y el criterio lo dice solo si
+    aplica el tope.
+    """
+    w = np.array([0.6, 0.3, 0.1])
+    lo, hi = feasible_interval(w)
+    assert lo == pytest.approx(2.5)
+    assert hi == pytest.approx(5.0 / 3.0)
+    assert not is_reachable(w)
+    assert not is_reachable_bruteforce(w)
+
+
+@pytest.mark.parametrize("n", [3, 5, 9, 15, 32])
+def test_una_cartera_ordenada_de_menor_a_mayor_siempre_es_alcanzable(n):
+    """Con pesos no decrecientes toda restriccion es una cota superior sobre c.
+
+    De aqui sale la cota 1/n! para la fraccion alcanzable con el orden fijo, y
+    que la union sobre los n! ordenes cubre el simplex.
+    """
+    rng = np.random.default_rng(n)
+    w = np.sort(rng.dirichlet(np.ones(n), size=2000), axis=1)
+    assert are_reachable(w).all()
+    lo, hi = feasible_interval(w[0])
+    assert lo == 0.0 and hi > 0.0
+
+
+def test_la_fraccion_estimada_respeta_la_cota_factorial():
+    """La tabla del articulo no puede quedar por debajo de 1/n!."""
+    from math import factorial
+    for n in (3, 4, 5, 6):
+        frac, _, hi = reachable_fraction(n, n_draws=200_000, seed=1)
+        assert hi >= 1.0 / factorial(n)
+        assert frac >= 1.0 / factorial(n)

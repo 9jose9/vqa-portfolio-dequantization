@@ -94,7 +94,7 @@ def reachable_fraction(n: int, n_draws: int = 2_000_000, seed: int = 0,
                        chunk: int = 200_000) -> tuple[float, float, float]:
     """Fraccion del simplex alcanzable, con su intervalo al 95 %.
 
-    Es la cifra de la tabla del articulo: 0,54 en n=3, 3,75e-5 en n=9, y ningun
+    Es la cifra de la tabla del articulo: 0,54 en n=3, 3,50e-5 en n=9, y ningun
     sorteo alcanzable desde n=12 --- lo cual ACOTA la fraccion por debajo de
     2e-6, no establece que sea cero.
     """
