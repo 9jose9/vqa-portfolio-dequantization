@@ -72,7 +72,7 @@ def figure_weight_blocks(weights_by_date: dict[str, np.ndarray], labels: list[st
 
 
 def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
-                       method_spread: float, name="permutation"):
+                       method_spread: float, name="permutation", period=""):
     """El orden de los tickers mueve mas que la diferencia entre metodos.
 
     Se dibuja la distribucion bajo permutacion y, sobre ella, la banda que
@@ -109,7 +109,11 @@ def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
             f"1/N vs. mean-variance: {method_spread*100:.1f} points",
             ha="center", va="bottom", fontsize=8)
 
-    ax.set_xlabel("mean annual return (%) under permutations of the asset order")
+    # El revisor pide que la figura diga cuantas permutaciones lleva y sobre
+    # que periodo: van en el eje, no solo en el pie.
+    donde = f", {period}" if period else ""
+    ax.set_xlabel(f"mean annual return (%)\n{len(perm_returns)} random "
+                  f"permutations of the asset order{donde}")
     ax.set_ylabel("permutations")
     ax.legend(frameon=False, fontsize=8, loc="upper right")
     return _save(fig, name)
@@ -132,7 +136,8 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
                label="equal weight")
     ax.set_xticks(x)
     ax.set_xticklabels([str(b) for b in budgets])
-    ax.set_xlabel("optimiser steps")
+    # Los presupuestos no estan equiespaciados y las posiciones si: se dice.
+    ax.set_xlabel("optimiser steps (categorical positions, not to scale)")
     ax.set_ylabel("aggregate Sharpe")
 
     twin = ax.twinx()
@@ -152,7 +157,7 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
         ax.set_ylim(lo - 0.10 * margen, hi + 0.22 * margen)
         i = list(budgets).index(paper_budget)
         ax.axvline(i, color=INK, linewidth=0.8, alpha=0.35)
-        ax.text(i + 0.12, hi + 0.17 * margen, "budget used in the literature",
+        ax.text(i + 0.12, hi + 0.17 * margen, "audited configuration",
                 fontsize=7.5, va="top", ha="left", color=INK)
 
     handles = ax.get_legend_handles_labels()[0] + twin.get_legend_handles_labels()[0]
@@ -203,7 +208,7 @@ def figure_noise_collapse(levels, fraction, sharpe, equal_sharpe,
     ax.text(0, 1.0, " equal weight", fontsize=7.5, va="bottom", color=MUTED)
     ax.set_xticks(x); ax.set_xticklabels(labels)
     ax.set_ylim(0, 1.08)
-    ax.set_xlabel("depolarising noise p")
+    ax.set_xlabel("depolarising noise p\n(categorical positions, not to scale)")
     ax.set_ylabel("fraction of the way to 1/N")
 
     bx.plot(x, sharpe, "o-", color=INK, linewidth=1.5, markersize=4)
@@ -213,57 +218,58 @@ def figure_noise_collapse(levels, fraction, sharpe, equal_sharpe,
     bx.text(0.02, equal_sharpe, " equal weight", fontsize=7.5, va="bottom",
             color=MUTED)
     bx.set_xticks(x); bx.set_xticklabels(labels)
-    bx.set_xlabel("depolarising noise p")
+    bx.set_xlabel("depolarising noise p\n(categorical positions, not to scale)")
     bx.set_ylabel("aggregate Sharpe")
 
-    # La anotacion es el argumento entero: al maximo ruido el circuito ya no
-    # elige --la izquierda lo dice-- y sigue por encima del benchmark.
+    # Hubo aqui una anotacion, "no longer selecting", que los revisores
+    # objetaron con razon: la rotacion contra el objetivo no mide si el circuito
+    # elige. Se retira; `note` se conserva en la firma y se ignora.
     span = max(sharpe) - min(sharpe)
-    # La nota son tres lineas y antes se anclaba por su base, de modo que crecia
-    # hacia arriba y se salia por el borde superior. Ahora se cuelga desde el
-    # techo (va="top") y la cabecera se amplia para que quepa entera.
     bx.set_ylim(min(equal_sharpe, min(sharpe)) - 0.25 * span,
-                max(sharpe) + 0.62 * span)
-    bx.annotate(note or "no longer selecting",
-                xy=(len(levels) - 1, sharpe[-1]),
-                xytext=(len(levels) - 3.9, max(sharpe) + 0.56 * span),
-                fontsize=7.5, color=ACCENT, ha="left", va="top",
-                arrowprops=dict(arrowstyle="->", color=ACCENT, linewidth=0.9,
-                                connectionstyle="arc3,rad=-0.25"))
+                max(sharpe) + 0.25 * span)
     if universe_label:
         fig.suptitle(universe_label, fontsize=8.5, color=MUTED, y=1.02)
     fig.tight_layout()
     return _save(fig, name)
 
 
-def figure_size_scaling(sizes, vqa, best_classical, equal, name="size_scaling"):
-    """Crecer el universo no le da margen al circuito, se lo quita.
+def figure_size_scaling(sizes, vqa, best_classical, equal, name="size_scaling",
+                         min_variance=None, sd=None, n_draws=None):
+    """El circuito queda entre 1/N y la minima varianza a todos los tamanos.
 
-    Se dibujan los tres niveles y no solo la diferencia, porque el punto es que
-    el VQA queda SIEMPRE entre 1/N y el mejor clasico: bate al benchmark que esta
-    literatura usa y pierde contra el que no usa, a todos los tamanos.
+    `sd` es {serie: desviacion tipica entre extracciones}. Las barras son esa
+    desviacion, no un intervalo de confianza: con cinco extracciones anidadas no
+    hay base para uno, y el eje lo dice.
     """
     _setup()
     fig, ax = plt.subplots(figsize=(6.0, 3.2))
     x = np.asarray(sizes, dtype=float)
+    sd = sd or {}
+    top = min_variance if min_variance is not None else best_classical
 
-    ax.fill_between(x, equal, vqa, color=LIGHT, alpha=0.55,
-                    label="advantage over 1/N")
-    ax.fill_between(x, vqa, best_classical, color=ACCENT, alpha=0.16,
-                    label="shortfall vs. best classical")
-    ax.plot(x, best_classical, "s-", color=INK, linewidth=1.4, markersize=4,
-            label="best classical")
-    ax.plot(x, vqa, "o-", color=ACCENT, linewidth=1.5, markersize=4, label="VQA")
-    ax.plot(x, equal, "^:", color=MUTED, linewidth=1.2, markersize=4,
-            label="equal weight")
+    def serie(y, clave, fmt, color, etiqueta, **kw):
+        if clave in sd:
+            ax.errorbar(x, y, yerr=sd[clave], fmt=fmt, color=color, capsize=2,
+                        elinewidth=0.8, label=etiqueta, **kw)
+        else:
+            ax.plot(x, y, fmt, color=color, label=etiqueta, **kw)
+
+    ax.fill_between(x, equal, vqa, color=LIGHT, alpha=0.45)
+    ax.fill_between(x, vqa, top, color=ACCENT, alpha=0.12)
+    serie(top, "min_variance", "s-", INK, "minimum variance", linewidth=1.4, markersize=4)
+    if min_variance is not None:
+        ax.plot(x, best_classical, "x", color=INK, markersize=5,
+                label="best classical per draw")
+    serie(vqa, "vqa", "o-", ACCENT, "circuit", linewidth=1.5, markersize=4)
+    serie(equal, "equal_weight", "^:", MUTED, "equal weight", linewidth=1.2, markersize=4)
 
     ax.set_xlabel("number of assets")
-    ax.set_ylabel("aggregate Sharpe")
+    draws = f"mean and s.d. over {n_draws} draws" if n_draws else "mean over draws"
+    ax.set_ylabel(f"aggregate Sharpe\n({draws})")
     ax.set_xticks(x)
-    ax.set_ylim(min(equal) - 0.03, max(best_classical) + 0.03)
-    # La leyenda va DEBAJO: las cuatro series ocupan toda la caja y cualquier
-    # posicion interior tapaba datos.
-    ax.legend(frameon=False, fontsize=8, ncol=4, loc="upper center",
+    # La leyenda va DEBAJO: las series ocupan toda la caja y cualquier posicion
+    # interior tapaba datos.
+    ax.legend(frameon=False, fontsize=8, ncol=2, loc="upper center",
               bbox_to_anchor=(0.5, -0.22), handlelength=1.6, columnspacing=1.2)
     return _save(fig, name)
 

@@ -66,24 +66,31 @@ def blocks(universe: str, years: list[int]):
 
 
 def permutation(universe: str, years: list[int]):
-    df = pd.read_csv(_first_existing(f"permutation_{universe}.csv",
-                                     f"permtest_{universe}.csv"))
+    # Se prefiere `permtest_*` (200 permutaciones), que es el que usa la tabla
+    # de fuentes de variacion. Antes iba primero `permutation_*`, de modo que la
+    # figura de u15 salia de 29 permutaciones sobre 2016-2024 mientras la tabla
+    # citaba 200 sobre 2018-2024.
+    df = pd.read_csv(_first_existing(f"permtest_{universe}.csv",
+                                     f"permutation_{universe}.csv"))
     original = float(df.iloc[0]["retorno_medio_anual"])
     rest = df.iloc[1:]["retorno_medio_anual"].to_numpy()
+    n_years = int(df.iloc[0]["anos"])
 
-    # El fichero CON rango de anos va primero, y el orden importa. De u15 hay
-    # dos backtests: `backtest_u15_0bps.csv` cubre siete anos y
-    # `backtest_u15_0bps_2016_2024.csv` cubre nueve. La distribucion por
-    # permutacion y todas las cifras de `findings` usan 2016-2024, de modo que
-    # tomar el otro mezclaba periodos: la banda entre metodos salia 2,43 puntos
-    # en la figura y 3,45 en el texto.
-    back = pd.read_csv(_first_existing(
-        f"backtest_{universe}_0bps_*.csv",
-        f"backtest_{universe}_0bps.csv")).set_index("estrategia")
+    # La banda entre metodos se toma del backtest que cubre los MISMOS anos que
+    # las permutaciones. De u15 hay dos, de siete y de nueve anos, y mezclarlos
+    # dibuja una banda de un periodo sobre una distribucion de otro.
+    back = None
+    for path in sorted(RESULTS.glob(f"backtest_{universe}_0bps*.csv")):
+        candidate = pd.read_csv(path).set_index("estrategia")
+        if int(candidate["anos"].iloc[0]) == n_years:
+            back = candidate
+    if back is None:
+        raise FileNotFoundError(f"backtest de {universe} con {n_years} anos")
     spread = abs(float(back.loc["equal_weight", "retorno_medio_anual"])
                  - float(back.loc["max_sharpe", "retorno_medio_anual"]))
     return figure_permutation(rest, original, spread,
-                              name=f"permutation_{universe}")
+                              name=f"permutation_{universe}",
+                              period=f"{2025 - n_years}-2024")
 
 
 def budget(universe: str, years: list[int]):
@@ -145,22 +152,22 @@ def noise_collapse(universe: str):
 
 
 def size_scaling(universe: str = "amplio"):
-    """El VQA queda entre 1/N y el mejor clasico a todos los tamanos."""
+    """El circuito queda entre 1/N y la minima varianza a todos los tamanos."""
     df = pd.read_csv(RESULTS / f"size_sweep_{universe}.csv")
     classical = df[~df["brazo"].isin(["vqa", "equal_weight"])]
-    sizes, vqa, best, equal = [], [], [], []
-    for n in sorted(df["n"].unique()):
-        sizes.append(int(n))
-        vqa.append(df[(df["n"] == n) & (df["brazo"] == "vqa")]["sharpe_agregado"].mean())
-        equal.append(df[(df["n"] == n)
-                        & (df["brazo"] == "equal_weight")]["sharpe_agregado"].mean())
-        # El mejor clasico se elige DENTRO de cada extraccion y luego se
-        # promedia; elegirlo sobre la media favoreceria al VQA.
-        per_draw = [classical[(classical["n"] == n)
-                              & (classical["extraccion"] == d)]["sharpe_agregado"].max()
-                    for d in df["extraccion"].unique()]
-        best.append(float(np.mean(per_draw)))
-    return figure_size_scaling(sizes, vqa, best, equal)
+    sizes = [int(n) for n in sorted(df["n"].unique())]
+    media, sd = {}, {}
+    for brazo in ("vqa", "equal_weight", "min_variance"):
+        por_n = df[df["brazo"] == brazo].groupby("n")["sharpe_agregado"]
+        media[brazo] = por_n.mean().to_numpy()
+        sd[brazo] = por_n.std(ddof=1).to_numpy()
+    # El mejor clasico se elige DENTRO de cada extraccion y luego se promedia;
+    # elegirlo sobre la media favoreceria al circuito.
+    best = (classical.groupby(["n", "extraccion"])["sharpe_agregado"].max()
+            .groupby("n").mean().to_numpy())
+    return figure_size_scaling(sizes, media["vqa"], best, media["equal_weight"],
+                               min_variance=media["min_variance"], sd=sd,
+                               n_draws=int(df["extraccion"].nunique()))
 
 
 def effort_robustness(universe: str = "sectores"):
@@ -176,7 +183,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--universes", nargs="+",
                     default=["sectores", "amplio", "u15"])
+
+    ap.add_argument("--solo-desde-resultados", action="store_true",
+                    help="regenera solo las figuras que se leen de results/, "
+                         "sin recalcular ningun backtest")
     args = ap.parse_args()
+
+    if args.solo_desde_resultados:
+        print(permutation("u15", []))
+        print(budget("sectores", []))
+        for u in ("sectores", "amplio"):
+            print(noise_collapse(u))
+        print(size_scaling("amplio"))
+        return
 
     for universe in args.universes:
         prices = load(universe)
