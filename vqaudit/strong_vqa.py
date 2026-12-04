@@ -1,31 +1,31 @@
-"""La mejor version defendible del VQA, pre-especificada.
+"""The best defensible version of the VQA, pre-specified.
 
-Un revisor razonable preguntara si la construccion falla porque esta mal
-configurada. Este modulo responde: se corrigen las cuatro debilidades que el
-propio analisis identifico, cada una por una razon declarada de antemano y
-ninguna elegida por mejorar el resultado.
+A reasonable reader will ask whether the construction fails because it is badly
+configured. This module answers: the four weaknesses the analysis itself
+identified are corrected, each for a reason stated in advance and none chosen to
+improve the result.
 
-1. **Invariancia al orden.** La cadena de entrelazamiento no es simetrica bajo
-   permutacion de cables, de modo que la cartera depende del orden en que se
-   listen los activos --31 puntos de retorno anual de rango medidos--. Se corrige
-   promediando sobre `n_orders` ordenes aleatorios dentro de la propia
-   estrategia. Deja de haber una eleccion arbitraria escondida.
+1. **Order invariance.** The entangling chain is not symmetric under permutation
+   of wires, so the portfolio depends on the order in which the assets are
+   listed --a 31-point range in annual return measured--. This is corrected by
+   averaging over `n_orders` random orders inside the strategy itself. An
+   arbitrary choice is no longer hidden.
 
-2. **Presupuesto suficiente.** El barrido muestra que el coste satura hacia los
-   400 pasos, no en los 100 habituales. Se usa 400.
+2. **Sufficient budget.** The sweep shows the cost saturating around 400 steps,
+   not at the usual 100. 400 is used.
 
-3. **Estimador de covarianza igualado.** La construccion estandar da Ledoit-Wolf
-   al brazo clasico y covarianza muestral cruda al cuantico. Es un confundido
-   que perjudica al cuantico, asi que se le da tambien Ledoit-Wolf.
+3. **Matched covariance estimator.** The standard construction gives Ledoit-Wolf
+   to the classical arm and raw sample covariance to the quantum one. It is a
+   confounder that penalises the quantum arm, so it is given Ledoit-Wolf too.
 
-4. **Reinicios multiples.** Varios puntos de partida por orden, quedandose con
-   el de menor coste **de entrenamiento**. Es optimizacion legitima: no mira el
-   periodo de evaluacion. Seleccionar por resultado fuera de muestra seria
-   justamente el error que este trabajo denuncia.
+4. **Multiple restarts.** Several starting points per order, keeping the one with
+   the lowest **training** cost. It is legitimate optimisation: it does not look
+   at the evaluation period. Selecting by out-of-sample result would be precisely
+   the error this work denounces.
 
-Lo que este modulo NO hace es barrer configuraciones buscando una que gane. Es
-una sola estrategia, fijada antes de correrla, contrastada contra un umbral
-declarado antes de mirar.
+What this module does NOT do is sweep configurations looking for one that wins.
+It is a single strategy, fixed before running it, tested against a threshold
+declared before looking.
 """
 from __future__ import annotations
 
@@ -40,10 +40,10 @@ N_RESTARTS = 2
 
 
 def _best_of_restarts(mu, cov, n_assets, budget, seeds):
-    """Mejor de varios reinicios, elegido por coste DE ENTRENAMIENTO.
+    """Best of several restarts, chosen by TRAINING cost.
 
-    Se usa `optimise_fast`, que `tests/test_fast.py` verifica identica a la
-    version escalar hasta 1e-10. Es la misma optimizacion, evaluada en lote.
+    `optimise_fast` is used, which `tests/test_fast.py` verifies identical to the
+    scalar version up to 1e-10. It is the same optimisation, evaluated in batch.
     """
     best_weights, best_cost = None, np.inf
     for seed in seeds:
@@ -60,7 +60,7 @@ def strong_vqa_strategy(
     shrink: bool = True,
     seed: int = 0,
 ):
-    """Estrategia de backtest con las cuatro correcciones aplicadas."""
+    """Backtest strategy with the four corrections applied."""
     rng = np.random.default_rng(seed)
 
     def strategy(window):
@@ -90,11 +90,11 @@ def strong_vqa_strategy(
 
 
 def order_invariance_error(strategy, window, n_trials: int = 6, seed: int = 0) -> float:
-    """Cuanto cambia la cartera al relistar los activos.
+    """How much the portfolio changes when the assets are relisted.
 
-    Con la estrategia estandar esto es grande; con la fuerte deberia caer a la
-    escala del ruido de Monte Carlo del promedio sobre ordenes. Es la
-    comprobacion de que la correccion 1 hace lo que dice.
+    With the standard strategy this is large; with the strong one it should fall
+    to the scale of the Monte Carlo noise of the average over orders. It is the
+    check that correction 1 does what it says.
     """
     rng = np.random.default_rng(seed)
     columns = list(window.columns)

@@ -1,14 +1,14 @@
-"""Cuenta cada configuracion evaluada en el proyecto.
+"""Count every configuration evaluated in the project.
 
-Un trabajo que critica a otro por narrar la mejor de treinta celdas sin corregir
-tiene que contar las suyas. El recuento se hace desde las rejillas declaradas en
-los guiones, no desde los ficheros de resultados, para que incluya tambien lo que
-se ejecuto y se descarto.
+A study that criticises another for reporting the best of thirty cells without
+correction has to count its own. The count is made from the grids declared in
+the scripts, not from the result files, so that it also includes what was run
+and discarded.
 
-La cifra es deliberadamente **conservadora**: se cuenta toda evaluacion que
-produjo una serie de retornos comparable con 1/N, aunque muchas de ellas midan
-casi lo mismo. Esa redundancia no se ignora, se estima como correlacion y entra
-en la deflacion a traves del numero efectivo de pruebas.
+The figure is deliberately **conservative**: every evaluation that produced a
+return series comparable with 1/N is counted, even though many of them measure
+almost the same thing. That redundancy is not ignored; it is estimated as a
+correlation and enters the deflation through the effective number of trials.
 """
 from __future__ import annotations
 
@@ -49,21 +49,22 @@ GRIDS = {
                         "16 ruidos, 200 permutaciones"),
         "n": 10 * 2 + 5 + 16 + 200,
     },
-    # Posterior a la declaracion del umbral de amplio, y por eso se anota aparte.
-    # Anadirlas SUBE el umbral, nunca lo baja, de modo que incluirlas solo puede
-    # perjudicar a una eventual afirmacion de ventaja: es la direccion segura.
-    # Los contrastes ya publicados con el umbral anterior siguen siendo validos
-    # porque ninguno lo superaba, y con mas configuraciones lo superarian menos.
+    # Later than the declaration of the threshold for the broad universe, and
+    # therefore noted separately. Adding them RAISES the threshold, never lowers
+    # it, so including them can only count against an eventual claim of
+    # advantage: it is the safe direction. The tests already published with the
+    # earlier threshold remain valid because none of them exceeded it, and with
+    # more configurations they would exceed it even less.
     "mecanismo_del_orden": {
         "descripcion": ("3 ordenes construidos + 40 aleatorios + 1/N sobre "
                         "amplio; posterior al umbral declarado"),
         "n": 3 + 40 + 1,
     },
-    # El barrido de ruido NO es una busqueda de configuracion ganadora: cada
-    # nivel es una prediccion declarada de antemano sobre la direccion del
-    # efecto, no un candidato a mejor resultado. Se cuenta igualmente, porque el
-    # criterio del registro es "toda evaluacion que produjo una serie comparable
-    # con 1/N" y no "toda evaluacion que aspiraba a ganar".
+    # The noise sweep is NOT a search for a winning configuration: each level is
+    # a prediction declared in advance about the direction of the effect, not a
+    # candidate for best result. It is counted all the same, because the ledger
+    # criterion is "every evaluation that produced a series comparable with
+    # 1/N" and not "every evaluation that aimed to win".
     "ruido_hardware": {
         "descripcion": "8 niveles de despolarizacion x 2 universos",
         "n": 8 * 2,
@@ -76,19 +77,19 @@ GRIDS = {
         "descripcion": "3 brazos x 5 semillas sobre sectores, menos las 3 ya contadas en el barrido",
         "n": 12,
     },
-    # Se cuentan los 240 brazos y no los 40 cuanticos que anticipo la
-    # pre-especificacion. El criterio del registro es "toda evaluacion que
-    # produjo una serie comparable con 1/N", y las familias anteriores cuentan
-    # asi sus brazos clasicos. Contar de mas sube el umbral, que es la direccion
-    # segura.
+    # All 240 arms are counted, not the 40 quantum ones anticipated by the
+    # pre-specification. The ledger criterion is "every evaluation that produced
+    # a series comparable with 1/N", and the earlier families count their
+    # classical arms in the same way. Over-counting raises the threshold, which
+    # is the safe direction.
     "barrido_tamano": {
         "descripcion": "8 tamanos x 5 extracciones anidadas x 6 brazos sobre amplio",
         "n": 8 * 5 * 6,
     },
-    # La ETAPA 1 del barrido de esfuerzo NO entra: sus 378 configuraciones miden
-    # coste de ENTRENAMIENTO y no producen ninguna serie de retornos comparable
-    # con 1/N. Es seleccion de modelo, no una familia de contrastes fuera de
-    # muestra. Entra la etapa 2, que si hace backtest.
+    # STAGE 1 of the effort sweep is NOT counted: its 378 configurations measure
+    # TRAINING cost and produce no return series comparable with 1/N. It is
+    # model selection, not a family of out-of-sample tests. Stage 2 is counted,
+    # since it does run a backtest.
     "esfuerzo_etapa2": {
         "descripcion": "3 brazos afinados x 3 semillas + 1/N sobre sectores",
         "n": 10,
@@ -121,7 +122,7 @@ if __name__ == "__main__":
     Path("results/configuration_ledger.json").write_text(
         json.dumps(ledger, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    print(f"{'familia':28s} {'n':>6s}  descripcion")
+    print(f"{'family':28s} {'n':>6s}  description")
     for name, grid in ledger["detalle"].items():
         print(f"{name:28s} {grid['n']:6d}  {grid['descripcion']}")
     print(f"{'TOTAL':28s} {ledger['total']:6d}")

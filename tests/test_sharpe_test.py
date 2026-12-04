@@ -1,4 +1,4 @@
-"""El contraste de Sharpe. Si no tiene el tamano nominal, no sirve de nada."""
+"""The Sharpe test. If it does not have the nominal size, it is useless."""
 import numpy as np
 import pytest
 
@@ -32,8 +32,8 @@ def test_a_large_difference_is_detected():
 
 
 def test_the_standard_error_grows_with_serial_dependence():
-    """La razon de usar HAC: con dependencia serial el error tipico ingenuo se
-    queda corto, y el contraste rechazaria de mas."""
+    """The reason for using HAC: with serial dependence the naive standard error
+    falls short, and the test would over-reject."""
     rng = np.random.default_rng(2)
     iid_a, iid_b = rng.normal(0.01, 0.04, 400), rng.normal(0.008, 0.04, 400)
     ar_a = _ar1(400, 0.6, 0.04, rng, mean=0.01)
@@ -57,11 +57,11 @@ def test_the_hac_covariance_is_symmetric():
 
 @pytest.mark.slow
 def test_the_test_has_roughly_nominal_size_under_the_null():
-    """Estudio de tamano. Sin esto no hay razon para creer ningun valor p.
+    """Size study. Without this there is no reason to believe any p-value.
 
-    Dos series con el MISMO Sharpe poblacional y dependencia serial. La tasa de
-    rechazo al 5% deberia rondar el 5%; se admite hasta el 12% porque con 150
-    observaciones y 200 repeticiones el error de Monte Carlo es grande.
+    Two series with the SAME population Sharpe and serial dependence. The
+    rejection rate at 5% should be around 5%; up to 12% is admitted because with 150
+    observations and 200 repetitions the Monte Carlo error is large.
     """
     rng = np.random.default_rng(7)
     rejections = 0
@@ -72,7 +72,7 @@ def test_the_test_has_roughly_nominal_size_under_the_null():
         if sharpe_difference_test(a, b, n_boot=200, seed=int(rng.integers(1e6)))["p_bootstrap"] < 0.05:
             rejections += 1
     rate = rejections / trials
-    assert 0.01 < rate < 0.12, f"tasa de rechazo {rate:.3f}"
+    assert 0.01 < rate < 0.12, f"rejection rate {rate:.3f}"
 
 
 def test_pairing_is_required():
@@ -81,9 +81,9 @@ def test_pairing_is_required():
 
 
 def test_the_bootstrap_p_value_can_never_be_zero():
-    """Con `(extremos + 1) / (validos + 1)` el valor p tiene una cota inferior
-    que depende del numero de remuestreos, y eso es correcto: un bootstrap de
-    200 no puede sostener un p de 0.001."""
+    """With `(extremes + 1) / (valid + 1)` the p-value has a lower bound that
+    depends on the number of resamples, and that is correct: a bootstrap of
+    200 cannot support a p of 0.001."""
     rng = np.random.default_rng(5)
     a = rng.normal(0.05, 0.01, size=200)
     b = rng.normal(-0.05, 0.01, size=200)

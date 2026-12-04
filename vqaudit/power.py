@@ -1,13 +1,14 @@
-"""Que efecto habriamos podido detectar.
+"""What effect we could have detected.
 
-Sin esto, "no hay ventaja" y "no podemos verla" se confunden, y son afirmaciones
-muy distintas. Un trabajo que concluye que un metodo no aporta tiene que decir
-que tamano de aporte habria detectado con los datos que tiene.
+Without this, "there is no advantage" and "we cannot see it" get confused, and
+they are very different claims. A paper that concludes a method adds nothing
+must say what size of effect it would have detected with the data it has.
 
-La cuenta se hace sobre el estadistico ya usado --la diferencia de Sharpe con
-error tipico de Ledoit-Wolf-- y contra los dos umbrales relevantes: el nominal,
-y el deflactado por la busqueda. La diferencia entre ambos es en si misma un
-resultado, porque cuantifica lo que cuesta contabilizar la multiplicidad.
+The calculation is done on the statistic already used --the Sharpe difference
+with Ledoit-Wolf standard error-- and against the two relevant thresholds: the
+nominal one, and the one deflated for the search. The difference between them
+is a result in itself, because it quantifies what accounting for multiplicity
+costs.
 """
 from __future__ import annotations
 
@@ -23,18 +24,18 @@ def minimum_detectable_sharpe(
     threshold: float,
     power: float = 0.80,
 ) -> float:
-    """Menor diferencia de Sharpe detectable con la potencia pedida.
+    """Smallest Sharpe difference detectable at the requested power.
 
-    Se usa la aproximacion normal habitual: para que el estadistico supere el
-    umbral con probabilidad `power`, el efecto verdadero debe valer al menos
-    `(umbral + z_power) * se`.
+    The usual normal approximation is used: for the statistic to exceed the
+    threshold with probability `power`, the true effect must be at least
+    `(threshold + z_power) * se`.
     """
     se = sharpe_difference_se(a, b)
     return float((threshold + stats.norm.ppf(power)) * se)
 
 
 def power_at(effect: float, se: float, threshold: float) -> float:
-    """Probabilidad de superar el umbral si el efecto verdadero es `effect`."""
+    """Probability of exceeding the threshold if the true effect is `effect`."""
     return float(stats.norm.sf(threshold - effect / se))
 
 
@@ -45,12 +46,12 @@ def months_required(
     threshold: float,
     power: float = 0.80,
 ) -> float:
-    """Meses necesarios para detectar `effect` con la potencia pedida.
+    """Months required to detect `effect` at the requested power.
 
-    El error tipico escala como `1/sqrt(T)`, asi que se reescala el observado.
-    Es una extrapolacion y como tal hay que leerla: supone que la estructura de
-    dependencia y los momentos se mantienen, cosa que en veinte anos mas de
-    mercado no tiene por que ocurrir.
+    The standard error scales as `1/sqrt(T)`, so the observed one is rescaled.
+    It is an extrapolation and must be read as such: it assumes that the
+    dependence structure and the moments hold, which need not happen over
+    another twenty years of market.
     """
     needed_se = effect / (threshold + stats.norm.ppf(power))
     if needed_se <= 0:
@@ -60,7 +61,7 @@ def months_required(
 
 def summarise(a: np.ndarray, b: np.ndarray, thresholds: dict[str, float],
               power: float = 0.80) -> dict:
-    """Resumen para una comparacion, contra varios umbrales."""
+    """Summary for one comparison, against several thresholds."""
     se = sharpe_difference_se(a, b)
     observed = (a.mean() / a.std(ddof=0)) - (b.mean() / b.std(ddof=0))
     out = {

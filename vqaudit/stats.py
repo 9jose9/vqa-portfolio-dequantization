@@ -1,13 +1,13 @@
-"""Contrastes pareados y control de comparacion multiple.
+"""Paired tests and multiple-comparison control.
 
-Todas las estrategias se evaluan sobre las MISMAS ventanas y los mismos meses,
-asi que las comparaciones son pareadas por construccion y hay que tratarlas como
-tales: un contraste no pareado tiraria la reduccion de varianza que el diseno ya
-regala e inflaria los errores tipicos.
+All strategies are evaluated on the SAME windows and the same months, so the
+comparisons are paired by construction and must be treated as such: an unpaired
+test would throw away the variance reduction the design already gives for free
+and would inflate the standard errors.
 
-El control de comparacion multiple no es un adorno. El articulo auditado reporta
-tres universos por dos metodos por cinco anos y narra la mejor celda; sin
-correccion, encontrar una celda favorable no es evidencia de nada.
+Multiple-comparison control is not decoration. The audited study reports three
+universes by two methods by five years and narrates the best cell; without
+correction, finding a favourable cell is not evidence of anything.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from scipy import stats
 
 
 def paired_test(a: np.ndarray, b: np.ndarray) -> dict:
-    """Contraste pareado sobre la diferencia de retornos mensuales."""
+    """Paired test on the difference in monthly returns."""
     d = np.asarray(a, dtype=float) - np.asarray(b, dtype=float)
     n = len(d)
     se = d.std(ddof=1) / np.sqrt(n)
@@ -32,9 +32,9 @@ def paired_test(a: np.ndarray, b: np.ndarray) -> dict:
 
 
 def holm_bonferroni(pvalues: dict[str, float], level: float = 0.05) -> dict:
-    """Holm-Bonferroni: controla la tasa de error por familia sin suponer
-    independencia, que es imprescindible aqui porque las estrategias comparten
-    los mismos datos y sus contrastes estan muy correlacionados."""
+    """Holm-Bonferroni: controls the familywise error rate without assuming
+    independence, which is essential here because the strategies share the same
+    data and their tests are strongly correlated."""
     items = sorted(pvalues.items(), key=lambda kv: kv[1])
     m = len(items)
     out, rejected_so_far = {}, True
@@ -47,12 +47,11 @@ def holm_bonferroni(pvalues: dict[str, float], level: float = 0.05) -> dict:
 
 def stationary_bootstrap_ci(d: np.ndarray, n_boot: int = 5000,
                             block: float = 6.0, seed: int = 0, alpha: float = 0.05):
-    """Intervalo por bootstrap estacionario de Politis-Romano.
+    """Politis-Romano stationary bootstrap interval.
 
-    Los retornos mensuales de una estrategia estan autocorrelacionados, asi que
-    remuestrear observacion a observacion daria intervalos demasiado estrechos.
-    El bloque geometrico de longitud media `block` conserva la dependencia
-    local.
+    The monthly returns of a strategy are autocorrelated, so resampling
+    observation by observation would give intervals that are too narrow. A
+    geometric block of mean length `block` preserves local dependence.
     """
     d = np.asarray(d, dtype=float)
     n = len(d)
@@ -71,11 +70,12 @@ def stationary_bootstrap_ci(d: np.ndarray, n_boot: int = 5000,
 
 
 def sharpe_standard_error(returns: np.ndarray, periods_per_year: int = 12) -> float:
-    """Error tipico del Sharpe (Lo, 2002), que el articulo auditado nunca reporta.
+    """Standard error of the Sharpe ratio (Lo, 2002), which the audited study never
+    reports.
 
-    Con doce observaciones mensuales el error tipico del Sharpe anualizado es del
-    orden de la unidad, de modo que un Sharpe de 5.63 estimado sobre un ano no
-    distingue nada.
+    With twelve monthly observations the standard error of the annualised Sharpe
+    is of the order of one, so a Sharpe of 5.63 estimated over one year
+    distinguishes nothing.
     """
     r = np.asarray(returns, dtype=float)
     n = len(r)
@@ -84,18 +84,18 @@ def sharpe_standard_error(returns: np.ndarray, periods_per_year: int = 12) -> fl
 
 
 def holm_by_family(pvalues: dict[str, dict[str, float]], level: float = 0.05) -> dict:
-    """Holm-Bonferroni aplicado **por familia**, que es como lo declara el plan.
+    """Holm-Bonferroni applied **per family**, as the plan declares.
 
-    `ANALYSIS_PLAN.md` fija la familia = universo: los brazos de un universo se
-    corrigen entre si y no contra los de otro, porque son los que compiten sobre
-    los mismos meses. Corregir todo junto seria mas conservador pero responderia
-    a otra pregunta.
+    `ANALYSIS_PLAN.md` fixes family = universe: the arms of a universe are
+    corrected against one another and not against those of another, because they
+    are the ones competing over the same months. Correcting everything together
+    would be more conservative but would answer a different question.
 
-    Existe porque durante un tiempo el proyecto declaro Holm sobre la metrica
-    primaria --el Sharpe agregado-- y solo lo aplicaba sobre la secundaria, la
-    diferencia de retorno medio, en `run_backtest`. Declarar un contraste y
-    ejecutar otro es exactamente el descuido que este trabajo audita.
+    It exists because Holm was declared on the primary metric --the aggregate
+    Sharpe-- but was applied only to the secondary one, the mean return
+    difference, in `run_backtest`. Declaring one test and running another is
+    exactly the oversight this work audits.
 
-    Recibe `{familia: {brazo: p}}` y devuelve `{familia: {brazo: {...}}}`.
+    Takes `{family: {arm: p}}` and returns `{family: {arm: {...}}}`.
     """
     return {family: holm_bonferroni(ps, level) for family, ps in pvalues.items()}

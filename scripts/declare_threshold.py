@@ -1,15 +1,16 @@
-"""Fija el umbral deflactado ANTES de correr el VQA fuerte.
+"""Fix the deflated threshold BEFORE running the strong VQA.
 
-El orden no es un detalle. Declarar el umbral despues de ver el resultado
-convierte cualquier contraste en una racionalizacion, y este trabajo se apoya
-precisamente en esa distincion.
+The order is not a detail. Declaring the threshold after seeing the result
+turns any test into a rationalisation, and this work rests precisely on that
+distinction.
 
-La correlacion entre configuraciones se estima de las series ya calculadas, que
-son las que existen antes de este experimento. El recuento de configuraciones es
-el del registro mas uno: el VQA fuerte es UNA configuracion pre-especificada, no
-una busqueda. Se usa el recuento completo del proyecto y no solo el de esta
-comparacion porque el diseno del VQA fuerte esta informado por todo lo explorado
-antes, y fingir lo contrario seria subestimar la busqueda.
+The correlation between configurations is estimated from the series already
+computed, which are the ones that exist before this experiment. The number of
+configurations is that of the ledger plus one: the strong VQA is ONE
+pre-specified configuration, not a search. The full count for the project is
+used, and not only that of this comparison, because the design of the strong
+VQA is informed by everything explored before, and pretending otherwise would
+understate the search.
 """
 from __future__ import annotations
 
@@ -44,11 +45,11 @@ def main():
     for name in BASELINES:
         series[name] = np.concatenate(
             [r.monthly_returns for r in run_years(prices, years, baseline_strategy(name))])
-        print(f"  {name} listo")
+        print(f"  {name} done")
     for seed in SEEDS:
         series[f"vqa{seed}"] = np.concatenate(
             [r.monthly_returns for r in run_years(prices, years, vqa_strategy(seed=seed))])
-        print(f"  vqa semilla {seed} listo")
+        print(f"  vqa seed {seed} done")
 
     reference = series["equal_weight"]
     diffs = {k: v - reference for k, v in series.items() if k != "equal_weight"}

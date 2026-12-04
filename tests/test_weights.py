@@ -1,4 +1,4 @@
-"""El mapa de lectura, y las dos propiedades que el articulo no enuncia."""
+"""The readout map, and the two properties that the audited study does not state."""
 import numpy as np
 import pytest
 
@@ -21,15 +21,15 @@ def test_weights_live_on_the_simplex():
 
 
 def test_zero_expectations_give_the_equal_weight_portfolio():
-    """El limite que explica la diversificacion observada: cuando <Z> -> 0, el
-    mapa devuelve 1/n exactamente, sin que el optimizador haya hecho nada."""
+    """The limit that explains the observed diversification: when <Z> -> 0, the
+    map returns 1/n exactly, without the optimiser having done anything."""
     w = expvals_to_weights(np.zeros(12))
     np.testing.assert_allclose(w, np.ones(12) / 12)
 
 
 def test_a_degenerate_readout_falls_back_to_equal_weight():
-    """Con <Z_i> = 1 en todos los cables el mapa da 0/0. El original resuelve
-    ese caso devolviendo pesos iguales, y aqui se replica."""
+    """With <Z_i> = 1 on all wires the map gives 0/0. The original resolves that
+    case by returning equal weights, and it is replicated here."""
     np.testing.assert_allclose(expvals_to_weights(np.ones(6)), np.ones(6) / 6)
     np.testing.assert_allclose(expvals_to_weights(np.full(6, np.nan)), np.ones(6) / 6)
 
@@ -47,10 +47,10 @@ def test_full_concentration_attains_the_maximum_distance():
 
 
 def test_the_paper_ansatz_lands_near_equal_weight():
-    """La consecuencia cuantitativa que decide la interpretacion del articulo.
+    """The quantitative consequence that decides how the audited study is read.
 
-    Con inicializacion N(0,1), como en el original, la cartera resultante
-    recorre la mayor parte del camino hacia 1/n antes de optimizar nada.
+    With N(0,1) initialisation, as in the original, the resulting portfolio
+    covers most of the way towards 1/n before anything is optimised.
     """
     rng = np.random.default_rng(4)
     fractions = [
@@ -61,8 +61,8 @@ def test_the_paper_ansatz_lands_near_equal_weight():
 
 
 def test_softmax_covers_the_whole_simplex():
-    """La referencia de expresividad: n parametros clasicos alcanzan cualquier
-    cartera, incluidas las que el circuito no puede alcanzar."""
+    """The expressivity reference: n classical parameters reach any portfolio,
+    including those the circuit cannot reach."""
     target = np.array([0.7, 0.2, 0.05, 0.05])
     w = softmax_weights(np.log(target))
     np.testing.assert_allclose(w, target, atol=1e-12)

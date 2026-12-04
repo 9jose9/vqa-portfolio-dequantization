@@ -1,15 +1,15 @@
-"""El backtest con los competidores que faltaban.
+"""The backtest with the missing competitors.
 
-El articulo auditado compara el VQA contra un unico rival, Markowitz de maximo
-Sharpe, y reporta cinco anos elegidos de los disponibles. Aqui se corren todos
-los anos con ventana completa, cinco competidores clasicos y varias semillas del
-brazo cuantico, con y sin costes de transaccion.
+The audited study compares the VQA against a single rival, maximum-Sharpe
+Markowitz, and reports five years chosen from those available. Here every year
+with a complete window is run, with five classical competitors and several
+seeds of the quantum arm, with and without transaction costs.
 
-El competidor que decide la conclusion es `equal_weight`. Esta citado en el
-propio articulo --DeMiguel, Garlappi y Uppal (2009), referencia [2]-- y nunca se
-ejecuta. Como la afirmacion central del articulo es que el VQA produce carteras
-estructuralmente diversificadas, comparar contra la cartera diversificada por
-definicion no es un extra: es el contraste de la hipotesis.
+The competitor that decides the conclusion is `equal_weight`. It is cited in
+the article itself (DeMiguel, Garlappi and Uppal (2009), reference [2]) and is
+never run. Since the central claim of the article is that the VQA produces
+structurally diversified portfolios, comparing against the portfolio that is
+diversified by definition is not an extra: it is the test of the hypothesis.
 """
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def main():
     ap.add_argument("--first-year", type=int, default=2016)
     ap.add_argument("--last-year", type=int, default=2024)
     ap.add_argument("--respect-availability", action="store_true",
-                    help="empezar en el primer ano con ventana de 5 anos completa")
+                    help="start at the first year with a complete 5-year window")
     args = ap.parse_args()
 
     for universe in args.universes:
@@ -65,15 +65,15 @@ def main():
         years = list(range(start, args.last_year + 1))
 
         print("=" * 78)
-        print(f"UNIVERSO {universe}: {prices.shape[1]} activos, anos {years[0]}-{years[-1]}, "
-              f"costes {args.cost_bps:.0f} pb")
+        print(f"UNIVERSE {universe}: {prices.shape[1]} assets, years {years[0]}-{years[-1]}, "
+              f"costs {args.cost_bps:.0f} bp")
         if not args.respect_availability:
             for y in years[:3]:
                 info = window_shrinkage(prices, y)
                 if info["fraccion_conservada"] < 0.99:
-                    print(f"  aviso {y}: la ventana conserva "
-                          f"{100*info['fraccion_conservada']:.0f}% de sus filas; "
-                          f"incompletos {info['activos_incompletos']}")
+                    print(f"  warning {y}: the window keeps "
+                          f"{100*info['fraccion_conservada']:.0f}% of its rows; "
+                          f"incomplete {info['activos_incompletos']}")
 
         df, monthly, _ = run_universe(universe, years, args.seeds, args.cost_bps)
         df = df.sort_values("sharpe_agregado", ascending=False)
@@ -82,7 +82,7 @@ def main():
                   "turnover_medio", "anos_positivos"]].to_string(
             index=False, float_format=lambda v: f"{v:9.4f}"))
 
-        # Contraste pareado de cada brazo contra 1/N, con correccion de Holm.
+        # Paired test of each arm against 1/N, with Holm correction.
         reference = monthly["equal_weight"]
         pvals, detail = {}, {}
         for name, series in monthly.items():
@@ -94,22 +94,22 @@ def main():
         corrected = holm_bonferroni(pvals)
 
         print()
-        print("Contraste pareado frente a 1/N (mensual), con Holm-Bonferroni:")
+        print("Paired test against 1/N (monthly), with Holm-Bonferroni:")
         for name in sorted(corrected, key=lambda k: corrected[k]["p"]):
             t, c = detail[name], corrected[name]
-            print(f"  {name:16s} dif {t['diferencia_media']*100:+7.3f}%/mes  "
-                  f"t {t['t']:+6.2f}  p {t['p']:.4f}  umbral {c['umbral']:.4f}  "
-                  f"{'RECHAZA' if c['rechaza'] else 'no'}")
+            print(f"  {name:16s} diff {t['diferencia_media']*100:+7.3f}%/month  "
+                  f"t {t['t']:+6.2f}  p {t['p']:.4f}  threshold {c['umbral']:.4f}  "
+                  f"{'REJECTS' if c['rechaza'] else 'no'}")
 
         print()
-        print("Error tipico del Sharpe anual (Lo 2002), doce observaciones por ano:")
+        print("Standard error of the annual Sharpe (Lo 2002), twelve observations per year:")
         for name in ("equal_weight", "max_sharpe", "vqa_seed42"):
             se = sharpe_standard_error(monthly[name][:12])
             print(f"  {name:16s} {se:.3f}")
 
-        # El rango de anos va en el nombre. Sin el, la corrida que respeta la
-        # disponibilidad de datos sobrescribia a la que empieza en 2016, porque
-        # ambas usan coste cero.
+        # The year range goes in the file name. Without it, the run that respects
+        # data availability overwrote the one starting in 2016, because both use
+        # zero cost.
         df.to_csv(
             f"results/backtest_{universe}_{int(args.cost_bps)}bps"
             f"_{years[0]}_{years[-1]}.csv", index=False)

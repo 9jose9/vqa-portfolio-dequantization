@@ -1,22 +1,22 @@
-"""Depende el benchmark clasico de como se implemente?
+"""Does the classical benchmark depend on how it is implemented?
 
-El brazo clasico de esta literatura es "Markowitz de maximo Sharpe", pero esa
-frase no determina un numero. Hay al menos tres decisiones libres que nadie
-reporta:
+The classical arm of this literature is "maximum-Sharpe Markowitz", but that
+phrase does not determine a number. There are at least three free decisions
+that nobody reports:
 
-  - **el solver**: `PyPortfolioOpt` resuelve una reformulacion convexa y despues
-    redondea con `clean_weights`; una implementacion directa con SLSQP no
-    redondea nada;
-  - **el estimador de retorno esperado**: `mean_historical_return` compone
-    geometricamente, mientras que lo habitual es promediar y anualizar;
-  - **el estimador de covarianza**: con o sin shrinkage.
+  - **the solver**: `PyPortfolioOpt` solves a convex reformulation and then
+    rounds with `clean_weights`; a direct SLSQP implementation rounds nothing;
+  - **the expected-return estimator**: `mean_historical_return` compounds
+    geometrically, whereas the usual practice is to average and annualise;
+  - **the covariance estimator**: with or without shrinkage.
 
-Importa por dos razones. Primera, el brazo cuantico y el clasico de la
-construccion estandar **no comparten estimador de covarianza** --el cuantico usa
-la muestral cruda y el clasico Ledoit-Wolf-- lo cual es un confundido que nadie
-declara. Segunda, si la ventaja reportada frente a Markowitz es del mismo orden
-que la dispersion entre implementaciones razonables de Markowitz, entonces la
-comparacion no distingue metodos, igual que ocurria con el orden de los activos.
+It matters for two reasons. First, the quantum arm and the classical arm of the
+standard construction **do not share a covariance estimator** (the quantum one
+uses the raw sample covariance and the classical one Ledoit-Wolf), which is a
+confounder that nobody declares. Second, if the reported advantage over
+Markowitz is of the same order as the dispersion across reasonable
+implementations of Markowitz, then the comparison does not distinguish methods,
+just as happened with the asset order.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ warnings.filterwarnings("ignore")
 
 
 def pypfopt_arm(shrink=True, geometric=True):
-    """El brazo clasico tal como lo escribe la construccion estandar."""
+    """The classical arm as written by the standard construction."""
     def strategy(window):
         try:
             S = (risk_models.CovarianceShrinkage(window).ledoit_wolf() if shrink
@@ -89,7 +89,7 @@ def main():
             s = summarise(run_years(prices, years, fn), name)
             s["universo"] = universe
             rows.append(s)
-        print(f"  {universe} listo ({years[0]}-{years[-1]})")
+        print(f"  {universe} done ({years[0]}-{years[-1]})")
 
     df = pd.DataFrame(rows)
     df.to_csv("results/benchmark_robustness.csv", index=False)
@@ -97,13 +97,13 @@ def main():
     pivot = df.pivot_table(index="universo", columns="estrategia",
                            values="retorno_medio_anual") * 100
     print()
-    print("Retorno medio anual (%) por implementacion del brazo clasico")
+    print("Mean annual return (%) by implementation of the classical arm")
     print(pivot.to_string(float_format=lambda v: f"{v:8.2f}"))
 
     classical = [c for c in pivot.columns if c.startswith(("pypfopt", "scipy"))]
     print()
-    print(f"{'universo':12s} {'rango entre':>12s} {'ventaja VQA':>12s} {'razon':>8s}")
-    print(f"{'':12s} {'markowitz':>12s} {'sobre el mejor':>12s}")
+    print(f"{'universe':12s} {'range across':>12s} {'VQA edge':>12s} {'ratio':>8s}")
+    print(f"{'':12s} {'markowitz':>12s} {'over the best':>12s}")
     for universe in pivot.index:
         spread = float(pivot.loc[universe, classical].max()
                        - pivot.loc[universe, classical].min())

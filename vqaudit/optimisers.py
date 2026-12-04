@@ -1,23 +1,23 @@
-"""Optimizadores alternativos, con el presupuesto contado en evaluaciones.
+"""Alternative optimisers, with the budget counted in evaluations.
 
-`optimise` implementa Adam con diferencias finitas, que es lo que usa el articulo
-auditado. Pero toda la parte del argumento que habla de **dinamica de
-optimizacion** se ha contrastado con ese unico optimizador, un unico paso y una
-unica inicializacion. Si el circuito tuviera un sesgo inductivo util que solo
-aparece bien optimizado, no lo habriamos visto.
+`optimise` implements Adam with finite differences, which is what the audited
+paper uses. But the whole part of the argument that concerns **optimisation
+dynamics** has been tested with that single optimiser, a single step size and a
+single initialisation. Had the circuit a useful inductive bias that appears only
+when well optimised, we would not have seen it.
 
-Aqui se anaden los que faltan y, sobre todo, se cambia la moneda del presupuesto.
+Here the missing ones are added and, above all, the currency of the budget is
+changed.
 
-**El presupuesto se cuenta en evaluaciones de la funcion de coste, no en pasos.**
-Adam con diferencias centradas gasta `2n+1` evaluaciones por paso; SPSA gasta
-dos, sea cual sea `n`; Nelder-Mead gasta una por punto probado. Comparar «cien
-pasos» de uno contra «cien pasos» de otro le regala el experimento a SPSA por un
-factor de `n`. Con `n = 9` los cien pasos de Adam del articulo son 1.901
-evaluaciones, y esa es la cifra con la que hay que igualar.
+**The budget is counted in evaluations of the cost function, not in steps.**
+Adam with central differences spends `2n+1` evaluations per step; SPSA spends
+two, whatever `n`; Nelder-Mead spends one per point tried. Comparing "a hundred
+steps" of one against "a hundred steps" of another hands the experiment to SPSA
+by a factor of `n`. With `n = 9` the paper's hundred Adam steps are 1,901
+evaluations, and that is the figure to match.
 
-Todos comparten la misma funcion de coste y devuelven el mismo
-`OptimisationResult`, de modo que la unica diferencia entre brazos siga siendo la
-lectura.
+All share the same cost function and return the same `OptimisationResult`, so
+that the only difference between arms remains the readout.
 """
 from __future__ import annotations
 
@@ -31,13 +31,13 @@ from vqaudit.weights import expvals_to_weights
 
 
 def initial_theta(n_params: int, scheme: str, seed: int) -> np.ndarray:
-    """Las tres inicializaciones del barrido.
+    """The three initialisations of the sweep.
 
-    `uniform` merece explicacion: con `theta_i = pi/2` el coseno del primer
-    factor es cero, de modo que el producto acumulado se anula desde el principio
-    y todos los `<Z_k>` valen cero. El mapa de pesos lleva eso exactamente a 1/N.
-    Es un **arranque caliente en el benchmark**: la mejor oportunidad que se le
-    puede dar al circuito, porque parte de la cartera que hay que batir.
+    `uniform` deserves an explanation: with `theta_i = pi/2` the cosine of the
+    first factor is zero, so the cumulative product vanishes from the start
+    and all the `<Z_k>` are zero. The weight map takes that exactly to 1/N.
+    It is a **warm start at the benchmark**: the best chance one can give the
+    circuit, because it starts from the portfolio that has to be beaten.
     """
     rng = np.random.RandomState(seed)
     if scheme == "randn":
@@ -46,7 +46,7 @@ def initial_theta(n_params: int, scheme: str, seed: int) -> np.ndarray:
         return 0.1 * rng.randn(n_params)
     if scheme == "uniform":
         return np.full(n_params, np.pi / 2.0) + 1e-3 * rng.randn(n_params)
-    raise ValueError(f"inicializacion desconocida: {scheme}")
+    raise ValueError(f"unknown initialisation: {scheme}")
 
 
 def _adam(cost, theta, budget_evals, stepsize, n_params,
@@ -71,17 +71,17 @@ def _adam(cost, theta, budget_evals, stepsize, n_params,
 
 def _spsa(cost, theta, budget_evals, stepsize, n_params, seed,
           alpha=0.602, gamma=0.101, c=0.1, A_frac=0.1):
-    """SPSA de Spall, con las secuencias estandar.
+    """Spall's SPSA, with the standard sequences.
 
-    Importa tenerlo porque es **el optimizador que se usa en hardware real**: dos
-    evaluaciones por paso sea cual sea el numero de parametros, frente a las
-    `2n+1` de las diferencias finitas. Si la ventaja del circuito dependiera de
-    poder optimizarlo barato, aqui es donde aparecerlia.
+    It matters to have it because it is **the optimiser used on real hardware**:
+    two evaluations per step whatever the number of parameters, against the
+    `2n+1` of finite differences. If the circuit's advantage depended on being
+    cheap to optimise, this is where it would appear.
     """
     rng = np.random.RandomState(seed + 9973)
     history = [cost(theta)]
     evals = 1
-    n_steps = max(1, (budget_evals - 1) // 3)      # 2 del gradiente + 1 del registro
+    n_steps = max(1, (budget_evals - 1) // 3)      # 2 for the gradient + 1 for the log
     A = max(1.0, A_frac * n_steps)
     for k in range(1, n_steps + 1):
         ak = stepsize / (k + A) ** alpha
@@ -122,13 +122,12 @@ def optimise_with(
     restarts: int = 1,
     seed: int = 42,
 ) -> OptimisationResult:
-    """Optimiza con el metodo pedido, gastando `budget_evals` en total.
+    """Optimise with the requested method, spending `budget_evals` in total.
 
-    Con `restarts > 1` el presupuesto se **reparte** entre los reinicios y se
-    devuelve el mejor por **coste de entrenamiento**. Repartir y no multiplicar
-    es lo que hace que la comparacion siga siendo a igualdad de computo; y elegir
-    por coste de entrenamiento, y nunca por resultado fuera de muestra, es lo que
-    la mantiene honesta.
+    With `restarts > 1` the budget is **split** among the restarts and the best
+    one by **training cost** is returned. Splitting rather than multiplying is
+    what keeps the comparison at equal compute; and choosing by training cost,
+    never by out-of-sample result, is what keeps it honest.
     """
     cost: Callable[[np.ndarray], float] = (
         lambda t: negative_sharpe(expvals_to_weights(readout(t)), mu, cov))
@@ -145,7 +144,7 @@ def optimise_with(
         elif optimiser == "nelder_mead":
             theta, history, evals = _nelder_mead(cost, theta0, per_restart)
         else:
-            raise ValueError(f"optimizador desconocido: {optimiser}")
+            raise ValueError(f"unknown optimiser: {optimiser}")
         final = float(np.min(history))
         if best is None or final < best[0]:
             best = (final, theta, history, evals)

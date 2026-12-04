@@ -1,7 +1,8 @@
-"""Figuras del articulo.
+"""Figures of the paper.
 
-Cada figura existe para sostener una afirmacion concreta, y se nombra por ella.
-Nada decorativo: si una figura no cambia lo que el lector cree, sobra.
+Each figure exists to support a specific claim, and is named after it.
+Nothing decorative: if a figure does not change what the reader believes, it
+should go.
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 FIG_DIR = Path(__file__).resolve().parent.parent / "figures"
 
-# Paleta sobria y legible en escala de grises, que es como se imprime.
+# Sober palette, legible in greyscale, which is how it gets printed.
 INK = "#1a1a1a"
 ACCENT = "#b2182b"
 MUTED = "#7f7f7f"
@@ -47,11 +48,11 @@ def _save(fig, name):
 
 def figure_weight_blocks(weights_by_date: dict[str, np.ndarray], labels: list[str],
                          name="weight_blocks"):
-    """La cartera es una union de intervalos de la lista de activos.
+    """The portfolio is a union of intervals of the asset list.
 
-    Un mapa de calor de pesos por fecha. Lo que debe verse a simple vista son
-    bandas horizontales contiguas: el mapa selecciona tramos del orden en que se
-    listan los activos, no activos sueltos por sus propiedades.
+    A heat map of weights by date. What should be visible at a glance are
+    contiguous horizontal bands: the map selects stretches of the order in which
+    the assets are listed, not individual assets for their properties.
     """
     _setup()
     dates = list(weights_by_date)
@@ -73,11 +74,12 @@ def figure_weight_blocks(weights_by_date: dict[str, np.ndarray], labels: list[st
 
 def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
                        method_spread: float, name="permutation", period=""):
-    """El orden de los tickers mueve mas que la diferencia entre metodos.
+    """The order of the tickers moves more than the difference between methods.
 
-    Se dibuja la distribucion bajo permutacion y, sobre ella, la banda que
-    separa a los metodos comparados en el articulo auditado. Si esa banda cabe
-    holgadamente dentro de la distribucion, la comparacion no distingue metodos.
+    The distribution under permutation is drawn and, over it, the band that
+    separates the methods compared in the audited study. If that band fits
+    comfortably inside the distribution, the comparison does not distinguish
+    methods.
     """
     _setup()
     fig, ax = plt.subplots(figsize=(6.2, 3.0))
@@ -87,17 +89,17 @@ def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
     ax.axvline(alphabetical * 100, color=ACCENT, linewidth=1.6,
                label="alphabetical order")
 
-    # La anotacion va en una banda despejada POR ENCIMA de la barra mas alta.
-    # Anclarla a una fraccion del ylim, como se hacia antes, la dejaba encima de
-    # las barras: el ylim lo fija la barra mas alta, asi que el 0,86 de ese
-    # limite cae dentro de los datos siempre que haya una barra alta cerca.
+    # The annotation goes in a clear band ABOVE the tallest bar. Anchoring it to
+    # a fraction of ylim, as an earlier version did, put it on top of the bars:
+    # ylim is set by the tallest bar, so 0.86 of that limit falls inside the data
+    # whenever a tall bar is nearby.
     techo = counts.max()
     ax.set_ylim(0, techo * 1.42)
     banda = techo * 1.12
 
-    # La etiqueta va centrada sobre la mediana, que cae a la izquierda del
-    # histograma, asi que sin margen su extremo izquierdo se monta sobre las
-    # marcas del eje Y. Se abre sitio ensanchando el limite izquierdo.
+    # The label is centred on the median, which falls to the left of the
+    # histogram, so without margin its left end overlaps the Y-axis ticks.
+    # Room is made by widening the left limit.
     x0, x1 = ax.get_xlim()
     ax.set_xlim(x0 - 0.16 * (x1 - x0), x1)
 
@@ -109,8 +111,8 @@ def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
             f"1/N vs. mean-variance: {method_spread*100:.1f} points",
             ha="center", va="bottom", fontsize=8)
 
-    # El revisor pide que la figura diga cuantas permutaciones lleva y sobre
-    # que periodo: van en el eje, no solo en el pie.
+    # The figure must say how many permutations it has and over what period:
+    # they go on the axis, not only in the caption.
     donde = f", {period}" if period else ""
     ax.set_xlabel(f"mean annual return (%)\n{len(perm_returns)} random "
                   f"permutations of the asset order{donde}")
@@ -121,10 +123,11 @@ def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
 
 def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
                   paper_budget=100, name="budget"):
-    """Una decision no documentada mueve el resultado de un extremo al otro.
+    """An undocumented decision moves the result from one extreme to the other.
 
-    Dos ejes: el Sharpe y cuanto se parece la cartera a 1/N. El presupuesto del
-    articulo se marca porque es un punto arbitrario del continuo, no un optimo.
+    Two axes: the Sharpe ratio and how closely the portfolio resembles 1/N. The
+    paper's budget is marked because it is an arbitrary point on the continuum,
+    not an optimum.
     """
     _setup()
     fig, ax = plt.subplots(figsize=(6.0, 3.2))
@@ -136,7 +139,7 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
                label="equal weight")
     ax.set_xticks(x)
     ax.set_xticklabels([str(b) for b in budgets])
-    # Los presupuestos no estan equiespaciados y las posiciones si: se dice.
+    # The budgets are not equally spaced and the positions are: this is stated.
     ax.set_xlabel("optimiser steps (categorical positions, not to scale)")
     ax.set_ylabel("aggregate Sharpe")
 
@@ -149,9 +152,9 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
     twin.spines["right"].set_color(ACCENT)
 
     if paper_budget in list(budgets):
-        # La etiqueta iba anclada a min(sharpe), que es justo donde se cruzan las
-        # dos curvas y la linea de equiponderada: se leia encima de los datos.
-        # Se abre cabecera arriba y se cuelga de ella, junto a la vertical.
+        # Anchoring the label at min(sharpe) would put it where the two curves and
+        # the equal-weight line cross, over the data. Headroom is opened above and
+        # the label hangs from it, next to the vertical line.
         lo, hi = min(min(sharpe), reference_sharpe), max(sharpe)
         margen = (hi - lo) or 1.0
         ax.set_ylim(lo - 0.10 * margen, hi + 0.22 * margen)
@@ -168,7 +171,7 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
 
 def figure_noise_control(vqa_sharpe: float, noise_sharpe: np.ndarray,
                          equal_sharpe: float, name="noise_control"):
-    """En la metrica que optimiza, el VQA es indistinguible del ruido."""
+    """On the metric it optimises, the VQA is indistinguishable from noise."""
     _setup()
     fig, ax = plt.subplots(figsize=(6.0, 2.4))
 
@@ -191,12 +194,12 @@ def figure_noise_control(vqa_sharpe: float, noise_sharpe: np.ndarray,
 def figure_noise_collapse(levels, fraction, sharpe, equal_sharpe,
                           universe_label="", note=None,
                           name="noise_collapse"):
-    """La trampa: el circuito deja de elegir y el Sharpe apenas cae.
+    """The trap: the circuit stops choosing and the Sharpe barely falls.
 
-    Es la figura central del articulo, y por eso lleva las dos series juntas. La
-    de la izquierda muestra que la cartera se va a 1/N; la de la derecha, que el
-    Sharpe no se entera. Separadas, cada una parece un resultado menor; juntas
-    dicen que la metrica que se reporta no ve el fallo.
+    It is the central figure of the paper, and that is why it carries both series
+    together. The left one shows the portfolio going to 1/N; the right one, that
+    the Sharpe does not notice. Separately, each looks like a minor result;
+    together they say that the reported metric does not see the failure.
     """
     _setup()
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.2, 2.9))
@@ -213,17 +216,17 @@ def figure_noise_collapse(levels, fraction, sharpe, equal_sharpe,
 
     bx.plot(x, sharpe, "o-", color=INK, linewidth=1.5, markersize=4)
     bx.axhline(equal_sharpe, color=MUTED, linestyle=":", linewidth=1.1)
-    # Se rotula la linea en vez de poner leyenda: con la curva descendiendo de
-    # izquierda a derecha, cualquier caja de leyenda cae encima de los datos.
+    # The line is labelled instead of using a legend: with the curve descending
+    # from left to right, any legend box lands on top of the data.
     bx.text(0.02, equal_sharpe, " equal weight", fontsize=7.5, va="bottom",
             color=MUTED)
     bx.set_xticks(x); bx.set_xticklabels(labels)
     bx.set_xlabel("depolarising noise p\n(categorical positions, not to scale)")
     bx.set_ylabel("aggregate Sharpe")
 
-    # Hubo aqui una anotacion, "no longer selecting", que los revisores
-    # objetaron con razon: la rotacion contra el objetivo no mide si el circuito
-    # elige. Se retira; `note` se conserva en la firma y se ignora.
+    # An annotation, "no longer selecting", used to be here and was withdrawn:
+    # turnover against the target does not measure whether the circuit selects.
+    # `note` is kept in the signature and ignored.
     span = max(sharpe) - min(sharpe)
     bx.set_ylim(min(equal_sharpe, min(sharpe)) - 0.25 * span,
                 max(sharpe) + 0.25 * span)
@@ -235,11 +238,11 @@ def figure_noise_collapse(levels, fraction, sharpe, equal_sharpe,
 
 def figure_size_scaling(sizes, vqa, best_classical, equal, name="size_scaling",
                          min_variance=None, sd=None, n_draws=None):
-    """El circuito queda entre 1/N y la minima varianza a todos los tamanos.
+    """The circuit sits between 1/N and minimum variance at all sizes.
 
-    `sd` es {serie: desviacion tipica entre extracciones}. Las barras son esa
-    desviacion, no un intervalo de confianza: con cinco extracciones anidadas no
-    hay base para uno, y el eje lo dice.
+    `sd` is {series: standard deviation across draws}. The bars are that
+    standard deviation, not a confidence interval: with five nested draws there
+    is no basis for one, and the axis says so.
     """
     _setup()
     fig, ax = plt.subplots(figsize=(6.0, 3.2))
@@ -267,21 +270,21 @@ def figure_size_scaling(sizes, vqa, best_classical, equal, name="size_scaling",
     draws = f"mean and s.d. over {n_draws} draws" if n_draws else "mean over draws"
     ax.set_ylabel(f"aggregate Sharpe\n({draws})")
     ax.set_xticks(x)
-    # La leyenda va DEBAJO: las series ocupan toda la caja y cualquier posicion
-    # interior tapaba datos.
+    # The legend goes BELOW: the series fill the whole box and any inner position
+    # covered data.
     ax.legend(frameon=False, fontsize=8, ncol=2, loc="upper center",
               bbox_to_anchor=(0.5, -0.22), handlelength=1.6, columnspacing=1.2)
     return _save(fig, name)
 
 
 def figure_effort_robustness(arms, labels, name="effort_robustness"):
-    """El control clasico llega al mismo optimo desde cualquier sitio. El
-    circuito no.
+    """The classical control reaches the same optimum from anywhere. The
+    circuit does not.
 
-    `arms` es {nombre: [costes por configuracion]}. Se dibuja la distribucion
-    completa y no solo el mejor, porque el hallazgo no es el minimo --que
-    tambien-- sino la DISPERSION: la version clasica del mapa es robusta a todo y
-    la cuantica es fragil a todo.
+    `arms` is {name: [costs per configuration]}. The full distribution is drawn
+    and not just the best, because the finding is not the minimum --which too--
+    but the DISPERSION: the classical version of the map is robust to everything
+    and the quantum one is fragile to everything.
     """
     _setup()
     fig, ax = plt.subplots(figsize=(6.0, 3.0))

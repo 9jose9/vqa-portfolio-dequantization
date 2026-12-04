@@ -1,10 +1,10 @@
-"""Backtest rodante, con el protocolo del articulo auditado.
+"""Rolling backtest, following the protocol of the audited study.
 
-Se conserva su diseno --rebalanceo el primer dia de cada mes, ventana de
-entrenamiento de cinco anos, composicion geometrica dentro del mes-- para que
-las diferencias con sus cifras no vengan del motor. Se anaden dos cosas que no
-tiene: costes de transaccion, sin los cuales una afirmacion sobre turnover no se
-puede evaluar, y el registro del turnover realizado.
+Its design is kept --rebalancing on the first day of each month, five-year
+training window, geometric compounding within the month-- so that differences
+from its figures do not come from the engine. Two things it lacks are added:
+transaction costs, without which a claim about turnover cannot be evaluated,
+and a record of the realised turnover.
 """
 from __future__ import annotations
 
@@ -52,18 +52,18 @@ def run_year(
     min_rows: int = 252,
     track_drift: bool = False,
 ) -> YearResult:
-    """Backtest rodante de un ano.
+    """Rolling backtest for one year.
 
-    `track_drift` decide contra que se mide el turnover. Con `False` --el valor
-    heredado-- la cartera retenida es el peso OBJETIVO del mes anterior, de modo
-    que una estrategia cuyo objetivo no cambia registra turnover cero. Es lo que
-    hace que 1/N salga con 0,000 exacto, que es imposible: los precios se mueven
-    dentro del mes y volver a la equiponderada exige operar.
+    `track_drift` decides what the turnover is measured against. With `False`
+    --the inherited value-- the held portfolio is the previous month's TARGET
+    weight, so a strategy whose target does not change records zero turnover.
+    That is why 1/N comes out at exactly 0.000, which is impossible: prices move
+    within the month and returning to equal weight requires trading.
 
-    Con `True` la cartera retenida es la que dejaron los precios, `w_i (1+r_i)`
-    renormalizada, que es el turnover que un gestor pagaria de verdad. Se deja
-    como opcion y no como cambio directo porque afecta a todas las cifras del
-    proyecto, y el efecto se mide antes de decidir.
+    With `True` the held portfolio is the one left by prices, `w_i (1+r_i)`
+    renormalised, which is the turnover a manager would actually pay. It is
+    left as an option rather than a direct change because it affects every
+    figure in the project, and the effect is measured before deciding.
     """
     returns = prices.pct_change()
     n_assets = prices.shape[1]

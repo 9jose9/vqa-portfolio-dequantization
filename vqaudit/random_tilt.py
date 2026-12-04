@@ -1,18 +1,19 @@
-"""Carteras que se desvian de 1/N sin mirar los datos.
+"""Portfolios that deviate from 1/N without looking at the data.
 
-Es el control que decide como interpretar la ventaja del VQA sobre la
-equiponderada.
+It is the control that decides how to interpret the VQA's advantage over the
+equal-weight portfolio.
 
-El universo del articulo auditado se eligio en 2025 y se backtestea desde 2016,
-de modo que incluye a los supervivientes: NVDA, AAPL y MSFT entre ellos. En un
-universo asi, **cualquier** desviacion respecto de 1/N tiene esperanza positiva
-frente a 1/N, porque hay una probabilidad razonable de sobreponderar a los que
-resultaron ganar. No hace falta ningun algoritmo para conseguirlo.
+The universe of the audited study was chosen in 2025 and is backtested from
+2016, so it includes survivors: NVDA, AAPL and MSFT among them. In such a
+universe, **any** deviation from 1/N has positive expectation against 1/N,
+because there is a reasonable probability of overweighting the ones that turned
+out to win. No algorithm is needed to achieve this.
 
-Este modulo genera carteras con la MISMA magnitud de desviacion que produce el
-VQA, medida en distancia L1 a la equiponderada, pero construidas con ruido puro:
-no ven precios, ni retornos, ni covarianzas. Si rinden como el VQA, entonces la
-ventaja del VQA sobre 1/N no es del algoritmo, es del universo.
+This module generates portfolios with the SAME magnitude of deviation that the
+VQA produces, measured as L1 distance to the equal-weight portfolio, but built
+from pure noise: they see no prices, returns or covariances. If they perform
+like the VQA, then the VQA's advantage over 1/N is not the algorithm's, it is
+the universe's.
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ from vqaudit.weights import distance_to_equal_weight
 
 
 def tilted_portfolio(n: int, strength: float, rng: np.random.Generator) -> np.ndarray:
-    """1/n mas ruido gaussiano, recortado al simplex."""
+    """1/n plus Gaussian noise, clipped to the simplex."""
     w = np.ones(n) / n + strength * rng.normal(size=n) / n
     w = np.clip(w, 0.0, None)
     total = w.sum()
@@ -31,12 +32,12 @@ def tilted_portfolio(n: int, strength: float, rng: np.random.Generator) -> np.nd
 
 def calibrate_strength(n: int, target_l1: float, seed: int = 0,
                        n_draws: int = 2000, tol: float = 1e-3) -> float:
-    """Intensidad de ruido cuya distancia L1 media iguala la del VQA.
+    """Noise strength whose mean L1 distance matches that of the VQA.
 
-    Se busca por biseccion porque la relacion entre intensidad y distancia no
-    tiene forma cerrada una vez interviene el recorte al simplex. Igualar la
-    distancia es lo que hace justo el control: dos carteras que se apartan lo
-    mismo de 1/N, una guiada por los datos y otra no.
+    It is found by bisection because the relation between strength and distance
+    has no closed form once the clipping to the simplex intervenes. Matching the
+    distance is what makes the control fair: two portfolios that stray equally
+    far from 1/N, one guided by the data and the other not.
     """
     rng = np.random.default_rng(seed)
     mean_l1 = lambda s: float(np.mean(
@@ -47,7 +48,7 @@ def calibrate_strength(n: int, target_l1: float, seed: int = 0,
     while mean_l1(hi) < target_l1:
         hi *= 2.0
         if hi > 1e4:
-            raise ValueError("no se alcanza la distancia objetivo")
+            raise ValueError("the target distance cannot be reached")
 
     for _ in range(60):
         mid = 0.5 * (lo + hi)
@@ -61,12 +62,12 @@ def calibrate_strength(n: int, target_l1: float, seed: int = 0,
 
 
 def random_tilt_strategy(strength: float, seed: int = 0):
-    """Estrategia de backtest que ignora por completo la ventana de precios.
+    """Backtest strategy that completely ignores the price window.
 
-    El generador se crea una vez y avanza entre rebalanceos, de modo que la
-    cartera cambia cada mes y el turnover es comparable al de una estrategia de
-    verdad. Fijarlo por rebalanceo daria turnover cero y no seria control de
-    nada.
+    The generator is created once and advances between rebalancings, so the
+    portfolio changes every month and the turnover is comparable to that of a
+    real strategy. Fixing it per rebalancing would give zero turnover and would
+    control for nothing.
     """
     rng = np.random.default_rng(seed)
 
@@ -77,11 +78,11 @@ def random_tilt_strategy(strength: float, seed: int = 0):
 
 
 def frozen_tilt_strategy(strength: float, seed: int = 0):
-    """Una unica cartera aleatoria, mantenida todo el backtest.
+    """A single random portfolio, held throughout the backtest.
 
-    Separa dos cosas que se confunden: el efecto de estar desviado de 1/N y el
-    efecto de rotar. Esta no rota nada, asi que su turnover es cero como el de
-    la equiponderada.
+    It separates two things that get confused: the effect of being tilted away
+    from 1/N and the effect of trading. This one trades nothing, so its turnover
+    is zero like that of the equal-weight portfolio.
     """
     rng = np.random.default_rng(seed)
     fixed = None

@@ -1,17 +1,18 @@
-"""Tabla de alcanzabilidad y el contraste alcance-frente-a-condicionamiento.
+"""Reachability table and the reach-versus-conditioning test.
 
-Dos salidas, que son las dos afirmaciones nuevas del articulo:
+Two outputs, which are the two new claims of the article:
 
-1. `results/reachability_fraction.csv` --- que fraccion del simplex alcanza la
-   lectura, por dos rutas de calculo independientes.
+1. `results/reachability_fraction.csv` --- what fraction of the simplex the
+   readout reaches, by two independent computation routes.
 
-2. `results/reachability_windows_<universo>.csv` --- ventana a ventana, si el optimo del
-   control clasico cae dentro del conjunto alcanzable del circuito y cual es la
-   brecha de coste de entrenamiento. Es el contraste que separa el ALCANCE del
-   CONDICIONAMIENTO: si la brecha apareciera tambien donde el optimo si es
-   alcanzable, la explicacion seria de dinamica de optimizacion. No aparece.
+2. `results/reachability_windows_<universe>.csv` --- window by window, whether
+   the optimum of the classical control falls inside the reachable set of the
+   circuit and what the training-cost gap is. It is the test that separates
+   REACH from CONDITIONING: if the gap also appeared where the optimum is
+   reachable, the explanation would be one of optimisation dynamics. It does
+   not appear.
 
-Uso:
+Usage:
     python scripts/run_reachability.py --universo sectores --ventanas 40
 """
 from __future__ import annotations
@@ -25,7 +26,7 @@ import pandas as pd
 from scipy.optimize import minimize
 from scipy.stats import fisher_exact
 
-import pandas as pd  # noqa: F811  (ya importado arriba; explicito para windows)
+import pandas as pd  # noqa: F811  (already imported above; explicit for windows)
 
 from vqaudit.ansatz import classical_cosine, paper_closed_form
 from vqaudit.baselines import annual_moments
@@ -46,14 +47,14 @@ def tabla_fracciones(draws: int, draws_malla: int) -> pd.DataFrame:
         frac, lo, hi = reachable_fraction(n, draws, seed=0)
         fila = {"n": n, "sorteos": draws, "fraccion": frac,
                 "ic95_lo": lo, "ic95_hi": hi}
-        # La ruta de malla no sirve para estimar fracciones de orden 1e-5: se
-        # usa solo donde hay senal suficiente, y como validacion cruzada.
+        # The grid route is no use for estimating fractions of order 1e-5: it
+        # is used only where there is enough signal, and as a cross-check.
         fila["fraccion_malla"] = (
             reachable_fraction_bruteforce(n, draws_malla, seed=0, n_grid=60_000)
             if n <= 7 else float("nan"))
         filas.append(fila)
-        print(f"  n={n:3d}  {frac:.3e}  IC95 [{lo:.2e}, {hi:.2e}]"
-              f"  malla {fila['fraccion_malla']:.3e}", flush=True)
+        print(f"  n={n:3d}  {frac:.3e}  95% CI [{lo:.2e}, {hi:.2e}]"
+              f"  grid {fila['fraccion_malla']:.3e}", flush=True)
     return pd.DataFrame(filas)
 
 
@@ -71,13 +72,13 @@ def _mejor(readout, mu, cov, n, reinicios):
 
 
 def ventanas(precios, n_ventanas: int, anos: int = 5):
-    """MISMA construccion que `scripts/run_effort_sweep.py`.
+    """SAME construction as `scripts/run_effort_sweep.py`.
 
-    Importa: `load()` devuelve precios DIARIOS. Tomar `n` filas seguidas da una
-    ventana de `n` dias de mercado, no de `n` meses, y anualizar por 12 en lugar
-    de por 252 seria incoherente con el resto del articulo. Aqui se reutiliza la
-    ventana rodante de cinco anos del motor y `annual_moments`, para que este
-    contraste hable del mismo problema de estimacion que la seccion de esfuerzo.
+    It matters: `load()` returns DAILY prices. Taking `n` consecutive rows gives
+    a window of `n` market days, not `n` months, and annualising by 12 instead
+    of 252 would be inconsistent with the rest of the article. Here the engine's
+    rolling five-year window and `annual_moments` are reused, so that this test
+    addresses the same estimation problem as the effort section.
     """
     primera = precios.index[0] + pd.DateOffset(years=anos)
     fechas = pd.date_range(primera, precios.index[-1], periods=n_ventanas)
@@ -104,10 +105,10 @@ def tabla_ventanas(universo: str, n_ventanas: int, reinicios: int,
         lo, hi = feasible_interval(pesos_ctrl)
         alcanzable = is_reachable(pesos_ctrl)
 
-        # Si el optimo ES alcanzable pero el circuito no lo ha encontrado, la
-        # causa candidata es la busqueda y no la geometria. Se le dan mas
-        # reinicios ANTES de contarlo como excepcion, porque de lo contrario un
-        # fallo del optimizador se leeria como un fallo de alcance.
+        # If the optimum IS reachable but the circuit has not found it, the
+        # candidate cause is the search and not the geometry. It is given more
+        # restarts BEFORE being counted as an exception, because otherwise an
+        # optimiser failure would be read as a reach failure.
         rescatada = False
         if alcanzable and coste_circ - coste_ctrl > 1e-9:
             coste_circ, _ = _mejor(paper_closed_form, mu, cov, n,
@@ -121,8 +122,8 @@ def tabla_ventanas(universo: str, n_ventanas: int, reinicios: int,
             "alcanzable": alcanzable, "margen": hi - lo,
             "rescatada_con_mas_reinicios": rescatada,
         })
-        print(f"  ventana {k:3d}  brecha {filas[-1]['brecha']:+.6f}"
-              f"  alcanzable {alcanzable}", flush=True)
+        print(f"  window {k:3d}  gap {filas[-1]['brecha']:+.6f}"
+              f"  reachable {alcanzable}", flush=True)
     return pd.DataFrame(filas)
 
 
@@ -139,12 +140,12 @@ def main() -> None:
     salida = Path("results")
     salida.mkdir(exist_ok=True)
 
-    print("FRACCION DEL SIMPLEX ALCANZABLE")
+    print("REACHABLE FRACTION OF THE SIMPLEX")
     fr = tabla_fracciones(args.sorteos, args.sorteos_malla)
     fr.to_csv(salida / "reachability_fraction.csv", index=False)
 
     print()
-    print(f"ALCANCE FRENTE A CONDICIONAMIENTO, universo {args.universo}")
+    print(f"REACH VERSUS CONDITIONING, universe {args.universo}")
     vt = tabla_ventanas(args.universo, args.ventanas, args.reinicios,
                         args.reinicios_rescate)
     vt.to_csv(salida / f"reachability_windows_{args.universo}.csv", index=False)
@@ -153,11 +154,11 @@ def main() -> None:
     tabla = [[int((vt.alcanzable & cero).sum()), int((vt.alcanzable & ~cero).sum())],
              [int((~vt.alcanzable & cero).sum()), int((~vt.alcanzable & ~cero).sum())]]
     print()
-    print("                brecha=0  brecha>0")
-    print(f"  alcanzable      {tabla[0][0]:>6d}    {tabla[0][1]:>6d}")
-    print(f"  no alcanzable   {tabla[1][0]:>6d}    {tabla[1][1]:>6d}")
-    print(f"  Fisher exacto (bilateral): p = {fisher_exact(tabla)[1]:.3e}")
-    print(f"  ventanas rescatadas con {args.reinicios_rescate} reinicios: "
+    print("                  gap=0     gap>0")
+    print(f"  reachable       {tabla[0][0]:>6d}    {tabla[0][1]:>6d}")
+    print(f"  not reachable   {tabla[1][0]:>6d}    {tabla[1][1]:>6d}")
+    print(f"  Fisher exact (two-sided): p = {fisher_exact(tabla)[1]:.3e}")
+    print(f"  windows rescued with {args.reinicios_rescate} restarts: "
           f"{int(vt.rescatada_con_mas_reinicios.sum())}")
 
 

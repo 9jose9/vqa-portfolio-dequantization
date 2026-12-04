@@ -1,26 +1,26 @@
-"""Descompone la brecha de entrenamiento en representacion y optimizacion.
+"""Decompose the training gap into representation and optimisation.
 
-Pre-especificado en PRESPECIFICATION_REACHABLE_OPTIMUM.md. No ejecutar antes de
-que ese fichero este en un commit: su commit es la marca temporal.
+Pre-specified in PRESPECIFICATION_REACHABLE_OPTIMUM.md. Do not run before that
+file is in a commit: its commit is the timestamp.
 
-Para cada una de las cuarenta ventanas de `results/reachability_windows_sectores.csv`
-(misma construccion, mismo estimador de momentos) calcula:
+For each of the forty windows of `results/reachability_windows_sectores.csv`
+(same construction, same moment estimator) it computes:
 
-  C*  coste optimo sobre todo el simplex, por programa convexo;
-  R*  coste optimo sobre el conjunto alcanzable, por enumeracion de patrones de
-      signo y un programa convexo en cada uno (`vqaudit.reach_optimum`);
-  T   coste que alcanza el entrenamiento del circuito: el mejor de 25 reinicios
-      de Nelder-Mead ya guardado, y la configuracion auditada (100 pasos de Adam
-      a 0,01 desde `randn`) con las cinco semillas declaradas.
+  C*  optimal cost over the whole simplex, by a convex program;
+  R*  optimal cost over the reachable set, by enumeration of sign patterns and
+      a convex program in each (`vqaudit.reach_optimum`);
+  T   cost reached by training the circuit: the best of 25 Nelder-Mead restarts
+      already stored, and the audited configuration (100 Adam steps at 0.01
+      from `randn`) with the five declared seeds.
 
-y de ahi
+and from these
 
-  brecha de representacion = R* - C*   (>= 0, no depende de ningun optimizador)
-  brecha de optimizacion   = T  - R*   (>= 0, depende del optimizador)
+  representation gap = R* - C*   (>= 0, does not depend on any optimiser)
+  optimisation gap   = T  - R*   (>= 0, depends on the optimiser)
 
-Uso:
+Usage:
     python scripts/run_reachable_optimum.py
-    python scripts/run_reachable_optimum.py --quick   # dos ventanas, no escribe nada
+    python scripts/run_reachable_optimum.py --quick   # two windows, writes nothing
 """
 from __future__ import annotations
 
@@ -50,11 +50,11 @@ UNIVERSO = "sectores"
 N_VENTANAS = 40
 SEMILLAS = (42, 0, 1, 2, 3)
 TOLERANCIAS = (1e-12, 1e-9, 1e-6, 1e-3)
-IGUALDAD = 1e-6          # dos costes se consideran iguales por debajo de esto
+IGUALDAD = 1e-6          # two costs are considered equal below this
 
 
 def _alcanzable_con(pesos: np.ndarray, tol: float) -> bool:
-    """`is_reachable` con la tolerancia de clasificacion como parametro."""
+    """`is_reachable` with the classification tolerance as a parameter."""
     lo, hi = feasible_interval(pesos)
     return bool(lo <= hi + tol)
 
@@ -64,7 +64,7 @@ def main() -> None:
     precios = load(UNIVERSO)
     n = precios.shape[1]
     vs = ventanas(precios, N_VENTANAS)
-    assert len(vs) == len(previo), "las ventanas no coinciden con las ya guardadas"
+    assert len(vs) == len(previo), "the windows do not match those already stored"
 
     filas = []
     rapido = "--quick" in sys.argv
@@ -105,37 +105,37 @@ def main() -> None:
         for tol in TOLERANCIAS:
             fila[f"alcanzable_tol_{tol:g}"] = _alcanzable_con(simplex.pesos, tol)
         filas.append(fila)
-        print(f"  ventana {k:2d} {etiqueta}  repr {fila['brecha_representacion']:+.6f}"
-              f"  busq NM {fila['brecha_busqueda_nm']:+.2e}"
-              f"  optim audit {fila['brecha_optimizacion_auditada']:+.6f}"
+        print(f"  window {k:2d} {etiqueta}  repr {fila['brecha_representacion']:+.6f}"
+              f"  NM search {fila['brecha_busqueda_nm']:+.2e}"
+              f"  audited optim {fila['brecha_optimizacion_auditada']:+.6f}"
               f"  ({time.time() - t0:.0f} s)", flush=True)
 
     df = pd.DataFrame(filas)
     salida = RAIZ / "results" / f"reachable_optimum_{UNIVERSO}.csv"
     if rapido:
-        print("modo --quick: no se escribe ningun fichero")
+        print("--quick mode: no file is written")
         return
     df.to_csv(salida, index=False)
     ok = df[~df.excluida_sin_retorno_positivo]
 
     print()
-    print(f"escrito {salida}; ventanas analizadas {len(ok)} de {len(df)}")
-    print("H-A  la busqueda encuentra el optimo alcanzable (|T_NM - R*| <= 1e-6):",
-          int((ok.brecha_busqueda_nm.abs() <= IGUALDAD).sum()), "de", len(ok),
+    print(f"written {salida}; windows analysed {len(ok)} of {len(df)}")
+    print("H-A  the search finds the reachable optimum (|T_NM - R*| <= 1e-6):",
+          int((ok.brecha_busqueda_nm.abs() <= IGUALDAD).sum()), "of", len(ok),
           " max", float(ok.brecha_busqueda_nm.abs().max()))
     fuera = ok[ok.brecha_representacion > IGUALDAD]
-    print("H-B  con la configuracion auditada, optimizacion > representacion:",
+    print("H-B  with the audited configuration, optimisation > representation:",
           int((fuera.brecha_optimizacion_auditada > fuera.brecha_representacion).sum()),
-          "de", len(fuera), "ventanas con brecha de representacion positiva")
-    print("     medianas: representacion", float(ok.brecha_representacion.median()),
-          " optimizacion auditada", float(ok.brecha_optimizacion_auditada.median()))
-    print("     acuerdo entre solvers, max:",
+          "of", len(fuera), "windows with a positive representation gap")
+    print("     medians: representation", float(ok.brecha_representacion.median()),
+          " audited optimisation", float(ok.brecha_optimizacion_auditada.median()))
+    print("     agreement between solvers, max:",
           float((ok.coste_alcanzable - ok.coste_alcanzable_osqp).abs().max()))
-    print("     cotas respetadas (R* >= C*, T >= R*):",
+    print("     bounds respected (R* >= C*, T >= R*):",
           bool((ok.brecha_representacion >= -IGUALDAD).all()),
           bool((ok.brecha_busqueda_nm >= -IGUALDAD).all()))
     for tol in TOLERANCIAS:
-        print(f"     alcanzables con tolerancia {tol:g}:", int(ok[f"alcanzable_tol_{tol:g}"].sum()))
+        print(f"     reachable with tolerance {tol:g}:", int(ok[f"alcanzable_tol_{tol:g}"].sum()))
 
 
 if __name__ == "__main__":

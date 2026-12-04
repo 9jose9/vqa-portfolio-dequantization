@@ -1,4 +1,4 @@
-"""La deflacion. Un estudio de tamano decide si sirve o es decoracion."""
+"""Deflation. A size study decides whether it is useful or decoration."""
 import numpy as np
 import pytest
 from scipy import stats
@@ -14,7 +14,7 @@ def test_expected_max_grows_with_the_number_of_trials():
 
 
 def test_expected_max_matches_simulation():
-    """Comprobacion contra Monte Carlo, no contra otra formula."""
+    """Check against Monte Carlo, not against another formula."""
     rng = np.random.default_rng(0)
     for n in (5, 50, 500):
         simulated = rng.normal(size=(40_000, n)).max(axis=1).mean()
@@ -27,8 +27,8 @@ def test_a_single_trial_needs_no_deflation():
 
 
 def test_correlation_reduces_the_penalty():
-    """Configuraciones que miden casi lo mismo no son pruebas independientes.
-    Ignorar la correlacion deflactaria de mas."""
+    """Configurations that measure almost the same thing are not independent trials.
+    Ignoring the correlation would over-deflate."""
     z = 3.0
     independent = deflated_pvalue(z, 200, rho=0.0)
     correlated = deflated_pvalue(z, 200, rho=0.9)
@@ -68,8 +68,8 @@ def test_effective_trials_never_exceeds_the_real_count():
 
 
 def test_effective_trials_collapses_when_everything_is_correlated():
-    """Con correlacion muy alta, cuatrocientas configuraciones informan casi lo
-    mismo que unas pocas, y la cifra honesta a reportar es la efectiva."""
+    """With very high correlation, four hundred configurations carry almost the
+    same information as a few, and the honest figure to report is the effective one."""
     assert effective_trials(400, 0.95) < 0.25 * 400
 
 
@@ -90,12 +90,12 @@ def test_average_correlation_is_zero_for_independent_series():
 
 @pytest.mark.slow
 def test_deflation_has_nominal_size_under_the_null():
-    """El contraste que justifica todo el modulo.
+    """The contrast that justifies the whole module.
 
-    Se simula un mundo SIN efecto: `n` configuraciones correlacionadas, ninguna
-    mejor que el benchmark. La tasa a la que la deflacion declara significativo
-    al mejor debe rondar el nivel nominal. Sin esta comprobacion, la correccion
-    seria una formula sin garantia.
+    A world with NO effect is simulated: `n` correlated configurations, none
+    better than the benchmark. The rate at which deflation declares the best one
+    significant must be around the nominal level. Without this check, the correction
+    would be a formula without a guarantee.
     """
     rng = np.random.default_rng(11)
     n_trials, rho, level = 60, 0.7, 0.05
@@ -109,4 +109,4 @@ def test_deflation_has_nominal_size_under_the_null():
         if draws.max() > threshold:
             rejections += 1
     rate = rejections / repetitions
-    assert 0.03 < rate < 0.07, f"tasa de rechazo {rate:.4f}"
+    assert 0.03 < rate < 0.07, f"rejection rate {rate:.4f}"

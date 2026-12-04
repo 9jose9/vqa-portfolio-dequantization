@@ -1,14 +1,13 @@
-"""El VQA bate a 1/N. Lo bate tambien el ruido calibrado a su misma desviacion?
+"""The VQA beats 1/N. Does noise calibrated to the same deviation beat it too?
 
-La ventaja del VQA sobre la equiponderada sobrevive a Holm en el universo de
-quince activos. Antes de atribuirla al algoritmo hay que descartar la
-explicacion mas simple: el universo se eligio en 2025 y contiene supervivientes,
-de modo que cualquier desviacion respecto de 1/N tiene esperanza positiva frente
-a 1/N.
+The advantage of the VQA over the equal-weight portfolio survives Holm in the
+fifteen-asset universe. Before attributing it to the algorithm, the simplest
+explanation must be ruled out: the universe was chosen in 2025 and contains
+survivors, so any deviation from 1/N has positive expectation against 1/N.
 
-Se calibra un ruido cuya distancia L1 media a la equiponderada iguala la del
-VQA, y se corre el mismo backtest. Si el ruido rinde igual, la ventaja no es del
-algoritmo.
+A noise is calibrated whose mean L1 distance to the equal-weight portfolio
+matches that of the VQA, and the same backtest is run. If the noise performs
+equally, the advantage is not due to the algorithm.
 """
 from __future__ import annotations
 
@@ -41,15 +40,15 @@ def main():
     n = prices.shape[1]
     years = list(range(args.first_year, args.last_year + 1))
 
-    # 1. Cuanto se desvia el VQA de 1/N, de media, a lo largo del backtest.
+    # 1. How far the VQA deviates from 1/N, on average, over the backtest.
     vqa_res = run_years(prices, years, vqa_strategy())
     target = float(np.mean([
         np.abs(w - 1.0 / n).sum() for r in vqa_res for w in r.weights.values()
     ]))
     strength = calibrate_strength(n, target)
-    print(f"universo {args.universe}: {n} activos, anos {years[0]}-{years[-1]}")
-    print(f"distancia L1 media del VQA a 1/N : {target:.4f}")
-    print(f"intensidad de ruido equivalente  : {strength:.4f}")
+    print(f"universe {args.universe}: {n} assets, years {years[0]}-{years[-1]}")
+    print(f"mean L1 distance of the VQA to 1/N : {target:.4f}")
+    print(f"equivalent noise strength          : {strength:.4f}")
     print()
 
     arms = {"vqa_seed42": vqa_strategy(), "equal_weight": baseline_strategy("equal_weight")}
@@ -83,13 +82,13 @@ def main():
     eq_sh = float(df.loc[df["estrategia"] == "equal_weight", "sharpe_agregado"].iloc[0])
 
     print()
-    for label, prefix in [("ruido que rota", "ruido_rotando"), ("ruido fijo", "ruido_fijo")]:
+    for label, prefix in [("rotating noise", "ruido_rotando"), ("fixed noise", "ruido_fijo")]:
         ret, sh = block(prefix)
-        print(f"{label}: retorno {ret.mean()*100:6.2f}% (sd {ret.std(ddof=1)*100:5.2f})   "
+        print(f"{label}: return {ret.mean()*100:6.2f}% (sd {ret.std(ddof=1)*100:5.2f})   "
               f"Sharpe {sh.mean():.3f} (sd {sh.std(ddof=1):.3f})")
-        print(f"  el VQA queda en el percentil {100*(ret < vqa_ret).mean():5.1f}% de retorno "
-              f"y {100*(sh < vqa_sh).mean():5.1f}% de Sharpe frente a este ruido")
-        print(f"  fraccion del ruido que bate a 1/N: retorno "
+        print(f"  the VQA ranks at percentile {100*(ret < vqa_ret).mean():5.1f}% in return "
+              f"and {100*(sh < vqa_sh).mean():5.1f}% in Sharpe against this noise")
+        print(f"  fraction of the noise that beats 1/N: return "
               f"{100*(ret > eq_ret).mean():5.1f}%, Sharpe {100*(sh > eq_sh).mean():5.1f}%")
 
     pvals = {name: paired_test(series, monthly["equal_weight"])["p"]
@@ -97,7 +96,7 @@ def main():
     corrected = holm_bonferroni(pvals)
     rejecting = [k for k, v in corrected.items() if v["rechaza"]]
     print()
-    print(f"Brazos que baten a 1/N con Holm: {len(rejecting)} de {len(pvals)}")
+    print(f"Arms that beat 1/N with Holm: {len(rejecting)} of {len(pvals)}")
     for name in rejecting:
         print(f"  {name}")
 

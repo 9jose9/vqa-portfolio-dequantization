@@ -1,6 +1,7 @@
-"""Comprueba con matriz densidad, sin PennyLane, el exponente del ruido despolarizante de dos cubits
-colocado tras cada CNOT de la cadena: <Z_k> = lam2^min(k, n-1) * prod cos, lam2 = 1 - 16p/15.
-Tambien el contraejemplo de no monotonia con ruido de un cubit."""
+"""Check with a density matrix, without PennyLane, the exponent of the two-qubit
+depolarising noise placed after each CNOT of the chain:
+<Z_k> = lam2^min(k, n-1) * prod cos, lam2 = 1 - 16p/15.
+Also the counterexample showing non-monotonicity with one-qubit noise."""
 import itertools
 import numpy as np
 
@@ -51,7 +52,7 @@ def _simula(theta, p):
     return np.array([np.real(np.trace(rho @ op(n, {k: Z}))) for k in range(n)])
 
 
-def test_exponente_del_ruido_de_dos_qubits_es_min_k_n_menos_1():
+def test_two_qubit_noise_exponent_is_min_k_n_minus_1():
     rng = np.random.default_rng(0)
     for n in (2, 3, 4, 5):
         for p in (0.01, 0.05, 0.2):
@@ -61,7 +62,7 @@ def test_exponente_del_ruido_de_dos_qubits_es_min_k_n_menos_1():
             assert np.allclose(_simula(theta, p), esperado, atol=1e-12)
 
 
-def test_el_exponente_no_es_la_posicion_en_el_ultimo_cable():
+def test_the_exponent_is_not_the_position_on_the_last_wire():
     theta = np.array([0.3, 0.7, 1.1])
     p = 0.05
     lam = 1 - 16 * p / 15
@@ -69,7 +70,7 @@ def test_el_exponente_no_es_la_posicion_en_el_ultimo_cable():
     assert abs(_simula(theta, p)[-1] - ingenuo) > 1e-3
 
 
-def test_el_acercamiento_a_la_equiponderada_no_es_monotono_con_angulos_fijos():
+def test_the_approach_to_equal_weight_is_not_monotonic_with_fixed_angles():
     z = np.array([0.5, 0.5])
     contraido = z * 0.8 ** np.arange(1, 3)
     w = (1 - contraido) / 2

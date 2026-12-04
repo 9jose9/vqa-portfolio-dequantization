@@ -1,27 +1,25 @@
-"""La pista posicional de la seccion 14, contrastada con su propio barrido.
+"""The positional clue left by the ordering-mechanism test, with its own sweep.
 
-El contraste del mecanismo dejo esto: `alfabetico` y `agrupado` estan igual de
-agrupados por clase --tres bloques contiguos cada uno-- y aun asi difieren en
-0,088 de Sharpe. Lo unico que los separa es donde cae el bloque IWM/QQQ/SPY: en
-las posiciones 20-22 o en las 0-2. Retirados esos tres tickers, las dos
-secuencias son identicas.
+The mechanism test left the following: `alfabetico` and `agrupado` are equally
+grouped by class (three contiguous blocks each) and yet differ by 0.088 in
+Sharpe. The only thing separating them is where the IWM/QQQ/SPY block falls: at
+positions 20-22 or at 0-2. With those three tickers removed, the two sequences
+are identical.
 
-Eso es una observacion sacada de dos puntos, y en `findings.md` esta escrita como
-tal. Para que sea un mecanismo hace falta el barrido: recorrer la posicion del
-bloque a lo largo de la cadena y ver si el Sharpe la sigue.
+That is an observation drawn from two points and no more than that. For it to be a mechanism the sweep is needed: move the position of the
+block along the chain and see whether the Sharpe ratio follows it.
 
-Hay dos resultados posibles y los dos dicen algo:
+There are two possible outcomes and both say something:
 
-  - Si el Sharpe varia de forma sistematica con la posicion, el mecanismo es
-    posicional y queda identificado: lo que decide el resultado es donde el mapa
-    de lectura coloca a los activos que importan, no que agrupe por clase.
-  - Si varia de forma erratica, entonces ni siquiera hay mecanismo: la diferencia
-    de 0,088 entre alfabetico y agrupado es una realizacion mas de la misma
-    arbitrariedad que ya mide la distribucion por permutacion, y la seccion 14 se
-    cierra diciendo eso.
+  - If the Sharpe varies systematically with position, the mechanism is
+    positional and is identified: what decides the result is where the readout
+    map places the assets that matter, not whether it groups by class.
+  - If it varies erratically, then there is not even a mechanism: the 0.088
+    difference between alphabetical and grouped is one more realisation of the
+    same arbitrariness already measured by the permutation distribution, and
+    section 14 closes by saying so.
 
-Ninguno de los dos rescata a la hipotesis del agrupamiento por clase, que ya esta
-falsada.
+Neither rescues the class-grouping hypothesis, which is already falsified.
 """
 from __future__ import annotations
 
@@ -43,11 +41,12 @@ BLOCK = ["IWM", "QQQ", "SPY"]
 
 
 def order_with_block_at(tickers: list[str], position: int) -> list[str]:
-    """El orden alfabetico con el bloque movido a `position`.
+    """The alphabetical order with the block moved to `position`.
 
-    El resto conserva su orden alfabetico relativo, de modo que la posicion del
-    bloque es lo UNICO que cambia entre configuraciones. Es la misma condicion
-    que hacia limpio el contraste alfabetico/agrupado, aplicada a toda la cadena.
+    The rest keeps its relative alphabetical order, so the position of the
+    block is the ONLY thing that changes between configurations. It is the same
+    condition that made the alphabetical/grouped test clean, applied to the
+    whole chain.
     """
     rest = [t for t in tickers if t not in BLOCK]
     return rest[:position] + BLOCK + rest[position:]
@@ -70,10 +69,10 @@ def main():
         positions.append(n_rest)
 
     alphabetical_position = [t for t in tickers if t not in BLOCK].index("EZU") + 1
-    print(f"universo {args.universe}: {len(tickers)} activos, "
+    print(f"universe {args.universe}: {len(tickers)} assets, "
           f"{years[0]}-{years[-1]}")
-    print(f"bloque {BLOCK} recorriendo {len(positions)} posiciones de 0 a {n_rest}")
-    print(f"el orden alfabetico lo coloca en la posicion {alphabetical_position}")
+    print(f"block {BLOCK} sweeping {len(positions)} positions from 0 to {n_rest}")
+    print(f"the alphabetical order places it at position {alphabetical_position}")
     print()
 
     path = Path(f"results/position_sweep_{args.universe}.csv")
@@ -82,7 +81,7 @@ def main():
         previous = pd.read_csv(path)
         rows = previous.to_dict("records")
         done = set(previous["estrategia"])
-        print(f"reanudando: {len(done)} posiciones ya evaluadas")
+        print(f"resuming: {len(done)} positions already evaluated")
 
     for position in positions:
         label = f"pos{position:02d}"
@@ -94,8 +93,8 @@ def main():
         record["orden"] = ",".join(order)
         rows.append(record)
         pd.DataFrame(rows).to_csv(path, index=False)
-        print(f"  posicion {position:2d}  Sharpe {record['sharpe_agregado']:.4f}  "
-              f"retorno {record['retorno_medio_anual']*100:5.2f}%")
+        print(f"  position {position:2d}  Sharpe {record['sharpe_agregado']:.4f}  "
+              f"return {record['retorno_medio_anual']*100:5.2f}%")
 
     if "equal_weight" not in done:
         record = summarise(run_years(prices, years,
@@ -116,27 +115,27 @@ def main():
                  "turnover_medio"]].to_string(
         index=False, float_format=lambda v: f"{v:9.4f}"))
 
-    # Correlacion de rango: mide tendencia sistematica sin suponer que sea lineal.
+    # Rank correlation: measures systematic trend without assuming it is linear.
     from scipy import stats
     rho, p_rho = stats.spearmanr(pos, sharpe)
 
     print()
-    print("HAY TENDENCIA CON LA POSICION?")
-    print(f"  rango del Sharpe sobre las posiciones : {sharpe.max() - sharpe.min():.4f}")
-    print(f"  desviacion tipica entre posiciones    : {sharpe.std(ddof=1):.4f}")
-    print(f"  correlacion de Spearman posicion-Sharpe: {rho:+.4f} (p = {p_rho:.4f})")
-    print(f"  mejor posicion : {int(pos[sharpe.argmax()]):2d} "
-          f"con {sharpe.max():.4f}")
-    print(f"  peor posicion  : {int(pos[sharpe.argmin()]):2d} "
-          f"con {sharpe.min():.4f}")
-    print(f"  el alfabetico  : posicion {alphabetical_position}")
+    print("IS THERE A TREND WITH POSITION?")
+    print(f"  range of the Sharpe over the positions : {sharpe.max() - sharpe.min():.4f}")
+    print(f"  standard deviation across positions    : {sharpe.std(ddof=1):.4f}")
+    print(f"  Spearman correlation position-Sharpe   : {rho:+.4f} (p = {p_rho:.4f})")
+    print(f"  best position  : {int(pos[sharpe.argmax()]):2d} "
+          f"with {sharpe.max():.4f}")
+    print(f"  worst position : {int(pos[sharpe.argmin()]):2d} "
+          f"with {sharpe.min():.4f}")
+    print(f"  alphabetical   : position {alphabetical_position}")
     print()
     if p_rho < 0.05:
-        print("  Tendencia sistematica: el mecanismo ES posicional.")
+        print("  Systematic trend: the mechanism IS positional.")
     else:
-        print("  Sin tendencia sistematica: la diferencia entre alfabetico y")
-        print("  agrupado es una realizacion mas de la arbitrariedad del orden,")
-        print("  no un mecanismo posicional identificable.")
+        print("  No systematic trend: the difference between alphabetical and")
+        print("  grouped is one more realisation of the arbitrariness of the order,")
+        print("  not an identifiable positional mechanism.")
 
 
 if __name__ == "__main__":

@@ -1,18 +1,18 @@
-"""El bucle de optimizacion, identico para todos los brazos.
+"""The optimisation loop, identical for all arms.
 
-Todo lo que distingue a un brazo de otro es la funcion de lectura `readout`,
-que va de parametros a valores esperados. El optimizador, el estimador del
-gradiente, el numero de pasos, el paso y la semilla son los mismos. Es la unica
-forma de que una diferencia entre brazos sea atribuible al mapa y no al
-presupuesto de computo.
+All that distinguishes one arm from another is the readout function `readout`,
+which maps parameters to expectation values. The optimiser, the gradient
+estimator, the number of steps, the step size and the seed are the same. It is
+the only way for a difference between arms to be attributable to the map and
+not to the compute budget.
 
-**El presupuesto es una variable del experimento, no una constante.** El
-articulo auditado usa exactamente 100 pasos de Adam con paso 0.01 desde una
-inicializacion `randn`, y fija la semilla DENTRO de la funcion, de modo que
-cada rebalanceo mensual arranca del mismo punto. Si la ventaja que reporta
-proviene de infra-optimizacion, aumentar el presupuesto debe destruirla de
-forma monotona: la politica converge hacia el optimo de Markowitz y hereda su
-sobreajuste. Esa prediccion es falsable y se contrasta en `scripts/`.
+**The budget is a variable of the experiment, not a constant.** The audited
+paper uses exactly 100 Adam steps with step size 0.01 from a `randn`
+initialisation, and fixes the seed INSIDE the function, so each monthly
+rebalancing starts from the same point. If the advantage it reports comes
+from under-optimisation, increasing the budget should destroy it
+monotonically: the policy converges towards the Markowitz optimum and inherits
+its overfitting. That prediction is falsifiable and is tested in `scripts/`.
 """
 from __future__ import annotations
 
@@ -49,22 +49,22 @@ class OptimisationResult:
 
     @property
     def improvement(self) -> float:
-        """Cuanto ha bajado el coste desde la inicializacion.
+        """How far the cost has dropped since initialisation.
 
-        Es la medida directa de cuanto trabajo ha hecho realmente el
-        optimizador, y por tanto de si la cartera resultante es una solucion o
-        un punto de partida.
+        It is the direct measure of how much work the optimiser has actually
+        done, and hence of whether the resulting portfolio is a solution or a
+        starting point.
         """
         return self.initial_cost - self.final_cost
 
 
 def _finite_difference_gradient(fn, theta, h=1e-6):
-    """Gradiente por diferencias centradas, comun a todos los brazos.
+    """Central-difference gradient, common to all arms.
 
-    Se prefiere a la regla de desplazamiento de parametros precisamente porque
-    esta ultima solo existe para el brazo cuantico: usarla alli y diferencias
-    finitas en los controles introduciria una diferencia de metodo donde el
-    experimento exige que no la haya.
+    It is preferred over the parameter-shift rule precisely because the latter
+    exists only for the quantum arm: using it there and finite differences on
+    the controls would introduce a difference of method where the experiment
+    requires there to be none.
     """
     g = np.zeros_like(theta)
     for i in range(len(theta)):
@@ -86,11 +86,11 @@ def optimise(
     beta2: float = 0.999,
     eps: float = 1e-8,
 ) -> OptimisationResult:
-    """Adam sobre el coste de Sharpe negativo, replicando el original.
+    """Adam on the negative-Sharpe cost, replicating the original.
 
-    Se usa `np.random.RandomState(seed).randn` para que la inicializacion
-    coincida con la de `qml.numpy.random.seed(seed); qml.numpy.random.randn`,
-    que es lo que hace el cuaderno auditado.
+    `np.random.RandomState(seed).randn` is used so that the initialisation
+    matches that of `qml.numpy.random.seed(seed); qml.numpy.random.randn`,
+    which is what the audited notebook does.
     """
     cost = lambda t: negative_sharpe(expvals_to_weights(readout(t)), mu, cov)
 

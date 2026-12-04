@@ -1,26 +1,26 @@
-"""Que hace el ruido de hardware a la lectura, y por que era previsible.
+"""What hardware noise does to the readout, and why it was predictable.
 
-Es la primera pregunta de cualquier revisor con formacion cuantica, y tiene
-respuesta antes de simular nada.
+It is the first question a reader with a quantum background will ask, and it
+has an answer before anything is simulated.
 
-Un canal despolarizante de probabilidad `p` sobre un qubit contrae el valor
-esperado de cualquier Pauli por un factor constante:
+A depolarising channel of probability `p` on one qubit contracts the expectation
+value of any Pauli by a constant factor:
 
     <Z>  ->  (1 - 4p/3) <Z>
 
-La contraccion es **multiplicativa y uniforme sobre todos los cables**. Y el
-mapa de pesos convierte una contraccion uniforme en un desplazamiento hacia la
-equiponderada: si todos los `<Z_k>` se multiplican por `lambda`, entonces
+The contraction is **multiplicative and uniform across all wires**. And the
+weight map turns a uniform contraction into a shift towards the equal-weight
+portfolio: if all the `<Z_k>` are multiplied by `lambda`, then
 
-    w_k proporcional a (1 - lambda z_k) / 2   ->   1/n  cuando lambda -> 0
+    w_k proportional to (1 - lambda z_k) / 2   ->   1/n  when lambda -> 0
 
-De modo que **el ruido no degrada la cartera hacia el azar: la degrada hacia
-1/N**. Y esa es la trampa, porque 1/N es una cartera razonable. Un experimento en
-hardware ruidoso puede dar resultados aceptables precisamente cuando el circuito
-ha dejado de aportar nada.
+So **noise does not degrade the portfolio towards chance: it degrades it
+towards 1/N**. And that is the trap, because 1/N is a reasonable portfolio. An
+experiment on noisy hardware can give acceptable results precisely when the
+circuit has stopped contributing anything.
 
-La prediccion es cuantitativa y contrastable: la fraccion del camino hacia 1/N
-debe crecer monotonamente con `p` y tender a uno.
+The prediction is quantitative and testable: the fraction of the way towards
+1/N must grow monotonically with `p` and tend to one.
 """
 from __future__ import annotations
 
@@ -28,18 +28,18 @@ import numpy as np
 
 
 def depolarising_contraction(p: float, n_gates: int = 1) -> float:
-    """Factor por el que se contrae `<Z>` tras `n_gates` canales de prob. `p`."""
+    """Factor by which `<Z>` contracts after `n_gates` channels of prob. `p`."""
     if not 0.0 <= p <= 0.75:
-        raise ValueError("p debe estar en [0, 3/4]")
+        raise ValueError("p must lie in [0, 3/4]")
     return float((1.0 - 4.0 * p / 3.0) ** n_gates)
 
 
 def noisy_readout(n_qubits: int, n_layers: int, p: float, entangler: str = "chain"):
-    """Lectura del circuito con canal despolarizante tras cada rotacion.
+    """Circuit readout with a depolarising channel after each rotation.
 
-    Se simula con `default.mixed`, que propaga la matriz densidad. Es mas caro
-    que el simulador de estados, asi que se usa solo para verificar la
-    prediccion, no para los backtests completos.
+    Simulated with `default.mixed`, which propagates the density matrix. It is
+    more expensive than the statevector simulator, so it is used only to verify
+    the prediction, not for the full backtests.
     """
     import pennylane as qml
 
@@ -66,17 +66,17 @@ def noisy_readout(n_qubits: int, n_layers: int, p: float, entangler: str = "chai
 
 
 def contracted_closed_form(theta: np.ndarray, p: float) -> np.ndarray:
-    """La forma cerrada de una capa, contraida por el ruido.
+    """The one-layer closed form, contracted by noise.
 
-    Para el ansatz de una capa, el canal actua sobre cada rotacion antes de la
-    cadena, de modo que `<Z_k>` recoge un factor por cada qubit involucrado en
-    su cadena, es decir `k` factores:
+    For the one-layer ansatz, the channel acts on each rotation before the
+    chain, so `<Z_k>` picks up one factor for each qubit involved in its chain,
+    that is, `k` factors:
 
         <Z_k> = (1 - 4p/3)^k prod_{i<=k} cos(theta_i)
 
-    Que la contraccion crezca con `k` importa: los activos del final de la lista
-    se aplanan antes, de modo que el ruido acentua el mismo sesgo que ya tenia
-    el mapa.
+    That the contraction grows with `k` matters: the assets at the end of the
+    list are flattened sooner, so noise accentuates the same bias the map
+    already had.
     """
     theta = np.asarray(theta, dtype=float)
     k = np.arange(1, len(theta) + 1)

@@ -1,18 +1,18 @@
-"""Contraste sobre diferencias de Sharpe.
+"""Test on Sharpe differences.
 
-El plan de analisis declara el Sharpe agregado como metrica primaria, pero hasta
-aqui solo se contrastaban diferencias de retorno medio. Contrastar una cosa y
-declarar otra es precisamente el tipo de descuido que este trabajo audita, asi
-que se corrige.
+The analysis plan declares the aggregate Sharpe as the primary metric, but up to
+this point only differences in mean return were tested. Testing one thing and
+declaring another is precisely the kind of oversight this work audits, so it is
+corrected here.
 
-El Sharpe es un cociente de momentos, de modo que su distribucion muestral no es
-la del numerador. El error tipico ingenuo lo subestima, y con retornos que no
-son normales ni independientes lo subestima mas todavia. Se implementa el
-contraste de Ledoit y Wolf (2008), que aborda las dos cosas: metodo delta sobre
-los cuatro momentos con estimador HAC de la varianza de largo plazo, y valor p
-por bootstrap de bloques circulares estudentizado.
+The Sharpe ratio is a ratio of moments, so its sampling distribution is not that
+of the numerator. The naive standard error underestimates it, and with returns
+that are neither normal nor independent it underestimates it still more. The
+test of Ledoit and Wolf (2008) is implemented, which addresses both: delta method
+over the four moments with a HAC estimator of the long-run variance, and p-value
+by studentised circular block bootstrap.
 
-Referencia: Ledoit, O. y Wolf, M. (2008). *Robust performance hypothesis testing
+Reference: Ledoit, O. and Wolf, M. (2008). *Robust performance hypothesis testing
 with the Sharpe ratio*. Journal of Empirical Finance 15(5), 850-859.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ def _moments(a: np.ndarray, b: np.ndarray):
 
 
 def _sharpe_difference(v: np.ndarray) -> float:
-    """f(mu1, mu2, gamma1, gamma2) = s1 - s2, con s = mu / sqrt(gamma - mu^2)."""
+    """f(mu1, mu2, gamma1, gamma2) = s1 - s2, with s = mu / sqrt(gamma - mu^2)."""
     m1, m2, g1, g2 = v
     d1 = np.sqrt(max(g1 - m1**2, 1e-300))
     d2 = np.sqrt(max(g2 - m2**2, 1e-300))
@@ -40,13 +40,12 @@ def _gradient(v: np.ndarray) -> np.ndarray:
 
 
 def _hac_covariance(y: np.ndarray, bandwidth: int | None = None) -> np.ndarray:
-    """Covarianza de largo plazo con nucleo de Bartlett.
+    """Long-run covariance with a Bartlett kernel.
 
-    El ancho de banda por defecto sigue la regla habitual `T^(1/3)`, que es la
-    que usan Ledoit y Wolf como punto de partida. Con dependencia serial suave
-    --que es lo que se observa aqui, autocorrelaciones de 0.16 a 0.23-- la
-    eleccion exacta cambia poco el resultado, y se deja como parametro para
-    poder comprobarlo.
+    The default bandwidth follows the usual `T^(1/3)` rule, which is what Ledoit
+    and Wolf use as a starting point. With mild serial dependence --which is what
+    is observed here, autocorrelations of 0.16 to 0.23-- the exact choice changes
+    the result little, and it is left as a parameter so that this can be checked.
     """
     y = np.asarray(y, dtype=float)
     T = len(y)
@@ -63,7 +62,7 @@ def _hac_covariance(y: np.ndarray, bandwidth: int | None = None) -> np.ndarray:
 
 
 def sharpe_difference_se(a: np.ndarray, b: np.ndarray, bandwidth: int | None = None) -> float:
-    """Error tipico de `s_a - s_b` por metodo delta con HAC."""
+    """Standard error of `s_a - s_b` by the delta method with HAC."""
     a = np.asarray(a, dtype=float)
     b = np.asarray(b, dtype=float)
     v = _moments(a, b)
@@ -75,7 +74,7 @@ def sharpe_difference_se(a: np.ndarray, b: np.ndarray, bandwidth: int | None = N
 
 
 def _circular_blocks(T: int, block: int, rng: np.random.Generator) -> np.ndarray:
-    """Indices de un remuestreo por bloques circulares de longitud fija."""
+    """Indices of a circular block resampling of fixed length."""
     n_blocks = int(np.ceil(T / block))
     starts = rng.integers(0, T, size=n_blocks)
     idx = np.concatenate([(s + np.arange(block)) % T for s in starts])
@@ -90,29 +89,29 @@ def sharpe_difference_test(
     seed: int = 0,
     bandwidth: int | None = None,
 ) -> dict:
-    """Contraste de Ledoit-Wolf sobre `s_a - s_b = 0`.
+    """Ledoit-Wolf test of `s_a - s_b = 0`.
 
-    El bootstrap es **estudentizado**: cada remuestreo recalcula su propio error
-    tipico y se compara el estadistico centrado, no la diferencia cruda. Sin
-    estudentizar, el bootstrap heredaria el sesgo del estimador de varianza y el
-    valor p no seria mejor que el asintotico.
+    The bootstrap is **studentised**: each resample recomputes its own standard
+    error and the centred statistic is compared, not the raw difference. Without
+    studentising, the bootstrap would inherit the bias of the variance estimator
+    and the p-value would be no better than the asymptotic one.
 
-    Los bloques circulares conservan la dependencia serial que un remuestreo
-    observacion a observacion destruiria.
+    Circular blocks preserve the serial dependence that observation-by-observation
+    resampling would destroy.
     """
     a = np.asarray(a, dtype=float)
     b = np.asarray(b, dtype=float)
     if len(a) != len(b):
-        raise ValueError("las dos series deben estar emparejadas")
+        raise ValueError("the two series must be paired")
 
     observed = _sharpe_difference(_moments(a, b))
     se = sharpe_difference_se(a, b, bandwidth)
 
-    # Caso degenerado: error tipico nulo. Ocurre con series identicas, y hay que
-    # tratarlo explicitamente. Si se dejara pasar, el estadistico seria NaN,
-    # toda comparacion contra el resultaria falsa, ningun remuestreo contaria
-    # como extremo y el valor p degeneraria a 1/(n+1): el caso SIN diferencia
-    # alguna saldria significativo.
+    # Degenerate case: zero standard error. It occurs with identical series and
+    # must be handled explicitly. If it were let through, the statistic would be
+    # NaN, every comparison against it would be false, no resample would count
+    # as extreme and the p-value would degenerate to 1/(n+1): the case with NO
+    # difference at all would come out significant.
     if not np.isfinite(se) or se <= 0.0:
         return {
             "sharpe_a": float(a.mean() / (a.std(ddof=0) + 1e-300)),

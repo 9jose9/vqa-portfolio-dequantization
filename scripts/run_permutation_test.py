@@ -1,26 +1,26 @@
-"""Contraste de permutacion, no descripcion.
+"""A permutation test, not a description.
 
-La version anterior media la dispersion bajo reordenamiento y la reportaba. Es
-informativo pero no es un contraste, y ademas con treinta permutaciones el valor
-p minimo alcanzable seria 1/31.
+Measuring and reporting the dispersion under reordering is informative but it
+is not a test, and with thirty permutations the minimum attainable p-value
+would be 1/31.
 
-Hay que separar dos preguntas que se confunden con facilidad.
+Two questions that are easily confused must be kept apart.
 
-**Pregunta 1: es especial el orden alfabetico?** Nula: los ordenes son
-intercambiables. Se compara el resultado bajo el orden que usa el articulo con
-la distribucion bajo ordenes aleatorios. La respuesta esperada es que no lo es,
-y eso solo dice que el numero publicado es una realizacion cualquiera.
+**Question 1: is the alphabetical order special?** Null: the orders are
+interchangeable. The result under the order used by the article is compared
+with the distribution under random orders. The expected answer is that it is
+not, and that only says the published number is an arbitrary realisation.
 
-**Pregunta 2: bate el METODO a 1/N?** Aqui el orden no es parte del metodo: es
-una arbitrariedad que el usuario no elige de forma informada. Un practicante que
-aplicase este algoritmo obtendria un orden cualquiera. La estrategia bien
-definida es, por tanto, la **marginalizada**: promediar sobre ordenes. Se
-construye su serie mensual y se contrasta contra 1/N con bootstrap por bloques y
-con el contraste de Sharpe de Ledoit-Wolf.
+**Question 2: does the METHOD beat 1/N?** Here the order is not part of the
+method: it is an arbitrariness that the user does not choose in an informed
+way. A practitioner applying this algorithm would obtain an arbitrary order.
+The well-defined strategy is therefore the **marginalised** one: average over
+orders. Its monthly series is constructed and tested against 1/N with a block
+bootstrap and with the Ledoit-Wolf Sharpe test.
 
-Y por separado se reporta la **dispersion entre ordenes**, que es la medida de
-reproducibilidad: cuanto se aleja del numero publicado quien repita el
-procedimiento sin usar el mismo abecedario.
+Separately, the **dispersion across orders** is reported, which is the measure
+of reproducibility: how far from the published number someone repeating the
+procedure without the same alphabet would land.
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def main():
     ap.add_argument("--universe", default="u15")
     ap.add_argument("--n-perm", type=int, default=200)
     ap.add_argument("--first-year", type=int, default=None,
-                    help="por defecto, el primero con ventana de cinco anos completa")
+                    help="by default, the first with a complete five-year window")
     ap.add_argument("--last-year", type=int, default=2024)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
@@ -58,9 +58,9 @@ def main():
     years = list(range(start, args.last_year + 1))
     columns = list(prices.columns)
 
-    print(f"universo {args.universe}: {len(columns)} activos, anos {years[0]}-{years[-1]}")
-    print(f"orden original: {columns}")
-    print(f"{args.n_perm} permutaciones")
+    print(f"universe {args.universe}: {len(columns)} assets, years {years[0]}-{years[-1]}")
+    print(f"original order: {columns}")
+    print(f"{args.n_perm} permutations")
     print()
 
     reference = monthly_series(prices, years, baseline_strategy("equal_weight"))
@@ -81,17 +81,17 @@ def main():
     table = pd.DataFrame(summaries)
     table.to_csv(f"results/permtest_{args.universe}.csv", index=False)
 
-    # --- Pregunta 1: es especial el orden original?
+    # --- Question 1: is the original order special?
     obs_stat = float((observed - reference).mean())
     perm_stats = (permuted - reference).mean(axis=1)
     p_order = float((np.abs(perm_stats) >= abs(obs_stat)).sum() + 1) / (len(perm_stats) + 1)
     print()
-    print("PREGUNTA 1  es especial el orden original?")
-    print(f"  ventaja con el orden original : {obs_stat*100:+.4f}%/mes")
-    print(f"  percentil en la nula          : {100*(perm_stats < obs_stat).mean():.1f}%")
-    print(f"  p (bilateral)                 : {p_order:.4f}")
+    print("QUESTION 1  is the original order special?")
+    print(f"  advantage with the original order: {obs_stat*100:+.4f}%/month")
+    print(f"  percentile in the null            : {100*(perm_stats < obs_stat).mean():.1f}%")
+    print(f"  p (two-sided)                     : {p_order:.4f}")
 
-    # --- Pregunta 2: bate el metodo, marginalizado sobre ordenes, a 1/N?
+    # --- Question 2: does the method, marginalised over orders, beat 1/N?
     marginal = permuted.mean(axis=0)
     diff = marginal - reference
     t = paired_test(marginal, reference)
@@ -99,22 +99,22 @@ def main():
     lw = sharpe_difference_test(marginal, reference, n_boot=2000, block=6)
 
     print()
-    print("PREGUNTA 2  bate el metodo marginalizado sobre ordenes a 1/N?")
-    print(f"  diferencia media        : {t['diferencia_media']*100:+.4f}%/mes")
-    print(f"  IC95 bootstrap bloques  : [{lo*100:+.4f}, {hi*100:+.4f}]  "
-          f"incluye cero: {lo <= 0 <= hi}")
-    print(f"  Sharpe marginalizado    : {lw['sharpe_a']:.4f}  frente a 1/N {lw['sharpe_b']:.4f}")
+    print("QUESTION 2  does the order-marginalised method beat 1/N?")
+    print(f"  mean difference         : {t['diferencia_media']*100:+.4f}%/month")
+    print(f"  95% CI block bootstrap  : [{lo*100:+.4f}, {hi*100:+.4f}]  "
+          f"includes zero: {lo <= 0 <= hi}")
+    print(f"  marginalised Sharpe     : {lw['sharpe_a']:.4f}  against 1/N {lw['sharpe_b']:.4f}")
     print(f"  Ledoit-Wolf p           : {lw['p_bootstrap']:.4f}")
 
-    # --- Reproducibilidad
+    # --- Reproducibility
     returns = table.iloc[1:]["retorno_medio_anual"].to_numpy()
     original = float(table.iloc[0]["retorno_medio_anual"])
     print()
-    print("REPRODUCIBILIDAD  que obtiene quien no use el mismo orden")
-    print(f"  publicado con el orden original : {original*100:.2f}%")
-    print(f"  intervalo del 90% entre ordenes : "
+    print("REPRODUCIBILITY  what someone not using the same order obtains")
+    print(f"  published with the original order: {original*100:.2f}%")
+    print(f"  90% interval across orders      : "
           f"[{np.quantile(returns, 0.05)*100:.2f}%, {np.quantile(returns, 0.95)*100:.2f}%]")
-    print(f"  rango completo                  : "
+    print(f"  full range                      : "
           f"[{returns.min()*100:.2f}%, {returns.max()*100:.2f}%]")
 
 

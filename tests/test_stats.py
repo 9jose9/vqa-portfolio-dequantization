@@ -18,7 +18,7 @@ def test_paired_test_does_not_find_a_difference_that_is_not_there():
 
 
 def test_pairing_beats_the_unpaired_error_when_series_are_correlated():
-    """La razon de emparejar: con ruido comun, el error tipico cae mucho."""
+    """The reason for pairing: with common noise, the standard error falls a lot."""
     rng = np.random.default_rng(2)
     common = rng.normal(scale=3.0, size=200)
     a, b = common + rng.normal(size=200), common + rng.normal(size=200)
@@ -30,7 +30,7 @@ def test_pairing_beats_the_unpaired_error_when_series_are_correlated():
 def test_holm_is_stricter_than_no_correction_and_stops_at_the_first_failure():
     out = holm_bonferroni({"a": 0.001, "b": 0.04, "c": 0.20})
     assert out["a"]["rechaza"]
-    assert not out["b"]["rechaza"], "0.04 supera 0.05/2 = 0.025"
+    assert not out["b"]["rechaza"], "0.04 exceeds 0.05/2 = 0.025"
     assert not out["c"]["rechaza"]
 
 
@@ -47,8 +47,8 @@ def test_bootstrap_ci_covers_the_true_mean():
 
 
 def test_bootstrap_ci_is_wider_under_autocorrelation():
-    """Con dependencia serial el intervalo debe ensancharse; si no, el
-    remuestreo esta destruyendo la estructura que deberia conservar."""
+    """With serial dependence the interval must widen; if not, the resampling
+    is destroying the structure it should preserve."""
     rng = np.random.default_rng(4)
     iid = rng.normal(size=300)
     ar = np.zeros(300)
@@ -59,10 +59,10 @@ def test_bootstrap_ci_is_wider_under_autocorrelation():
 
 
 def test_sharpe_standard_error_is_large_with_twelve_observations():
-    """La cifra que invalida los Sharpe anuales del articulo auditado."""
+    """The figure that invalidates the annual Sharpe ratios of the audited study."""
     rng = np.random.default_rng(5)
     se = sharpe_standard_error(rng.normal(0.02, 0.03, size=12))
-    assert se > 0.8, f"error tipico {se:.2f}"
+    assert se > 0.8, f"standard error {se:.2f}"
 
 
 def test_sharpe_standard_error_shrinks_with_sample_size():
@@ -73,8 +73,8 @@ def test_sharpe_standard_error_shrinks_with_sample_size():
 
 
 def test_holm_by_family_corrects_within_each_family_only():
-    """Un brazo no debe verse penalizado por cuantos brazos haya en OTRO
-    universo. Si lo estuviera, la familia declarada no seria la aplicada."""
+    """An arm must not be penalised by how many arms there are in ANOTHER
+    universe. If it were, the declared family would not be the one applied."""
     from vqaudit.stats import holm_by_family
 
     solo = holm_by_family({"a": {"x": 0.02, "y": 0.30}})
@@ -93,7 +93,7 @@ def test_holm_by_family_matches_holm_within_a_family():
 
 
 def test_holm_by_family_is_stricter_than_the_raw_pvalue():
-    """Control de sentido: con cuatro contrastes, un p de 0,03 ya no pasa."""
+    """Sanity check: with four tests, a p of 0.03 no longer passes."""
     from vqaudit.stats import holm_by_family
 
     out = holm_by_family({"u": {"a": 0.03, "b": 0.2, "c": 0.5, "d": 0.9}})["u"]

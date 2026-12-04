@@ -1,4 +1,4 @@
-"""Equivalencia circuito / forma cerrada A LO LARGO DE UN BACKTEST COMPLETO."""
+"""Circuit / closed-form equivalence ACROSS A WHOLE BACKTEST."""
 import warnings, time, numpy as np, pennylane as qml
 warnings.filterwarnings("ignore")
 from vqaudit.data import load
@@ -32,12 +32,12 @@ wq = np.array([w for r in circ for w in r.weights.values()])
 rc = np.concatenate([r.monthly_returns for r in closed])
 rq = np.concatenate([r.monthly_returns for r in circ])
 
-print(f"forma cerrada : {t_closed:6.1f} s")
-print(f"circuito real : {t_circ:6.1f} s   ({t_circ/t_closed:.0f}x mas lento)")
+print(f"closed form    : {t_closed:6.1f} s")
+print(f"actual circuit : {t_circ:6.1f} s   ({t_circ/t_closed:.0f}x slower)")
 print()
-print(f"discrepancia maxima en pesos          : {np.abs(wc-wq).max():.3e}")
-print(f"discrepancia maxima en retorno mensual: {np.abs(rc-rq).max():.3e}")
-print(f"retorno acumulado  cerrada {np.prod(1+rc)-1:+.8f}")
-print(f"retorno acumulado  circuito {np.prod(1+rq)-1:+.8f}")
-print(f"Sharpe  cerrada {summarise(closed,'c')['sharpe_agregado']:.8f}"
-      f"   circuito {summarise(circ,'q')['sharpe_agregado']:.8f}")
+print(f"maximum discrepancy in weights        : {np.abs(wc-wq).max():.3e}")
+print(f"maximum discrepancy in monthly return: {np.abs(rc-rq).max():.3e}")
+print(f"cumulative return  closed form {np.prod(1+rc)-1:+.8f}")
+print(f"cumulative return  circuit     {np.prod(1+rq)-1:+.8f}")
+print(f"Sharpe  closed form {summarise(closed,'c')['sharpe_agregado']:.8f}"
+      f"   circuit {summarise(circ,'q')['sharpe_agregado']:.8f}")

@@ -1,8 +1,8 @@
-"""Que efecto habriamos podido detectar, sobre los datos reales.
+"""What effect could we have detected, on the real data.
 
-Se corre sobre el universo sectorial, que es el de mayor muestra --252 meses-- y
-por tanto el mas favorable. Si alli el efecto minimo detectable ya es grande, en
-los universos del articulo lo es mas.
+It is run on the sector universe, which has the largest sample (252 months) and
+is therefore the most favourable. If the minimum detectable effect is already
+large there, it is larger still in the universes of the article.
 """
 from __future__ import annotations
 
@@ -29,8 +29,8 @@ def main():
         "nominal": float(declaration["umbral_sin_deflactar_z"]),
         "deflactado": float(declaration["umbral_deflactado_z"]),
     }
-    print(f"umbrales: nominal {thresholds['nominal']:.4f}, "
-          f"deflactado {thresholds['deflactado']:.4f}")
+    print(f"thresholds: nominal {thresholds['nominal']:.4f}, "
+          f"deflated {thresholds['deflactado']:.4f}")
     print()
 
     rows = []
@@ -50,26 +50,26 @@ def main():
             out = summarise(values, reference, thresholds)
             out.update({"universo": universe, "estrategia": name})
             rows.append(out)
-            print(f"  {universe:9s} {name:12s} listo")
+            print(f"  {universe:9s} {name:12s} done")
 
     df = pd.DataFrame(rows)
     df.to_csv("results/power_analysis.csv", index=False)
 
     print()
-    print(f"{'universo':10s} {'estrategia':12s} {'meses':>6s} {'dif obs':>9s} "
-          f"{'MDE nom':>9s} {'MDE defl':>9s} {'potencia':>9s}")
+    print(f"{'universe':10s} {'strategy':12s} {'months':>6s} {'obs diff':>9s} "
+          f"{'MDE nom':>9s} {'MDE defl':>9s} {'power':>9s}")
     for _, r in df.iterrows():
         print(f"{r['universo']:10s} {r['estrategia']:12s} {r['meses']:6d} "
               f"{r['diferencia_observada']:+9.4f} {r['mde_nominal']:9.4f} "
               f"{r['mde_deflactado']:9.4f} {r['potencia_deflactado']:9.4f}")
 
     print()
-    print("Meses necesarios para detectar el efecto OBSERVADO, tras deflactar:")
+    print("Months needed to detect the OBSERVED effect, after deflation:")
     for _, r in df.iterrows():
         needed = r["meses_para_lo_observado_deflactado"]
         if np.isfinite(needed):
             print(f"  {r['universo']:9s} {r['estrategia']:12s} "
-                  f"{needed:10.0f} meses = {needed/12:7.0f} anos")
+                  f"{needed:10.0f} months = {needed/12:7.0f} years")
 
 
 if __name__ == "__main__":

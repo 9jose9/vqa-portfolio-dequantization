@@ -1,8 +1,8 @@
-"""La version rapida debe dar EXACTAMENTE lo mismo que la lenta.
+"""The fast version must give EXACTLY the same result as the slow one.
 
-Es la unica razon por la que se puede usar. Una aceleracion que cambia el
-resultado no es una aceleracion, es otro metodo, y una discrepancia silenciosa
-alteraria las conclusiones sin que nadie lo advirtiera.
+It is the only reason it can be used. A speed-up that changes the result is not
+a speed-up but a different method, and a silent discrepancy would alter the
+conclusions without anyone noticing.
 """
 import numpy as np
 import pytest
@@ -40,9 +40,9 @@ def test_batched_weights_match_the_scalar_ones():
 
 
 def test_batched_weights_handle_the_degenerate_row():
-    """Una fila con todos los <Z> a uno da 0/0 y debe caer a pesos iguales, como
-    en la version escalar. Si el lote no lo replicase, un rebalanceo degenerado
-    daria resultados distintos segun por que camino se calcule."""
+    """A row with every <Z> equal to one gives 0/0 and must fall back to equal
+    weights, as in the scalar version. If the batch did not replicate this, a
+    degenerate rebalance would give different results depending on the path used."""
     batch = np.vstack([np.ones(6), np.zeros(6)])
     got = weights_batch(batch)
     np.testing.assert_allclose(got[0], np.ones(6) / 6)
@@ -59,7 +59,7 @@ def test_batched_cost_matches_the_scalar_one():
 
 @pytest.mark.parametrize("budget", [0, 25, 100])
 def test_the_fast_optimiser_reproduces_the_slow_one(budget):
-    """La comprobacion que autoriza a usarla: misma trayectoria, mismo optimo."""
+    """The check that authorises its use: same trajectory, same optimum."""
     mu, cov = _problem()
     fast_w, fast_cost = optimise_fast(len(mu), mu, cov, budget=budget, seed=42)
     slow = optimise(paper_closed_form, len(mu), mu, cov, budget=budget, seed=42)
@@ -72,7 +72,7 @@ def test_the_fast_optimiser_is_faster():
     mu, cov = _problem(n_assets=15)
     t0 = time.perf_counter(); optimise_fast(15, mu, cov, budget=200); fast = time.perf_counter() - t0
     t0 = time.perf_counter(); optimise(paper_closed_form, 15, mu, cov, budget=200); slow = time.perf_counter() - t0
-    assert fast < slow, f"rapida {fast:.3f}s frente a lenta {slow:.3f}s"
+    assert fast < slow, f"fast {fast:.3f}s versus slow {slow:.3f}s"
 
 
 def test_different_seeds_give_different_starting_points():
@@ -82,11 +82,11 @@ def test_different_seeds_give_different_starting_points():
     assert not np.allclose(a, b)
 
 
-# --------------------------------------------- circuito simulado en lote
+# --------------------------------------------- batched simulated circuit
 
 def test_the_broadcast_circuit_matches_the_closed_form():
-    """Una capa con cadena tiene forma cerrada, asi que el circuito difundido
-    debe reproducirla. Es la comprobacion que autoriza a usar la difusion."""
+    """A layer with a chain has a closed form, so the broadcast circuit must
+    reproduce it. This is the check that authorises using broadcasting."""
     from vqaudit.fast import circuit_batch
     readout = circuit_batch(7, 1, "chain")
     batch = np.random.default_rng(0).normal(size=(6, 7))
@@ -94,7 +94,7 @@ def test_the_broadcast_circuit_matches_the_closed_form():
 
 
 def test_the_broadcast_circuit_matches_one_at_a_time():
-    """Y para ansatze sin forma cerrada, contra la evaluacion una a una."""
+    """And for ansatzes without a closed form, against one-at-a-time evaluation."""
     from vqaudit.ansatz import layered_expvals
     from vqaudit.fast import circuit_batch
 
@@ -106,7 +106,7 @@ def test_the_broadcast_circuit_matches_one_at_a_time():
 
 
 def test_optimising_through_the_circuit_matches_the_closed_form_route():
-    """El optimizador debe dar lo mismo por los dos caminos cuando coinciden."""
+    """The optimiser must give the same result along both paths when they coincide."""
     from vqaudit.fast import circuit_batch
     mu, cov = _problem(n_assets=7)
     a, cost_a = optimise_fast(7, mu, cov, budget=40, seed=42)

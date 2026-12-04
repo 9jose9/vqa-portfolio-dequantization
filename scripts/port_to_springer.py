@@ -1,19 +1,19 @@
-"""Genera la version de Quantum Machine Intelligence a partir del manuscrito.
+"""Generate the Quantum Machine Intelligence version from the manuscript.
 
-`docs/PORT_TO_SPRINGER.md` describe el porte y dice que los ficheros de
-`docs/springer/` no se editan a mano. El guion que los generaba no estaba en el
-repositorio; este lo sustituye y hace exactamente los cambios que aquel
-documento enumera:
+The files in `docs/springer/` are not edited by hand. This script generates
+them from `docs/manuscript.tex` and `docs/manuscript_es.tex` and makes exactly
+these changes:
 
-  - clase `sn-jnl`, sin las lineas propias de IEEEtran;
-  - titulo sin salto forzado, autores y afiliacion en el formato de Springer
-    (se conservan los que ya tiene el fichero portado, que es donde viven);
-  - `abstract` y `IEEEkeywords` como `\\abstract{}` y `\\keywords{}`;
-  - `\\IEEEPARstart{R}{eports}` como texto corrido;
-  - `\\appendices` como entorno `appendices`;
-  - la seccion de declaraciones antes de los apendices y la bibliografia.
+  - class `sn-jnl`, without the IEEEtran-specific lines;
+  - title without a forced line break, authors and affiliation in the Springer
+    format (those already in the ported file are kept, since that is where
+    they live);
+  - `abstract` and `IEEEkeywords` as `\\abstract{}` and `\\keywords{}`;
+  - `\\IEEEPARstart{R}{eports}` as running text;
+  - `\\appendices` as an `appendices` environment;
+  - the declarations section before the appendices and the bibliography.
 
-Uso:
+Usage:
     python scripts/port_to_springer.py
 """
 from __future__ import annotations
@@ -32,12 +32,15 @@ were received during the preparation of this manuscript.
 
 \textbf{Competing interests.} The authors declare no competing interests.
 
-\textbf{Data availability.} All price series derive from a single public vendor
-snapshot. The exact universes, date ranges and transformations are reproduced by
-the code below, and the derived datasets backing every table and figure are in
-the \texttt{results/} directory of the repository.
+\textbf{Data availability.} All price series derive from a single snapshot of
+a public vendor (Yahoo Finance). The vendor's terms do not clearly permit
+redistribution, so the repository below provides the retrieval code, the exact
+universes and date ranges, and the SHA-256 digests of the snapshot, which is
+available from the corresponding author on request. The derived datasets
+backing every table and figure are in the \texttt{results/} directory of the
+repository.
 
-\textbf{Code availability.} Code, data, the analysis protocol and the
+\textbf{Code availability.} Code, derived data, the analysis protocol and the
 specifications written before each experiment are at
 \url{https://github.com/9jose9/vqa-portfolio-dequantization}. Every table and
 figure regenerates from the analysis code.
@@ -52,12 +55,15 @@ subvenciones ni otro apoyo durante la preparación de este manuscrito.
 intereses.
 
 \textbf{Disponibilidad de los datos.} Todas las series de precios proceden de
-una única extracción de un proveedor público. Los universos, los rangos de
-fechas y las transformaciones exactas los reproduce el código indicado abajo, y
-los conjuntos de datos derivados que respaldan cada tabla y figura están en el
-directorio \texttt{results/} del repositorio.
+una única extracción de un proveedor público (Yahoo Finance). Las condiciones
+del proveedor no permiten con claridad su redistribución, de modo que el
+repositorio indicado abajo aporta el código de descarga, los universos y rangos
+de fechas exactos y los resúmenes SHA-256 de la extracción, que está disponible
+previa petición al autor de correspondencia. Los conjuntos de datos derivados
+que respaldan cada tabla y figura están en el directorio \texttt{results/} del
+repositorio.
 
-\textbf{Disponibilidad del código.} El código, los datos, el protocolo de
+\textbf{Disponibilidad del código.} El código, los datos derivados, el protocolo de
 análisis y las especificaciones escritas antes de cada experimento están en
 \url{https://github.com/9jose9/vqa-portfolio-dequantization}. Todas las tablas y
 figuras se regeneran a partir del código de análisis.
@@ -79,7 +85,7 @@ def porta(origen: Path, destino: Path, idioma: str) -> None:
     src = lee(origen)
     previo = lee(destino)
 
-    # Del fichero ya portado se conservan el preambulo y el bloque de autores.
+    # From the already ported file, the preamble and the author block are kept.
     cabecera = previo[:previo.index("\\title{")]
     autores = previo[previo.index("\\author*"):previo.index("\\abstract{")]
     if "\\usepackage{url}" not in cabecera:
@@ -92,7 +98,7 @@ def porta(origen: Path, destino: Path, idioma: str) -> None:
 
     cuerpo = src[src.index("\\section{"):src.index("\\end{document}")]
     cuerpo = re.sub(r"\\IEEEPARstart\{(\w)\}\{(\w+)\}", r"\1\2", cuerpo)
-    assert "IEEE" not in cuerpo.replace("\\emph{IEEE Trans", ""), "queda una macro de IEEEtran"
+    assert "IEEE" not in cuerpo.replace("\\emph{IEEE Trans", ""), "an IEEEtran macro remains"
 
     principal, resto = cuerpo.split("\\appendices\n")
     apendices, biblio = resto[:resto.index("\\begin{thebibliography}")], \
@@ -105,7 +111,7 @@ def porta(origen: Path, destino: Path, idioma: str) -> None:
               + "\\begin{appendices}\n" + apendices.rstrip() + "\n\n\\end{appendices}\n\n"
               + biblio.rstrip() + "\n\n\\end{document}\n")
     io.open(destino, "w", encoding="utf-8", newline="").write(salida.replace("\n", "\r\n"))
-    print(f"{destino.name}: {len(salida.split())} palabras, titulo: {titulo}")
+    print(f"{destino.name}: {len(salida.split())} words, title: {titulo}")
 
 
 if __name__ == "__main__":

@@ -1,13 +1,13 @@
-"""La prediccion falsable: mas presupuesto destruye la ventaja.
+"""The falsifiable prediction: a larger budget destroys the advantage.
 
-Si la cartera del VQA se parece a 1/N porque el optimizador se detiene antes de
-llegar al optimo, entonces aumentar el presupuesto debe (a) alejar la solucion
-de la equiponderada, (b) acercarla al optimo de Markowitz, y (c) empeorar su
-resultado fuera de muestra, porque ese optimo sobreajusta mu y Sigma.
+If the VQA portfolio resembles 1/N because the optimiser stops before reaching
+the optimum, then increasing the budget must (a) move the solution away from
+the equal-weight portfolio, (b) bring it closer to the Markowitz optimum, and
+(c) worsen its out-of-sample result, because that optimum overfits mu and Sigma.
 
-Las tres cosas juntas son una prediccion arriesgada. Si el VQA mantuviera su
-ventaja al optimizar mejor, la explicacion por infra-optimizacion quedaria
-refutada y habria que buscar otra. Por eso se corre.
+The three together are a risky prediction. If the VQA kept its advantage when
+optimising better, the under-optimisation explanation would be refuted and
+another would have to be sought. That is why it is run.
 """
 from __future__ import annotations
 
@@ -35,8 +35,8 @@ def main():
 
     prices = load(args.universe)
     years = list(range(args.first_year, args.last_year + 1))
-    print(f"universo {args.universe}, anos {years[0]}-{years[-1]}")
-    print("el presupuesto 100 es el del articulo auditado")
+    print(f"universe {args.universe}, years {years[0]}-{years[-1]}")
+    print("budget 100 is that of the audited study")
     print()
 
     rows = []
@@ -48,7 +48,7 @@ def main():
             np.mean([equal_weight_fraction(w) for r in res for w in r.weights.values()])
         )
         rows.append(record)
-        print(f"  presupuesto {budget:5d} listo")
+        print(f"  budget {budget:5d} done")
 
     for name in ("equal_weight", "max_sharpe"):
         res = run_years(prices, years, baseline_strategy(name))
@@ -74,15 +74,15 @@ def main():
     sharpe = sweep["sharpe_agregado"].to_numpy()
 
     print()
-    print("(a) al subir el presupuesto la cartera se aleja de 1/N")
-    print(f"    fraccion equiponderada: {' -> '.join(f'{v:.3f}' for v in frac)}")
-    print(f"    monotona decreciente  : {bool(np.all(np.diff(frac) <= 1e-9))}")
+    print("(a) as the budget increases the portfolio moves away from 1/N")
+    print(f"    equal-weight fraction : {' -> '.join(f'{v:.3f}' for v in frac)}")
+    print(f"    monotonically decreasing: {bool(np.all(np.diff(frac) <= 1e-9))}")
     print()
-    print("(c) y su resultado fuera de muestra empeora")
-    print(f"    Sharpe agregado: {' -> '.join(f'{v:.3f}' for v in sharpe)}")
+    print("(c) and its out-of-sample result worsens")
+    print(f"    Aggregate Sharpe: {' -> '.join(f'{v:.3f}' for v in sharpe)}")
     if 100.0 in budgets:
         idx = budgets.index(100.0)
-        print(f"    el mayor presupuesto queda por debajo del del articulo: "
+        print(f"    the largest budget falls below that of the article: "
               f"{bool(sharpe[-1] < sharpe[idx])}")
 
 

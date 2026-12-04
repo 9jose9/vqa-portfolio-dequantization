@@ -1,18 +1,18 @@
-"""El orden alfabetico de los tickers cambia la cartera. Cuanto?
+"""The alphabetical order of the tickers changes the portfolio. By how much?
 
-La cadena de CNOTs no es simetrica bajo permutacion de cables, asi que asignar
-los activos a los qubits en un orden u otro produce carteras distintas. En el
-articulo auditado ese orden lo fija `yfinance`, que devuelve las columnas
-alfabeticamente: una decision que nadie tomo y que nadie reporto.
+The CNOT chain is not symmetric under permutation of wires, so assigning the
+assets to the qubits in one order or another produces different portfolios. In
+the audited study that order is fixed by `yfinance`, which returns the columns
+alphabetically: a decision that nobody took and nobody reported.
 
-Este experimento mide su efecto. Se ejecuta el backtest completo bajo K
-permutaciones aleatorias del orden de los activos. Todo lo demas es identico:
-mismos precios, mismas fechas, mismo presupuesto, misma semilla del optimizador.
-La unica diferencia es en que orden se escriben los tickers.
+This experiment measures its effect. The full backtest is run under K random
+permutations of the asset order. Everything else is identical: same prices,
+same dates, same budget, same optimiser seed. The only difference is the order
+in which the tickers are written.
 
-Si la dispersion entre permutaciones es comparable a la diferencia que el
-articulo reporta frente a sus competidores, entonces esa diferencia no
-distingue metodos: distingue ordenaciones del abecedario.
+If the dispersion across permutations is comparable to the difference the
+article reports against its competitors, then that difference does not
+distinguish methods: it distinguishes orderings of the alphabet.
 """
 from __future__ import annotations
 
@@ -53,8 +53,8 @@ def main():
 
     prices = load(args.universe)
     years = list(range(args.first_year, args.last_year + 1))
-    print(f"universo {args.universe}: {prices.shape[1]} activos, anos {years[0]}-{years[-1]}")
-    print(f"orden alfabetico: {list(prices.columns)}")
+    print(f"universe {args.universe}: {prices.shape[1]} assets, years {years[0]}-{years[-1]}")
+    print(f"alphabetical order: {list(prices.columns)}")
     print()
 
     df = permuted_run(prices, years, args.n_perm)
@@ -62,28 +62,28 @@ def main():
 
     alpha = df.iloc[0]
     rest = df.iloc[1:]
-    for metric, label in [("retorno_medio_anual", "retorno medio anual"),
-                          ("sharpe_agregado", "Sharpe agregado"),
-                          ("turnover_medio", "turnover medio")]:
+    for metric, label in [("retorno_medio_anual", "mean annual return"),
+                          ("sharpe_agregado", "Aggregate Sharpe"),
+                          ("turnover_medio", "mean turnover")]:
         v = rest[metric]
         scale = 100 if "retorno" in metric else 1
         print(f"{label}")
-        print(f"  orden del articulo : {alpha[metric]*scale:8.3f}")
-        print(f"  permutaciones      : media {v.mean()*scale:8.3f}   sd {v.std(ddof=1)*scale:7.3f}"
+        print(f"  article order      : {alpha[metric]*scale:8.3f}")
+        print(f"  permutations       : mean {v.mean()*scale:8.3f}   sd {v.std(ddof=1)*scale:7.3f}"
               f"   min {v.min()*scale:8.3f}   max {v.max()*scale:8.3f}")
-        print(f"  percentil del orden alfabetico: {100*(v < alpha[metric]).mean():5.1f}%")
+        print(f"  percentile of the alphabetical order: {100*(v < alpha[metric]).mean():5.1f}%")
         print()
 
-    # Contexto: cuanto separa a las estrategias que el articulo compara?
+    # Context: how far apart are the strategies the article compares?
     ref = {}
     for name in ("equal_weight", "max_sharpe"):
         ref[name] = summarise(run_years(prices, years, baseline_strategy(name)), name)
     spread = abs(ref["equal_weight"]["retorno_medio_anual"]
                  - ref["max_sharpe"]["retorno_medio_anual"])
-    print(f"Para contexto, la diferencia de retorno medio entre 1/N y Markowitz "
-          f"es {spread*100:.3f} puntos.")
-    print(f"El rango que abre permutar el orden de los tickers es "
-          f"{(rest['retorno_medio_anual'].max()-rest['retorno_medio_anual'].min())*100:.3f} puntos.")
+    print(f"For context, the difference in mean return between 1/N and Markowitz "
+          f"is {spread*100:.3f} points.")
+    print(f"The range opened up by permuting the ticker order is "
+          f"{(rest['retorno_medio_anual'].max()-rest['retorno_medio_anual'].min())*100:.3f} points.")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
-"""La deflacion sin suponer equicorrelacion.
+"""Deflation without assuming equicorrelation.
 
-Sustituye una aproximacion comoda por simulacion directa. Solo vale si coincide
-con la aproximacion cuando esta es correcta, y difiere cuando no lo es.
+It replaces a convenient approximation with direct simulation. It is only valid
+if it agrees with the approximation where that holds, and differs where it does not.
 """
 import numpy as np
 import pytest
@@ -19,8 +19,8 @@ def _equicorrelated(n, rho):
 
 @pytest.mark.parametrize("rho", [0.0, 0.3, 0.7])
 def test_it_agrees_with_the_analytic_version_when_that_one_applies(rho):
-    """Con correlacion realmente uniforme, las dos deben coincidir. Si no, una
-    de las dos esta mal."""
+    """With truly uniform correlation, the two must agree. If not, one of them is
+    wrong."""
     n = 40
     maxima = empirical_max_distribution(_equicorrelated(n, rho), n,
                                         n_draws=60_000, seed=1)
@@ -37,12 +37,12 @@ def test_the_pvalue_agrees_with_the_analytic_one():
 
 
 def test_block_structure_gives_a_different_threshold_than_its_average():
-    """El caso que motiva el modulo.
+    """The case that motivates the module.
 
-    Una matriz por bloques --semillas de un metodo muy correlacionadas entre si,
-    metodos distintos poco-- tiene la misma correlacion MEDIA que una uniforme,
-    pero el maximo se comporta distinto. Aplanarla a su media es lo que hace la
-    version analitica, y aqui se mide cuanto cuesta esa simplificacion.
+    A block matrix (seeds of one method highly correlated with each other,
+    different methods weakly so) has the same MEAN correlation as a uniform one,
+    but the maximum behaves differently. Flattening it to its mean is what the
+    analytic version does, and this measures what that simplification costs.
     """
     block = np.kron(np.eye(4), np.full((5, 5), 0.9))
     block += np.full((20, 20), 0.1)
@@ -53,24 +53,23 @@ def test_block_structure_gives_a_different_threshold_than_its_average():
         empirical_max_distribution(block, 20, n_draws=60_000, seed=3))
     analytic = critical_z(20, float(mean_off), 0.05)
     assert abs(empirical - analytic) > 0.05, (
-        f"empirico {empirical:.3f}, analitico {analytic:.3f}")
+        f"empirical {empirical:.3f}, analytic {analytic:.3f}")
 
 
 def test_replication_does_not_create_perfect_duplicates():
-    """El bug que este test encontro.
+    """Replication must not create perfect duplicates.
 
-    Replicar con `np.kron(ones, corr)` pone unos fuera de la diagonal, es decir
-    crea copias perfectamente correlacionadas, y entonces el umbral deja de
-    crecer con el numero de configuraciones. Se comprueba que la matriz
-    replicada no tiene correlaciones unitarias fuera de la diagonal y que el
-    umbral si crece.
+    Replicating with `np.kron(ones, corr)` puts ones off the diagonal, that is, it
+    creates perfectly correlated copies, and the threshold then stops growing with
+    the number of configurations. The test checks that the replicated matrix has no
+    unit correlations off the diagonal and that the threshold does grow.
     """
     corr = _equicorrelated(6, 0.4)
     from vqaudit.deflation import empirical_max_distribution as emd
 
     small = empirical_critical_z(emd(corr, 6, n_draws=40_000, seed=4))
     large = empirical_critical_z(emd(corr, 60, n_draws=40_000, seed=4))
-    assert large > small + 0.2, f"pequeno {small:.3f}, grande {large:.3f}"
+    assert large > small + 0.2, f"small {small:.3f}, large {large:.3f}"
 
 
 def test_more_configurations_raise_the_threshold():
@@ -83,8 +82,8 @@ def test_more_configurations_raise_the_threshold():
 
 
 def test_the_simulated_marginals_are_standard_normal():
-    """Control interno: cada configuracion debe ser N(0,1) bajo la nula. Si la
-    normalizacion estuviera mal, todo el umbral estaria desplazado."""
+    """Internal check: each configuration must be N(0,1) under the null. If the
+    normalisation were wrong, the whole threshold would be shifted."""
     corr = _equicorrelated(15, 0.5)
     rng = np.random.default_rng(6)
     eig, vec = np.linalg.eigh(corr)
@@ -95,9 +94,9 @@ def test_the_simulated_marginals_are_standard_normal():
 
 
 def test_pairwise_correlation_handles_series_of_different_length():
-    """El caso que hacia reventar a `average_correlation`: universos con
-    distinto numero de meses. Es el fallo que impidio calcular la deflacion
-    cruzada durante todo el proyecto."""
+    """Universes with a different number of months must not break the pairwise
+    correlation. This is the case that `average_correlation` could not handle, and
+    the cross-universe deflation depends on it."""
     import pandas as pd
 
     from vqaudit.deflation import pairwise_correlation_matrix
@@ -114,13 +113,14 @@ def test_pairwise_correlation_handles_series_of_different_length():
     })
     assert corr.shape == (3, 3)
     assert np.allclose(np.diag(corr), 1.0)
-    # Las dos de sectores comparten casi todo, asi que su correlacion es alta.
+    # The two sector series share almost everything, so their correlation is high.
     assert corr[0, 1] > 0.9
 
 
 def test_pairs_without_overlap_count_as_uncorrelated():
-    """Sin meses en comun no hay correlacion estimable. Tratarlos como cero es
-    la eleccion conservadora, porque baja la media y sube el umbral."""
+    """Without overlapping months no correlation can be estimated. Treating them as
+    zero is the conservative choice, because it lowers the mean and raises the
+    threshold."""
     import pandas as pd
 
     from vqaudit.deflation import (average_off_diagonal,

@@ -1,18 +1,18 @@
-"""Etapa 1: cuanto se puede exprimir el circuito, y su control con el mismo trato.
+"""Stage 1: how far the circuit can be pushed, and its control with equal treatment.
 
-Pre-especificado en `ANALYSIS_PLAN.md`, seccion «Pre-especificacion del barrido
-de esfuerzo». Contrasta P1, la entrenabilidad.
+Pre-specified in `ANALYSIS_PLAN.md`, in the effort-sweep pre-specification
+section. It tests P1, trainability.
 
-Aqui **no hay backtest**. Se mide unicamente el **coste de entrenamiento** que
-alcanza cada configuracion sobre doce ventanas fijas del universo sectorial. Eso
-basta para responder la pregunta que estaba abierta: con las mejores condiciones
-para cada uno, cuanto ajusta el circuito frente a su control clasico emparejado.
+There is **no backtest** here. Only the **training cost** reached by each
+configuration is measured, over twelve fixed windows of the sector universe.
+That suffices to answer the open question: with the best conditions for each,
+how well does the circuit fit relative to its matched classical control.
 
-Y basta por una razon que conviene tener presente: si el circuito **ni siquiera
-ajusta mejor el objetivo** que un control con los mismos parametros y el mismo
-computo, entonces no hay ventaja de entrenabilidad que discutir, y la unica via
-que le quedaria seria un sesgo inductivo que ayude fuera de muestra sin ayudar
-dentro. Esa posibilidad se contrasta en la etapa 2, que ya esta declarada.
+And it suffices for a reason worth bearing in mind: if the circuit **does not
+even fit the objective better** than a control with the same parameters and the
+same compute, then there is no trainability advantage to discuss, and the only
+avenue left would be an inductive bias that helps out of sample without helping
+in sample. That possibility is tested in stage 2, which is already declared.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ ARMS = {
     "control_tanh": classical_tanh,
 }
 
-# (optimizador, paso). Nelder-Mead no usa paso.
+# (optimiser, step size). Nelder-Mead uses no step size.
 METHODS = [("adam", 0.003), ("adam", 0.01), ("adam", 0.03), ("adam", 0.1),
            ("spsa", 0.05), ("spsa", 0.2), ("nelder_mead", np.nan)]
 BUDGETS = [200, 2000, 20000]
@@ -47,10 +47,10 @@ RESTARTS = [1, 8]
 
 
 def windows(prices, n_windows: int, window_years: int = 5):
-    """Ventanas de entrenamiento repartidas por todo el periodo.
+    """Training windows spread over the whole period.
 
-    Se toman equiespaciadas y no aleatorias para que el conjunto sea el mismo en
-    cualquier reejecucion y no haya que declarar otra semilla.
+    They are taken equally spaced and not at random so that the set is the same
+    in any rerun and no further seed has to be declared.
     """
     first = prices.index[0] + pd.DateOffset(years=window_years)
     last = prices.index[-1]
@@ -78,10 +78,10 @@ def main():
     wins = windows(prices, args.n_windows)
 
     grid = list(itertools.product(ARMS, METHODS, BUDGETS, INITS, RESTARTS))
-    print(f"universo {args.universe}: {n} activos, {len(wins)} ventanas")
-    print(f"rejilla: {len(grid)} configuraciones x {len(wins)} ventanas = "
-          f"{len(grid) * len(wins)} optimizaciones")
-    print("presupuesto en EVALUACIONES; los cien pasos del articulo son "
+    print(f"universe {args.universe}: {n} assets, {len(wins)} windows")
+    print(f"grid: {len(grid)} configurations x {len(wins)} windows = "
+          f"{len(grid) * len(wins)} optimisations")
+    print("budget in EVALUATIONS; the hundred steps of the article are "
           f"{1 + 100 * (2 * n + 1)}")
     print()
 
@@ -91,7 +91,7 @@ def main():
         previous = pd.read_csv(path)
         rows = previous.to_dict("records")
         done = set(previous["clave"])
-        print(f"reanudando: {len(done)} configuraciones ya hechas")
+        print(f"resuming: {len(done)} configurations already done")
 
     for i, (arm, (method, step), budget, init, restarts) in enumerate(grid):
         key = f"{arm}|{method}|{step}|{budget}|{init}|{restarts}"
@@ -121,17 +121,17 @@ def main():
 
 def analyse(df: pd.DataFrame):
     print()
-    print("MEJOR CONFIGURACION DE CADA BRAZO, por coste de entrenamiento medio")
-    print("(el coste es -Sharpe en la ventana, asi que MENOR es mejor)")
+    print("BEST CONFIGURATION OF EACH ARM, by mean training cost")
+    print("(the cost is -Sharpe in the window, so LOWER is better)")
     print()
     best = {}
     for arm, block in df.groupby("brazo"):
         row = block.loc[block["coste_medio"].idxmin()]
         best[arm] = row
-        print(f"{arm:16s} coste {row['coste_medio']:+.4f}  "
+        print(f"{arm:16s} cost {row['coste_medio']:+.4f}  "
               f"{row['optimizador']}/{row['paso']}  "
-              f"presupuesto {int(row['presupuesto'])}  "
-              f"init {row['inicializacion']}  reinicios {int(row['reinicios'])}")
+              f"budget {int(row['presupuesto'])}  "
+              f"init {row['inicializacion']}  restarts {int(row['reinicios'])}")
 
     circuit = best.get("vqc_L1_chain")
     controls = [best[a] for a in best if a.startswith("control")]
@@ -140,24 +140,24 @@ def analyse(df: pd.DataFrame):
     best_control = min(controls, key=lambda r: r["coste_medio"])
 
     print()
-    print("CONTRASTE DE P1 (entrenabilidad)")
+    print("TEST OF P1 (trainability)")
     delta = float(circuit["coste_medio"] - best_control["coste_medio"])
-    print(f"  mejor circuito : {circuit['coste_medio']:+.6f}")
-    print(f"  mejor control  : {best_control['coste_medio']:+.6f} "
+    print(f"  best circuit   : {circuit['coste_medio']:+.6f}")
+    print(f"  best control   : {best_control['coste_medio']:+.6f} "
           f"({best_control['brazo']})")
-    print(f"  diferencia     : {delta:+.6f}  "
-          f"({'el circuito ajusta MEJOR' if delta < 0 else 'el control ajusta mejor o igual'})")
+    print(f"  difference     : {delta:+.6f}  "
+          f"({'the circuit fits BETTER' if delta < 0 else 'the control fits better or equally'})")
     print()
-    print(f"  P1 se cumple (el circuito NO entrena mejor): {delta >= 0}")
+    print(f"  P1 holds (the circuit does NOT train better): {delta >= 0}")
 
     print()
-    print("De donde sale la mejora, si la hay: coste del brazo por optimizador")
+    print("Where the improvement comes from, if any: cost of the arm by optimiser")
     pivot = df.pivot_table(index="optimizador", columns="brazo",
                            values="coste_medio", aggfunc="min")
     print(pivot.to_string(float_format=lambda v: f"{v:+.4f}"))
 
     print()
-    print("Y el efecto del arranque caliente en 1/N, a igualdad de lo demas")
+    print("And the effect of the warm start at 1/N, all else equal")
     warm = df.pivot_table(index="inicializacion", columns="brazo",
                           values="coste_medio", aggfunc="min")
     print(warm.to_string(float_format=lambda v: f"{v:+.4f}"))

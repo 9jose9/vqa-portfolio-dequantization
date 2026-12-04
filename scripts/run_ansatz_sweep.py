@@ -1,15 +1,15 @@
-"""Escapar de la forma cerrada, sirve de algo?
+"""Does escaping the closed form help?
 
-La objecion previsible al resultado analitico es que la identidad
-<Z_k> = prod cos vale para el ansatz de una capa del articulo, y que un circuito
-mas profundo o con otra topologia de entrelazamiento no la cumple. Es cierto. La
-pregunta es si deja de cumplirla para algo.
+The predictable objection to the analytical result is that the identity
+<Z_k> = prod cos holds for the one-layer ansatz of the article, and that a
+deeper circuit or one with another entanglement topology does not satisfy it.
+That is true. The question is whether failing to satisfy it buys anything.
 
-Se barren capas y entrelazadores simulando el circuito de verdad, y se comparan
-contra dos controles clasicos con el mismo optimizador, el mismo presupuesto y
-el mismo numero de parametros. Si ningun circuito bate a los controles, la
-profundidad no compra nada, y el argumento general --que la salida son n numeros
-sobre el simplex-- queda respaldado empiricamente ademas de estructuralmente.
+Layers and entanglers are swept by simulating the actual circuit, and compared
+against two classical controls with the same optimiser, the same budget and
+the same number of parameters. If no circuit beats the controls, depth buys
+nothing, and the general argument (that the output is n numbers on the
+simplex) is supported empirically as well as structurally.
 """
 from __future__ import annotations
 
@@ -40,8 +40,8 @@ def main():
 
     prices = load(args.universe)
     years = list(range(args.first_year, args.last_year + 1))
-    print(f"universo {args.universe} ({prices.shape[1]} activos), anos {years[0]}-{years[-1]}")
-    print("los circuitos se simulan; los controles comparten optimizador y presupuesto")
+    print(f"universe {args.universe} ({prices.shape[1]} assets), years {years[0]}-{years[-1]}")
+    print("the circuits are simulated; the controls share optimiser and budget")
     print()
 
     arms = {}
@@ -53,10 +53,10 @@ def main():
     arms["equal_weight"] = baseline_strategy("equal_weight")
     arms["max_sharpe"] = baseline_strategy("max_sharpe")
 
-    # Se guarda DESPUES DE CADA configuracion, no al final. Simular circuitos
-    # cuesta del orden de una hora por configuracion, y una version que solo
-    # escribiese al terminar obligaria a tirar todo el trabajo hecho si hubiera
-    # que interrumpirla. Ya paso una vez.
+    # Results are saved AFTER EACH configuration, not at the end. Simulating
+    # circuits costs on the order of an hour per configuration, and a version
+    # that only wrote on completion would force all the work done to be
+    # discarded if the run had to be interrupted.
     path = Path(f"results/ansatz_sweep_{args.universe}.csv")
     done = set()
     rows = []
@@ -64,14 +64,14 @@ def main():
         previous = pd.read_csv(path)
         rows = previous.to_dict("records")
         done = set(previous["estrategia"])
-        print(f"  reanudando: {len(done)} configuraciones ya hechas")
+        print(f"  resuming: {len(done)} configurations already done")
 
     for name, fn in arms.items():
         if name in done:
             continue
         rows.append(summarise(run_years(prices, years, fn), name))
         pd.DataFrame(rows).to_csv(path, index=False)
-        print(f"  {name:22s} listo y guardado")
+        print(f"  {name:22s} done and saved")
 
     df = pd.DataFrame(rows).sort_values("sharpe_agregado", ascending=False)
     print()
@@ -83,9 +83,9 @@ def main():
 
     pick = lambda prefix: df[df["estrategia"].str.startswith(prefix)]["sharpe_agregado"].max()
     print()
-    print(f"mejor circuito        : {pick('vqc'):.4f}")
-    print(f"mejor control clasico : {pick('control'):.4f}")
-    print(f"equiponderada         : {pick('equal_weight'):.4f}")
+    print(f"best circuit           : {pick('vqc'):.4f}")
+    print(f"best classical control : {pick('control'):.4f}")
+    print(f"equal weight           : {pick('equal_weight'):.4f}")
 
 
 if __name__ == "__main__":

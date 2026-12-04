@@ -1,4 +1,4 @@
-"""El control de ruido. Si no esta bien calibrado, no controla nada."""
+"""The noise control. If it is not well calibrated, it controls nothing."""
 import numpy as np
 import pytest
 
@@ -37,8 +37,8 @@ def test_distance_grows_with_strength():
 
 
 def test_calibration_hits_the_target_distance():
-    """Lo que hace justo al control: el ruido se aparta de 1/N exactamente lo
-    mismo que el VQA. Sin esto se estaria comparando magnitudes distintas."""
+    """What makes the control fair: the noise departs from 1/N exactly as much as
+    the VQA. Without this, different magnitudes would be compared."""
     n, target = 15, 0.3536
     strength = calibrate_strength(n, target, n_draws=4000)
     rng = np.random.default_rng(99)
@@ -48,10 +48,10 @@ def test_calibration_hits_the_target_distance():
 
 
 def test_the_rotating_control_never_looks_at_the_data():
-    """El control no puede tener informacion: si la tuviera dejaria de ser nulo.
+    """The control cannot carry information: if it did, it would stop being null.
 
-    Dos ventanas radicalmente distintas deben producir la misma secuencia de
-    carteras, porque lo unico que gobierna al control es su generador.
+    Two radically different windows must produce the same sequence of portfolios,
+    because the only thing governing the control is its generator.
     """
     a = random_tilt_strategy(1.0, seed=7)
     b = random_tilt_strategy(1.0, seed=7)
@@ -62,8 +62,8 @@ def test_the_rotating_control_never_looks_at_the_data():
 
 
 def test_the_rotating_control_changes_every_rebalance():
-    """Debe rotar, para que su turnover sea comparable al de una estrategia de
-    verdad. Un control con turnover cero compararia dos cosas distintas."""
+    """It must rotate, so that its turnover is comparable to that of a real
+    strategy. A control with zero turnover would compare two different things."""
     strategy = random_tilt_strategy(1.0, seed=3)
     first, _ = strategy(_window())
     second, _ = strategy(_window())
@@ -78,8 +78,8 @@ def test_the_frozen_control_does_not_rotate():
 
 
 def test_the_two_controls_isolate_different_effects():
-    """El que rota mezcla desviacion y rotacion; el fijo aisla la desviacion.
-    Comparados entre si separan las dos explicaciones."""
+    """The rotating one mixes deviation and rotation; the frozen one isolates the
+    deviation. Compared with each other they separate the two explanations."""
     rotating = random_tilt_strategy(1.0, seed=11)
     frozen = frozen_tilt_strategy(1.0, seed=11)
     w_rot = [rotating(_window())[0] for _ in range(3)]

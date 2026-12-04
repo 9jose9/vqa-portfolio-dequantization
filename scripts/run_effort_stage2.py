@@ -1,19 +1,18 @@
-"""Etapa 2: al backtest, con la mejor configuracion de cada brazo.
+"""Stage 2: to the backtest, with the best configuration of each arm.
 
-Declarada en `ANALYSIS_PLAN.md` antes de correr la etapa 1, para que no fuera un
-anadido posterior. Contrasta P2 y P3.
+Declared in `ANALYSIS_PLAN.md` before running stage 1, so that it would not be
+a later addition. It tests P2 and P3.
 
-La configuracion de cada brazo se **lee del CSV de la etapa 1** y se elige por
-**coste de entrenamiento medio**, nunca por resultado fuera de muestra. Se lee en
-lugar de escribirse a mano para que no haya forma de transcribir la que
-convenga.
+The configuration of each arm is **read from the stage-1 CSV** and chosen by
+**mean training cost**, never by out-of-sample result. It is read rather than
+typed by hand so that there is no way to transcribe the convenient one.
 
-Por que sigue mereciendo la pena aunque P1 ya este resuelto: el circuito ajusta
-PEOR el objetivo de entrenamiento que sus controles. Eso no cierra la cuestion,
-la desplaza. Ajustar peor dentro de muestra es exactamente lo que H2 proponia
-como mecanismo de regularizacion, de modo que un brazo que entrena peor todavia
-podria rendir mejor fuera. Es la ultima via que le queda a la ventaja y hay que
-medirla.
+Why it is still worth doing even though P1 is already settled: the circuit
+fits the training objective WORSE than its controls. That does not close the
+question, it shifts it. Fitting worse in sample is exactly what H2 proposed as
+a regularisation mechanism, so an arm that trains worse could still perform
+better out of sample. It is the last avenue left to the advantage and it has to
+be measured.
 """
 from __future__ import annotations
 
@@ -45,7 +44,7 @@ READOUTS = {
 
 
 def tuned_strategy(readout, config: dict, seed: int = 42):
-    """Brazo con la configuracion elegida en la etapa 1."""
+    """Arm with the configuration chosen in stage 1."""
     def strategy(window):
         n = window.shape[1]
         rets = window.pct_change().dropna()
@@ -76,15 +75,15 @@ def main():
     years = list(range(first_complete_year(prices), 2025))
 
     chosen = {}
-    print("CONFIGURACION ELEGIDA POR COSTE DE ENTRENAMIENTO (no por resultado)")
+    print("CONFIGURATION CHOSEN BY TRAINING COST (not by result)")
     for arm in READOUTS:
         block = sweep[sweep["brazo"] == arm]
         row = block.loc[block["coste_medio"].idxmin()].to_dict()
         chosen[arm] = row
-        print(f"  {arm:16s} coste {row['coste_medio']:+.4f}  "
+        print(f"  {arm:16s} cost {row['coste_medio']:+.4f}  "
               f"{row['optimizador']}/{row['paso']}  "
-              f"pres {int(row['presupuesto'])}  init {row['inicializacion']}  "
-              f"reinicios {int(row['reinicios'])}")
+              f"budget {int(row['presupuesto'])}  init {row['inicializacion']}  "
+              f"restarts {int(row['reinicios'])}")
     print()
 
     path = Path(f"results/effort_stage2_{args.universe}.csv")
@@ -94,7 +93,7 @@ def main():
         rows = pd.read_csv(path).to_dict("records")
         series = {k: v for k, v in np.load(npz).items()}
         done = set(series)
-        print(f"reanudando: {len(done)} corridas hechas")
+        print(f"resuming: {len(done)} runs done")
 
     plan = [(arm, s) for arm in READOUTS for s in args.seeds]
     plan.append(("equal_weight", -1))
@@ -114,14 +113,14 @@ def main():
         pd.DataFrame(rows).to_csv(path, index=False)
         np.savez(npz, **series)
         print(f"  {key:24s} Sharpe {record['sharpe_agregado']:.4f}  "
-              f"fraccion 1/N {record['fraccion_equiponderada']:.4f}")
+              f"fraction 1/N {record['fraccion_equiponderada']:.4f}")
 
     df = pd.DataFrame(rows)
     reference = series["equal_weight"]
     eq = float(df[df["brazo"] == "equal_weight"]["sharpe_agregado"].iloc[0])
 
     print()
-    print(f"{'brazo':16s} {'Sharpe medio':>13s} {'sd':>8s} {'vs 1/N':>9s}")
+    print(f"{'arm':16s} {'mean Sharpe':>13s} {'sd':>8s} {'vs 1/N':>9s}")
     for arm in READOUTS:
         block = df[df["brazo"] == arm]["sharpe_agregado"]
         print(f"{arm:16s} {block.mean():13.4f} {block.std(ddof=1):8.4f} "
@@ -129,7 +128,7 @@ def main():
     print(f"{'equal_weight':16s} {eq:13.4f}")
 
     print()
-    print("CONTRASTE P2: el circuito afinado contra sus controles afinados")
+    print("TEST P2: the tuned circuit against its tuned controls")
     pvals, detail = {}, {}
     for control in ("control_coseno", "control_tanh"):
         for s in args.seeds:
@@ -143,15 +142,15 @@ def main():
         lw, c = detail[name], corrected[name]
         ok = lw["diferencia"] > 0 and c["rechaza"]
         wins += int(ok)
-        print(f"  {name:22s} dif {lw['diferencia']:+.4f}  z {lw['estadistico']:+6.3f}"
-              f"  p {c['p']:.4f}  Holm {'SI' if c['rechaza'] else 'no'}")
+        print(f"  {name:22s} diff {lw['diferencia']:+.4f}  z {lw['estadistico']:+6.3f}"
+              f"  p {c['p']:.4f}  Holm {'YES' if c['rechaza'] else 'no'}")
 
     diffs = [detail[k]["diferencia"] for k in detail]
     print()
-    print(f"  favorables al circuito y con Holm : {wins} de {len(pvals)}")
-    print(f"  ventaja media                    : {np.mean(diffs):+.4f}")
-    print(f"  suelo de ruido de la seccion 19  : 0.1200")
-    print(f"  P2 se cumple (no supera el suelo): "
+    print(f"  favourable to the circuit and with Holm: {wins} of {len(pvals)}")
+    print(f"  mean advantage                   : {np.mean(diffs):+.4f}")
+    print(f"  noise floor of section 19        : 0.1200")
+    print(f"  P2 holds (does not exceed floor) : "
           f"{bool(abs(np.mean(diffs)) < 0.120)}")
 
 

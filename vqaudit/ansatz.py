@@ -1,32 +1,32 @@
-"""Los circuitos variacionales, y las formas cerradas clasicas que los replican.
+"""Variational circuits, and the classical closed forms that replicate them.
 
-Este modulo contiene el nucleo analitico del trabajo. La afirmacion que sostiene
-todo lo demas es estructural y no depende de ningun dato:
+This module holds the analytical core of the work. The claim on which
+everything else rests is structural and depends on no data:
 
-**Un VQC con lectura por qubit define una aplicacion de los parametros al
-simplex, y nada mas.** Sea cual sea el ansatz, se miden n numeros
-`<Z_i> in [-1, 1]`, que un mapa fijo lleva a un punto del simplex de n-1
-dimensiones. El simplex se parametriza por completo con n-1 numeros reales. Por
-tanto **no puede existir ventaja de expresividad**: cualquier cartera alcanzable
-por el circuito lo es tambien por una parametrizacion clasica con el mismo
-numero de grados de libertad. Si hay ventaja, solo puede venir del sesgo
-inductivo o de la dinamica de optimizacion, no de lo que el modelo es capaz de
-representar.
+**A VQC with per-qubit readout defines a map from the parameters to the
+simplex, and nothing more.** Whatever the ansatz, n numbers
+`<Z_i> in [-1, 1]` are measured, and a fixed map takes them to a point of the
+(n-1)-dimensional simplex. The simplex is fully parametrised by n-1 real
+numbers. Therefore **there can be no expressivity advantage**: any portfolio
+reachable by the circuit is also reachable by a classical parametrisation with
+the same number of degrees of freedom. If there is an advantage, it can only
+come from the inductive bias or from the optimisation dynamics, not from what
+the model is able to represent.
 
-Para el ansatz concreto del articulo auditado, la reduccion es todavia mas
-fuerte: hay forma cerrada elemental. El circuito es una capa `RY(theta_i)` sobre
-`|0>` seguida de la CADENA `CNOT(0,1), CNOT(1,2), ...`. En imagen de Heisenberg,
-propagando el observable hacia atras por la cadena,
+For the specific ansatz of the audited study, the reduction is stronger still:
+there is an elementary closed form. The circuit is a layer `RY(theta_i)` on
+`|0>` followed by the CHAIN `CNOT(0,1), CNOT(1,2), ...`. In the Heisenberg
+picture, propagating the observable backwards through the chain,
 
     Z_k --CNOT(k-1,k)--> Z_{k-1} Z_k --...--> Z_0 Z_1 ... Z_k
 
-y como el estado tras las rotaciones es un producto, el valor esperado
-factoriza:
+and since the state after the rotations is a product state, the expectation
+value factorises:
 
     <Z_k> = prod_{i<=k} cos(theta_i)
 
-Un producto acumulado de cosenos. `tests/test_ansatz.py` lo comprueba contra el
-simulador hasta n = 15.
+A cumulative product of cosines. `tests/test_ansatz.py` checks it against the
+simulator up to n = 15.
 """
 from __future__ import annotations
 
@@ -38,14 +38,14 @@ import pennylane as qml
 Entangler = Callable[[int], None]
 
 
-# --------------------------------------------------------- el ansatz auditado
+# --------------------------------------------------------- the audited ansatz
 
 def paper_circuit_expvals(theta: np.ndarray) -> np.ndarray:
-    """`<Z_i>` del circuito tal cual aparece en el cuaderno auditado.
+    """`<Z_i>` of the circuit exactly as it appears in the audited notebook.
 
-    Una capa de rotaciones RY y una cadena de CNOTs entre cables adyacentes.
-    Se simula de verdad; es la referencia contra la que se valida la forma
-    cerrada.
+    One layer of RY rotations and a chain of CNOTs between adjacent wires.
+    It is genuinely simulated; this is the reference against which the closed
+    form is validated.
     """
     theta = np.asarray(theta, dtype=float)
     n = len(theta)
@@ -63,15 +63,15 @@ def paper_circuit_expvals(theta: np.ndarray) -> np.ndarray:
 
 
 def paper_closed_form(theta: np.ndarray) -> np.ndarray:
-    """La misma cantidad sin simular nada: producto acumulado de cosenos.
+    """The same quantity without simulating anything: cumulative product of cosines.
 
-    Tres operaciones de numpy reproducen un circuito de quince qubits con error
-    del orden de 1e-15, y unas cien veces mas rapido.
+    Three numpy operations reproduce a fifteen-qubit circuit with an error of
+    the order of 1e-15, and roughly a hundred times faster.
     """
     return np.cumprod(np.cos(np.asarray(theta, dtype=float)))
 
 
-# ------------------------------------------------- ansatze mas expresivos
+# ------------------------------------------------ more expressive ansatze
 
 def chain(n: int) -> None:
     for i in range(n - 1):
@@ -90,7 +90,7 @@ def full(n: int) -> None:
 
 
 def none(n: int) -> None:
-    """Sin entrelazamiento. El control que aisla su contribucion."""
+    """No entanglement. The control that isolates its contribution."""
     return None
 
 
@@ -102,15 +102,15 @@ ENTANGLERS: dict[str, Entangler] = {
 def layered_expvals(
     theta: np.ndarray, n_qubits: int, n_layers: int, entangler: str = "chain"
 ) -> np.ndarray:
-    """Ansatz por capas al estilo `RealAmplitudes` / `TwoLocal`.
+    """Layered ansatz in the style of `RealAmplitudes` / `TwoLocal`.
 
-    `theta` tiene `n_layers * n_qubits` componentes: una rotacion RY por qubit y
-    por capa, con una capa de entrelazamiento entre medias. Con `n_layers=1` y
-    `entangler='chain'` se recupera exactamente el ansatz del articulo.
+    `theta` has `n_layers * n_qubits` components: one RY rotation per qubit and
+    per layer, with an entangling layer in between. With `n_layers=1` and
+    `entangler='chain'` the ansatz of the paper is recovered exactly.
 
-    Existe para responder la objecion evidente: la forma cerrada vale para el
-    circuito auditado, pero un ansatz mas profundo podria escapar de ella. Aqui
-    se puede comprobar si escapar de la forma cerrada sirve de algo.
+    It exists to answer the obvious objection: the closed form holds for the
+    audited circuit, but a deeper ansatz might escape it. Here one can check
+    whether escaping the closed form achieves anything.
     """
     theta = np.asarray(theta, dtype=float).reshape(n_layers, n_qubits)
     ent = ENTANGLERS[entangler]
@@ -131,21 +131,21 @@ def n_params(n_qubits: int, n_layers: int) -> int:
     return n_qubits * n_layers
 
 
-# ------------------------------------------------------ controles clasicos
+# ------------------------------------------------------ classical controls
 
 def classical_cosine(theta: np.ndarray) -> np.ndarray:
-    """Control con la MISMA forma funcional pero sin cadena: `cos(theta_i)`.
+    """Control with the SAME functional form but no chain: `cos(theta_i)`.
 
-    Aisla que aporta la cadena de CNOTs, que es lo unico que distingue al
-    circuito auditado de n rotaciones independientes.
+    Isolates what the CNOT chain contributes, which is the only thing that
+    distinguishes the audited circuit from n independent rotations.
     """
     return np.cos(np.asarray(theta, dtype=float))
 
 
 def classical_tanh(theta: np.ndarray) -> np.ndarray:
-    """Control con distinta forma funcional y el mismo numero de parametros.
+    """Control with a different functional form and the same number of parameters.
 
-    Cubre el simplex igual de bien. Si el VQA gana a esto, la ventaja esta en la
-    forma concreta del mapa, no en que sea cuantico.
+    It covers the simplex equally well. If the VQA beats this, the advantage lies
+    in the specific form of the map, not in its being quantum.
     """
     return np.tanh(np.asarray(theta, dtype=float))

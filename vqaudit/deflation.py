@@ -1,18 +1,20 @@
-"""Cuantas configuraciones se han probado, y que hace eso con el mejor resultado.
+"""How many configurations have been tried, and what that does to the best result.
 
-Holm controla el error por familia dentro de una comparacion declarada. No
-controla la busqueda: este trabajo ha evaluado universos, semillas, presupuestos,
-ansatze, entrelazadores, niveles de coste y cientos de permutaciones, todo sobre
-los MISMOS meses. El mejor resultado de una busqueda asi supera al azar aunque no
-haya ningun efecto, y por eso hay que deflactarlo.
+Holm controls the familywise error within a declared comparison. It does not
+control the search: this work has evaluated universes, seeds, budgets, ansatze,
+entanglers, cost levels and hundreds of permutations, all on the SAME months.
+The best result of such a search beats chance even when there is no effect,
+and that is why it has to be deflated.
 
-La idea es la del Deflated Sharpe Ratio de Bailey y Lopez de Prado (2014),
-adaptada aqui a la comparacion pareada contra 1/N: en lugar de preguntar si el
-mejor estadistico observado supera al umbral de una sola prueba, se pregunta si
-supera al **maximo esperado por azar** dadas N configuraciones correlacionadas.
+The idea is that of the Deflated Sharpe Ratio of Bailey and Lopez de Prado
+(2014), adapted here to the paired comparison against 1/N: instead of asking
+whether the best observed statistic exceeds the threshold of a single test, we
+ask whether it exceeds the **maximum expected by chance** given N correlated
+configurations.
 
-La correlacion no se supone: se estima de las series mensuales de las propias
-configuraciones, que estan disponibles porque todas ven los mismos meses.
+The correlation is not assumed: it is estimated from the monthly series of the
+configurations themselves, which are available because all of them see the
+same months.
 """
 from __future__ import annotations
 
@@ -23,10 +25,10 @@ EULER = 0.5772156649015329
 
 
 def expected_max_independent(n_trials: int) -> float:
-    """Maximo esperado de `n` normales estandar independientes.
+    """Expected maximum of `n` independent standard normals.
 
-    Aproximacion de Bailey y Lopez de Prado, exacta hasta o(1) y muy buena ya
-    para n del orden de la decena.
+    Bailey and Lopez de Prado approximation, exact up to o(1) and very good
+    already for n of the order of ten.
     """
     if n_trials < 2:
         return 0.0
@@ -36,21 +38,20 @@ def expected_max_independent(n_trials: int) -> float:
 
 
 def prob_max_below(z: float, n_trials: int, rho: float = 0.0, n_nodes: int = 96) -> float:
-    """`P(max de n normales equicorreladas <= z)`.
+    """`P(max of n equicorrelated normals <= z)`.
 
-    Con correlacion `rho` las configuraciones comparten un factor comun, de modo
-    que el maximo se comporta como si hubiera menos pruebas de las que hay.
-    Ignorarlo deflactaria de mas y convertiria la correccion en un castigo
-    arbitrario.
+    With correlation `rho` the configurations share a common factor, so the
+    maximum behaves as if there were fewer trials than there are. Ignoring it
+    would over-deflate and turn the correction into an arbitrary penalty.
 
-    Se integra sobre el factor comun con cuadratura de Gauss-Hermite en la
-    version probabilistica, y se acumulan logaritmos para que `n` grande no
-    desborde.
+    The integral over the common factor uses Gauss-Hermite quadrature
+    (probabilists' version), and logarithms are accumulated so that a large `n`
+    does not overflow.
     """
     if not 0.0 <= rho < 1.0:
-        raise ValueError("rho debe estar en [0, 1)")
+        raise ValueError("rho must lie in [0, 1)")
     if n_trials < 1:
-        raise ValueError("hacen falta al menos una configuracion")
+        raise ValueError("at least one configuration is required")
     if rho == 0.0:
         return float(np.exp(n_trials * stats.norm.logcdf(z)))
 
@@ -61,13 +62,13 @@ def prob_max_below(z: float, n_trials: int, rho: float = 0.0, n_nodes: int = 96)
 
 
 def deflated_pvalue(z_observed: float, n_trials: int, rho: float = 0.0) -> float:
-    """Probabilidad de observar un maximo tan grande por azar con `n` pruebas."""
+    """Probability of observing a maximum this large by chance with `n` trials."""
     return float(1.0 - prob_max_below(z_observed, n_trials, rho))
 
 
 def critical_z(n_trials: int, rho: float = 0.0, level: float = 0.05,
                lo: float = 0.0, hi: float = 12.0) -> float:
-    """Umbral que el mejor estadistico debe superar tras deflactar."""
+    """Threshold the best statistic must exceed after deflation."""
     for _ in range(200):
         mid = 0.5 * (lo + hi)
         if prob_max_below(mid, n_trials, rho) < 1.0 - level:
@@ -78,11 +79,11 @@ def critical_z(n_trials: int, rho: float = 0.0, level: float = 0.05,
 
 
 def average_correlation(series: dict[str, np.ndarray] | np.ndarray) -> float:
-    """Correlacion media fuera de la diagonal entre configuraciones.
+    """Mean off-diagonal correlation between configurations.
 
-    Recibe las series mensuales de cada configuracion. Estimarla es preferible
-    a suponerla: aqui las configuraciones comparten universo y periodo, asi que
-    la correlacion es alta y suponer independencia deflactaria de mas.
+    Takes the monthly series of each configuration. Estimating it is preferable
+    to assuming it: here the configurations share universe and period, so the
+    correlation is high and assuming independence would over-deflate.
     """
     matrix = np.column_stack(list(series.values())) if isinstance(series, dict) \
         else np.asarray(series, dtype=float)
@@ -94,12 +95,12 @@ def average_correlation(series: dict[str, np.ndarray] | np.ndarray) -> float:
 
 
 def effective_trials(n_trials: int, rho: float) -> float:
-    """Numero de pruebas independientes equivalente.
+    """Equivalent number of independent trials.
 
-    Se define como el `m` cuyo maximo esperado bajo independencia iguala al
-    maximo esperado de `n` pruebas con correlacion `rho`. Es la cifra que hay
-    que reportar: decir "se probaron 400 configuraciones" exagera si todas
-    miden casi lo mismo.
+    Defined as the `m` whose expected maximum under independence equals the
+    expected maximum of `n` trials with correlation `rho`. This is the figure to
+    report: saying "400 configurations were tried" exaggerates if they all
+    measure almost the same thing.
     """
     if n_trials < 2:
         return float(n_trials)
@@ -115,7 +116,7 @@ def effective_trials(n_trials: int, rho: float) -> float:
 
 
 # --------------------------------------------------------------------------
-# Version sin suponer equicorrelacion
+# Version without assuming equicorrelation
 # --------------------------------------------------------------------------
 
 def empirical_max_distribution(
@@ -124,18 +125,18 @@ def empirical_max_distribution(
     n_draws: int = 40_000,
     seed: int = 0,
 ) -> np.ndarray:
-    """Distribucion del maximo bajo la nula usando la correlacion REAL.
+    """Distribution of the maximum under the null using the REAL correlation.
 
-    `prob_max_below` supone que todas las configuraciones estan igualmente
-    correlacionadas entre si, que es una aproximacion comoda pero falsa: las
-    semillas de un mismo metodo se parecen mucho mas entre si que a un metodo
-    distinto. Aqui se sustituye la aproximacion por simulacion directa a partir
-    de la matriz observada.
+    `prob_max_below` assumes all configurations are equally correlated with one
+    another, which is a convenient but false approximation: the seeds of one
+    method resemble each other far more than they resemble a different method.
+    Here the approximation is replaced by direct simulation from the observed
+    matrix.
 
-    Cuando hay mas configuraciones contabilizadas que series disponibles --que es
-    el caso, 967 frente a nueve-- se replica la estructura de bloques observada
-    hasta alcanzar `n_configs`, lo cual conserva la heterogeneidad de la
-    correlacion en lugar de aplanarla a su media.
+    When more configurations are counted than series are available --which is
+    the case, 967 against nine-- the observed block structure is replicated
+    until `n_configs` is reached, which preserves the heterogeneity of the
+    correlation instead of flattening it to its mean.
     """
     corr = np.asarray(correlation, dtype=float)
     k = len(corr)
@@ -143,16 +144,16 @@ def empirical_max_distribution(
         corr = corr[:n_configs, :n_configs]
         k = n_configs
 
-    # Los bloques de la DIAGONAL reciben la correlacion observada, que conserva
-    # su heterogeneidad interna. Los de fuera reciben la correlacion media entre
-    # configuraciones.
+    # The DIAGONAL blocks receive the observed correlation, which preserves
+    # its internal heterogeneity. The off-diagonal ones receive the mean
+    # correlation between configurations.
     #
-    # Es importante no usar `np.kron(ones, corr)` aqui, que fue el primer
-    # intento: esa construccion pone `corr[a, a] = 1` en los bloques fuera de la
-    # diagonal, es decir crea copias PERFECTAMENTE correlacionadas, y entonces el
-    # numero efectivo de pruebas se queda clavado en `k` por muchas
-    # configuraciones que se declaren. El umbral salia plano en n y la deflacion
-    # habria resultado demasiado indulgente.
+    # It is important not to use `np.kron(ones, corr)` here: that construction
+    # puts `corr[a, a] = 1` in the off-diagonal blocks, that is, it creates
+    # PERFECTLY correlated copies, and then the effective number of trials
+    # stays pinned at `k` however many configurations are declared. The
+    # threshold came out flat in n and the deflation would have been too
+    # lenient.
     off_mean = float(corr[~np.eye(k, dtype=bool)].mean()) if k > 1 else 0.0
     reps = int(np.ceil(n_configs / k))
     big = np.full((reps * k, reps * k), off_mean)
@@ -161,7 +162,7 @@ def empirical_max_distribution(
     np.fill_diagonal(big, 1.0)
     big = big[:n_configs, :n_configs]
 
-    # Proyeccion al cono PSD: replicar bloques puede sacar de el.
+    # Projection onto the PSD cone: replicating blocks can leave it.
     eigenvalues, vectors = np.linalg.eigh(big)
     eigenvalues = np.maximum(eigenvalues, 1e-10)
     factor = vectors * np.sqrt(eigenvalues)
@@ -180,7 +181,7 @@ def empirical_max_distribution(
 
 
 def empirical_deflated_pvalue(z_observed: float, maxima: np.ndarray) -> float:
-    """Valor p deflactado a partir de la distribucion simulada del maximo."""
+    """Deflated p-value from the simulated distribution of the maximum."""
     return float((np.asarray(maxima) >= z_observed).mean())
 
 
@@ -189,37 +190,36 @@ def empirical_critical_z(maxima: np.ndarray, level: float = 0.05) -> float:
 
 
 def pairwise_correlation_matrix(series: dict) -> "tuple[np.ndarray, list[str]]":
-    """Matriz de correlacion entre configuraciones de **distinta longitud**.
+    """Correlation matrix between configurations of **different length**.
 
-    `average_correlation` apila las series en una matriz, lo cual exige que todas
-    tengan el mismo numero de meses. En cuanto se cruzan universos deja de ser
-    cierto --u5 arranca en 2018 y sectores en 2004-- y revienta con un
-    `ValueError` de dimensiones. Ese fallo estuvo vivo desde el principio y hacia
-    que la deflacion **cruzando universos no se calculase nunca**: el CSV se
-    escribia antes del bloque de contabilidad, de modo que solo se perdia el
-    resumen impreso y nadie lo notaba.
+    `average_correlation` stacks the series into a matrix, which requires all of
+    them to have the same number of months. As soon as universes are crossed this
+    no longer holds --u5 starts in 2018 and sectores in 2004-- and it fails with
+    a dimension `ValueError`. That failure was present from the start and meant
+    that the deflation **across universes was never computed**: the CSV was
+    written before the accounting block, so only the printed summary was lost.
 
-    Aqui se alinea por fecha y se correlaciona por pares sobre los meses que
-    ambas comparten, que es lo que corresponde: dos brazos de universos distintos
-    sí compiten sobre el calendario que solapan, y suponerlos incorrelacionados
-    deflactaria de mas.
+    Here the series are aligned by date and correlated pairwise over the months
+    both share, which is what is appropriate: two arms from different universes
+    do compete over the calendar they overlap, and assuming them uncorrelated
+    would over-deflate.
 
-    Recibe `{nombre: pandas.Series indexada por fecha}`.
+    Takes `{name: pandas.Series indexed by date}`.
     """
     import pandas as pd
 
     frame = pd.DataFrame(series)
     corr = frame.corr(min_periods=12).to_numpy(dtype=float)
-    # Pares sin solape suficiente quedan NaN. Se tratan como incorrelacionados,
-    # que es la hipotesis conservadora: baja la correlacion media y por tanto
-    # SUBE el umbral.
+    # Pairs without enough overlap end up NaN. They are treated as uncorrelated,
+    # which is the conservative hypothesis: it lowers the mean correlation and
+    # therefore RAISES the threshold.
     corr = np.nan_to_num(corr, nan=0.0)
     np.fill_diagonal(corr, 1.0)
     return corr, list(frame.columns)
 
 
 def average_off_diagonal(corr: np.ndarray) -> float:
-    """Correlacion media fuera de la diagonal de una matriz ya calculada."""
+    """Mean off-diagonal correlation of an already computed matrix."""
     corr = np.asarray(corr, dtype=float)
     if len(corr) < 2:
         return 0.0

@@ -1,15 +1,14 @@
-"""Version vectorizada del bucle de optimizacion.
+"""Vectorised version of the optimisation loop.
 
-El gradiente por diferencias finitas necesita `2n` evaluaciones del coste por
-paso, y evaluarlas una a una desperdicia casi todo el tiempo en sobrecarga de
-numpy. Aqui se construyen las `2n+1` perturbaciones como una matriz y se evaluan
-de golpe.
+The finite-difference gradient needs `2n` cost evaluations per step, and
+evaluating them one at a time wastes almost all the time on numpy overhead.
+Here the `2n+1` perturbations are built as a matrix and evaluated at once.
 
-Es puramente una aceleracion: el estimador es el MISMO gradiente por diferencias
-centradas, con el mismo paso, y `tests/test_fast.py` comprueba que produce
-exactamente la misma trayectoria de optimizacion que la version escalar. Sin esa
-comprobacion no se podria usar, porque una discrepancia silenciosa cambiaria los
-resultados sin que nadie lo notase.
+It is purely a speed-up: the estimator is the SAME central-difference gradient,
+with the same step, and `tests/test_fast.py` checks that it produces exactly the
+same optimisation trajectory as the scalar version. Without that check it could
+not be used, because a silent discrepancy would change the results without
+anyone noticing.
 """
 from __future__ import annotations
 
@@ -19,12 +18,12 @@ EPS = 1e-9
 
 
 def closed_form_batch(theta: np.ndarray) -> np.ndarray:
-    """`<Z_k> = prod_{i<=k} cos(theta_i)` para un lote de parametros."""
+    """`<Z_k> = prod_{i<=k} cos(theta_i)` for a batch of parameters."""
     return np.cumprod(np.cos(np.atleast_2d(theta)), axis=1)
 
 
 def weights_batch(expvals: np.ndarray) -> np.ndarray:
-    """El mapa de pesos del articulo, aplicado por filas."""
+    """The weight map of the paper, applied row by row."""
     w = (1.0 - expvals) / 2.0
     w = w / (w.sum(axis=1, keepdims=True) + EPS)
     w = np.clip(w, 0.0, None)
@@ -40,16 +39,16 @@ def negative_sharpe_batch(weights: np.ndarray, mu: np.ndarray, cov: np.ndarray) 
 
 
 def circuit_batch(n_qubits: int, n_layers: int, entangler: str = "chain"):
-    """Lectura del circuito simulado, evaluando un LOTE de parametros de una vez.
+    """Circuit readout, evaluating a BATCH of parameters at once.
 
-    PennyLane admite difusion de parametros: pasar un lote de angulos y dejar que
-    el simulador aplique las puertas sobre todo el lote en una sola pasada. Da el
-    mismo resultado --discrepancia exactamente cero, comprobado-- y es trece
-    veces mas rapido que llamar al circuito una vez por perturbacion, que es lo
-    que hace falta para el gradiente por diferencias finitas.
+    PennyLane supports parameter broadcasting: pass a batch of angles and let
+    the simulator apply the gates over the whole batch in a single pass. It
+    gives the same result --discrepancy exactly zero, checked-- and is thirteen
+    times faster than calling the circuit once per perturbation, which is what
+    the finite-difference gradient requires.
 
-    Sin esto, barrer nueve configuraciones de ansatz sobre el universo sectorial
-    costaria diecinueve horas.
+    Without this, sweeping nine ansatz configurations on the sector universe
+    would take nineteen hours.
     """
     import pennylane as qml
 
@@ -91,10 +90,10 @@ def optimise_fast(
     eps: float = 1e-8,
     readout=None,
 ):
-    """Adam con gradiente por diferencias centradas, evaluado en lote.
+    """Adam with a central-difference gradient, evaluated in batch.
 
-    Devuelve `(pesos, coste_final)`. La inicializacion usa `RandomState(seed)`
-    para coincidir exactamente con la version escalar.
+    Returns `(weights, final_cost)`. The initialisation uses `RandomState(seed)`
+    to match the scalar version exactly.
     """
     theta = np.random.RandomState(seed).randn(n_params)
     m = np.zeros(n_params)

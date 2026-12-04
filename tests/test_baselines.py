@@ -1,4 +1,4 @@
-"""Los competidores clasicos. Sin estos el estudio no mide nada."""
+"""The classical competitors. Without these the study measures nothing."""
 import numpy as np
 import pytest
 
@@ -27,8 +27,8 @@ def test_every_baseline_returns_a_valid_portfolio(name):
 
 
 def test_min_variance_beats_the_others_in_sample_variance():
-    """Comprobacion de cordura del solver: si minima varianza no logra la menor
-    varianza dentro de muestra, el optimizador esta mal."""
+    """Solver sanity check: if minimum variance does not achieve the lowest
+    in-sample variance, the optimiser is wrong."""
     r = _returns()
     _, cov = annual_moments(r)
     var = lambda w: w @ cov @ w
@@ -58,9 +58,9 @@ def test_risk_parity_equalises_risk_contributions():
 
 
 def test_shrinkage_changes_the_covariance():
-    """Los dos brazos del articulo auditado NO comparten estimador: el clasico
-    aplica Ledoit-Wolf y el cuantico usa la muestral cruda. Para poder medir
-    ese confundido hace falta que la diferencia sea real."""
+    """The two arms of the audited study do NOT share an estimator: the classical
+    one applies Ledoit-Wolf and the quantum one uses the raw sample covariance. To
+    measure that confounder the difference has to be real."""
     r = _returns(n_obs=120, n_assets=10, seed=3)
     _, shrunk = annual_moments(r, shrink=True)
     _, raw = annual_moments(r, shrink=False)
@@ -70,8 +70,8 @@ def test_shrinkage_changes_the_covariance():
 
 
 def test_equal_weight_needs_no_estimation():
-    """1/N no mira los datos, y por eso no puede sobreajustarlos. Es la razon
-    por la que DeMiguel, Garlappi y Uppal (2009) la usan como referencia."""
+    """1/N does not look at the data, and therefore cannot overfit it. This is the
+    reason why DeMiguel, Garlappi and Uppal (2009) use it as a benchmark."""
     a, _ = equal_weight(_returns(seed=1))
     b, _ = equal_weight(_returns(seed=2))
     np.testing.assert_allclose(a, b)

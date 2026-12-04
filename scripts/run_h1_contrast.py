@@ -1,23 +1,24 @@
-"""H1 con el contraste que el plan exige, no con la tabla cruda.
+"""H1 with the test that the plan requires, not with the raw table.
 
-El barrido de ansatz sobre el universo limpio dejo `vqc_L2_chain` en 0,8883 y el
-mejor control clasico, `control_tanh`, en 0,8491. Impreso asi, sin error tipico y
-con una sola semilla por celda, ese par de numeros se lee como una ventaja del
-circuito. El criterio de falsacion 1 de `ANALYSIS_PLAN.md` pide dos cosas mas:
+The ansatz sweep on the clean universe left `vqc_L2_chain` at 0.8883 and the
+best classical control, `control_tanh`, at 0.8491. Printed like that, without a
+standard error and with a single seed per cell, that pair of numbers reads as
+an advantage of the circuit. Falsification criterion 1 of `ANALYSIS_PLAN.md`
+asks for two more things:
 
-    "Algun circuito supera de forma CONSISTENTE a AMBOS controles clasicos con
-     presupuesto y parametros igualados, SOBREVIVIENDO A HOLM-BONFERRONI."
+    "Some circuit beats BOTH classical controls CONSISTENTLY, with matched
+     budget and parameters, SURVIVING HOLM-BONFERRONI."
 
-Aqui se contrastan las dos. Cinco semillas por brazo, emparejadas: el circuito y
-los controles arrancan del mismo `seed`, ven el mismo presupuesto y tienen el
-mismo numero de parametros por capa. Para cada semilla se contrasta el circuito
-contra cada control con Ledoit-Wolf sobre las series mensuales, y se corrige la
-familia entera con Holm.
+Both are tested here. Five seeds per arm, paired: the circuit and the controls
+start from the same `seed`, see the same budget and have the same number of
+parameters per layer. For each seed the circuit is tested against each control
+with Ledoit-Wolf on the monthly series, and the whole family is corrected with
+Holm.
 
-La referencia que hace falsable el resultado no es cero, es el ruido de
-inicializacion: en la seccion 9 cinco semillas del VQA sobre este mismo universo
-abrian 0,045 de Sharpe. Si la ventaja del circuito sobre su control es menor que
-eso, no es una ventaja del circuito.
+The reference that makes the result falsifiable is not zero, it is the
+initialisation noise: in section 9 five seeds of the VQA on this same universe
+spanned 0.045 of Sharpe. If the advantage of the circuit over its control is
+smaller than that, it is not an advantage of the circuit.
 """
 from __future__ import annotations
 
@@ -64,24 +65,24 @@ def main():
     first = args.first_year or first_complete_year(prices)
     years = list(range(first, 2025))
 
-    print(f"universo {args.universe}: {prices.shape[1]} activos, "
-          f"anos {years[0]}-{years[-1]}")
-    print(f"circuito {CIRCUIT} contra {' y '.join(CONTROLS)}, "
-          f"semillas {args.seeds}")
+    print(f"universe {args.universe}: {prices.shape[1]} assets, "
+          f"years {years[0]}-{years[-1]}")
+    print(f"circuit {CIRCUIT} against {' and '.join(CONTROLS)}, "
+          f"seeds {args.seeds}")
     print()
 
-    # Guardado incremental: son quince backtests y el circuito de dos capas
-    # cuesta del orden de un cuarto de hora cada uno.
+    # Incremental saving: there are fifteen backtests and the two-layer circuit
+    # costs on the order of a quarter of an hour each.
     csv_path = Path(f"results/h1_runs_{args.universe}.csv")
     npz_path = Path(f"results/h1_series_{args.universe}.npz")
     rows, series = [], {}
     if csv_path.exists() and npz_path.exists():
         rows = pd.read_csv(csv_path).to_dict("records")
         series = {k: v for k, v in np.load(npz_path).items()}
-        print(f"reanudando: {len(rows)} corridas ya hechas")
+        print(f"resuming: {len(rows)} runs already done")
 
     plan = [(arm, seed) for arm in (CIRCUIT, *CONTROLS) for seed in args.seeds]
-    plan.append(("equal_weight", -1))          # referencia, no depende de semilla
+    plan.append(("equal_weight", -1))          # reference, does not depend on the seed
 
     for arm, seed in plan:
         key = f"{arm}_s{seed}" if seed >= 0 else arm
@@ -100,10 +101,10 @@ def main():
 
     df = pd.DataFrame(rows)
 
-    # ------------------------------------------------ dispersion por semilla
+    # ------------------------------------------------ dispersion across seeds
     print()
-    print("DISPERSION ENTRE SEMILLAS")
-    print(f"{'brazo':16s} {'media':>8s} {'sd':>8s} {'min':>8s} {'max':>8s} {'rango':>8s}")
+    print("DISPERSION ACROSS SEEDS")
+    print(f"{'arm':16s} {'mean':>8s} {'sd':>8s} {'min':>8s} {'max':>8s} {'range':>8s}")
     spread = {}
     for arm in (CIRCUIT, *CONTROLS):
         block = df[df["brazo"] == arm]["sharpe_agregado"]
@@ -111,9 +112,9 @@ def main():
         print(f"{arm:16s} {block.mean():8.4f} {block.std(ddof=1):8.4f} "
               f"{block.min():8.4f} {block.max():8.4f} {spread[arm]:8.4f}")
 
-    # ------------------------------------------------ contraste emparejado
+    # ------------------------------------------------ paired test
     print()
-    print("CONTRASTE EMPAREJADO POR SEMILLA (Ledoit-Wolf), circuito menos control")
+    print("PAIRED TEST BY SEED (Ledoit-Wolf), circuit minus control")
     pvals, detail = {}, {}
     for control in CONTROLS:
         for seed in args.seeds:
@@ -124,8 +125,8 @@ def main():
             detail[name] = lw
 
     corrected = holm_bonferroni(pvals)
-    print(f"{'comparacion':24s} {'dif Sharpe':>11s} {'z':>8s} {'p':>8s} "
-          f"{'umbral':>8s}  Holm")
+    print(f"{'comparison':24s} {'Sharpe diff':>11s} {'z':>8s} {'p':>8s} "
+          f"{'threshold':>8s}  Holm")
     wins = 0
     for name in sorted(corrected, key=lambda k: corrected[k]["p"]):
         lw, c = detail[name], corrected[name]
@@ -133,31 +134,31 @@ def main():
         wins += int(favourable)
         print(f"{name:24s} {lw['diferencia']:+11.4f} {lw['estadistico']:8.3f} "
               f"{c['p']:8.4f} {c['umbral']:8.5f}  "
-              f"{'SI' if c['rechaza'] else 'no'}")
+              f"{'YES' if c['rechaza'] else 'no'}")
 
-    # ------------------------------------------------ veredicto
+    # ------------------------------------------------ verdict
     diffs = [detail[f"{c}_s{s}"]["diferencia"]
              for c in CONTROLS for s in args.seeds]
     noise_floor = max(spread.values())
 
     print()
-    print("VEREDICTO SOBRE H1")
-    print(f"  comparaciones favorables al circuito y con Holm : {wins} de {len(pvals)}")
-    print(f"  el circuito gana en signo en                    : "
-          f"{sum(d > 0 for d in diffs)} de {len(diffs)}")
-    print(f"  ventaja media sobre los controles               : {np.mean(diffs):+.4f}")
-    print(f"  mayor rango entre semillas de un mismo brazo    : {noise_floor:.4f}")
-    print(f"  la ventaja supera al ruido de inicializacion    : "
+    print("VERDICT ON H1")
+    print(f"  comparisons favourable to the circuit and with Holm: {wins} of {len(pvals)}")
+    print(f"  the circuit wins in sign in                        : "
+          f"{sum(d > 0 for d in diffs)} of {len(diffs)}")
+    print(f"  mean advantage over the controls                  : {np.mean(diffs):+.4f}")
+    print(f"  largest range across seeds of a single arm        : {noise_floor:.4f}")
+    print(f"  the advantage exceeds the initialisation noise    : "
           f"{bool(abs(np.mean(diffs)) > noise_floor)}")
     print()
     if wins == len(pvals):
-        print("  H1 FALSADA segun el criterio 1 del plan: el circuito supera a")
-        print("  ambos controles en todas las semillas y sobrevive a Holm.")
+        print("  H1 FALSIFIED under criterion 1 of the plan: the circuit beats")
+        print("  both controls in all seeds and survives Holm.")
     elif wins:
-        print(f"  H1 NO falsada: la ventaja no es consistente ({wins} de "
-              f"{len(pvals)} comparaciones).")
+        print(f"  H1 NOT falsified: the advantage is not consistent ({wins} of "
+              f"{len(pvals)} comparisons).")
     else:
-        print("  H1 NO falsada: ninguna comparacion sobrevive a Holm.")
+        print("  H1 NOT falsified: no comparison survives Holm.")
 
     df.to_csv(csv_path, index=False)
 

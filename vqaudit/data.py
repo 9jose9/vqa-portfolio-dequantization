@@ -1,11 +1,11 @@
-"""Universos del articulo auditado, y auditoria de disponibilidad.
+"""The five universes, and an availability audit.
 
-El articulo declara un backtest 2000-2024, pero varios de sus activos son ETF
-que no existian en 2000. `availability` lo hace explicito, y `first_complete_year`
-calcula el primer ano cuya ventana de entrenamiento de cinco anos esta
-completa. Todo resultado anterior a esa fecha se apoya en una ventana que
-`pct_change().dropna()` ha encogido en silencio, porque `dropna` elimina la fila
-entera en cuanto un activo falta.
+The audited study declares a 2000-2024 backtest, but several of its assets are ETFs
+that did not exist in 2000. `availability` makes this explicit, and
+`first_complete_year` computes the first year whose five-year training window
+is complete. Every result before that date rests on a window that
+`pct_change().dropna()` has silently shrunk, because `dropna` removes the whole
+row as soon as one asset is missing.
 """
 from __future__ import annotations
 
@@ -19,26 +19,27 @@ UNIVERSES: dict[str, list[str]] = {
     "u10": ["VOO", "VXUS", "BND", "BNDX", "VNQ", "GLD", "AAPL", "MSFT", "NVDA", "JNJ"],
     "u15": ["VOO", "VXUS", "BND", "BNDX", "VNQ", "GLD", "AAPL", "MSFT", "NVDA",
             "JNJ", "MRK", "XOM", "WMT", "PG", "JPM"],
-    # Los nueve SPDR sectoriales originales. No es un universo del articulo
-    # auditado, y por eso mismo importa: sirve para comprobar si el mecanismo
-    # depende de aquel universo o es del metodo.
+    # The nine original sector SPDRs. This is not a universe of the audited
+    # paper, and that is precisely why it matters: it serves to check whether
+    # the mechanism depends on that universe or belongs to the method.
     #
-    # Tiene dos propiedades que los otros tres no tienen. Primero, **no hay
-    # sesgo de supervivencia**: los sectores no desaparecen ni se eligen por
-    # haber rendido bien, mientras que u5, u10 y u15 se escribieron en 2025 y
-    # contienen a NVDA. Segundo, cotizan sin interrupcion desde 1999, de modo
-    # que la muestra pasa de nueve anos utiles a veinticinco.
+    # It has two properties that the other three lack. First, it contains no
+    # individual companies selected with hindsight, whereas u5, u10 and u15 were
+    # written in 2025 and contain NVDA. The funds themselves were not chosen by
+    # a point-in-time rule, so the survival of the funds is not excluded.
+    # Second, they trade without interruption since 1999, so the sample grows
+    # from nine useful years to twenty-five.
     "sectores": ["XLK", "XLF", "XLE", "XLV", "XLI", "XLP", "XLY", "XLU", "XLB"],
-    # Universo grande y limpio: ETF de pais de iShares (1996) mas sectoriales
-    # SPDR (1998) mas tres indices amplios. Treinta y dos activos, todos vivos
-    # desde julio de 2000, primer ano con ventana completa 2006.
+    # A large universe of index funds: iShares country ETFs (1996) plus SPDR
+    # sector ETFs (1998) plus three broad indices. Thirty-two assets, all alive
+    # since July 2000, with 2006 the first year with a complete window.
     #
-    # No hay sesgo de supervivencia: son indices de pais y de sector, no
-    # empresas elegidas por haber rendido bien. Y el tamano importa por si
-    # mismo, porque la ley de escala predice que el sesgo hacia 1/N CRECE con
-    # el numero de activos: a n = 32 el producto acumulado de cosenos vale
-    # e^-16 en la cola, de modo que casi todos los pesos deberian ser
-    # indistinguibles entre si.
+    # These are country and sector indices, not companies chosen for having
+    # performed well; as above, fund survival is not excluded. Size matters in itself,
+    # because the scaling law predicts that the bias towards 1/N GROWS with the
+    # number of assets: at n = 32 the cumulative product of cosines is worth
+    # e^-16 in the tail, so almost all weights should be indistinguishable from
+    # one another.
     "amplio": ["EWA", "EWC", "EWD", "EWG", "EWH", "EWI", "EWJ", "EWK", "EWL",
                "EWM", "EWN", "EWO", "EWP", "EWQ", "EWS", "EWU", "EWW", "EWY",
                "EWZ", "EZU", "IWM", "QQQ", "SPY", "XLB", "XLE", "XLF", "XLI",
@@ -66,11 +67,11 @@ def load(name: str) -> pd.DataFrame:
 
 
 def availability(prices: pd.DataFrame) -> pd.DataFrame:
-    """Primera cotizacion de cada activo, en el orden en que llegan las columnas.
+    """First quote of each asset, in the order in which the columns arrive.
 
-    El orden importa y por eso se reporta: `yfinance` devuelve las columnas
-    ordenadas alfabeticamente, y ese es el orden en que los activos se asignan a
-    los cables del circuito.
+    The order matters and so it is reported: `yfinance` returns the columns
+    sorted alphabetically, and that is the order in which assets are assigned to
+    the circuit wires.
     """
     rows = []
     for position, col in enumerate(prices.columns):
@@ -83,12 +84,12 @@ def availability(prices: pd.DataFrame) -> pd.DataFrame:
 def first_complete_year(prices: pd.DataFrame, window_years: int = 5) -> int:
     complete = prices.dropna()
     if complete.empty:
-        raise ValueError("no hay ninguna fecha con todos los activos disponibles")
+        raise ValueError("no date has all assets available")
     return int(complete.index[0].year) + window_years
 
 
 def window_shrinkage(prices: pd.DataFrame, year: int, window_years: int = 5) -> dict:
-    """Cuanta muestra pierde la ventana de un ano por culpa de los NaN."""
+    """How much sample the window of a year loses because of NaNs."""
     end = pd.Timestamp(f"{year}-01-01") - pd.DateOffset(days=1)
     win = prices.loc[end - pd.DateOffset(years=window_years): end]
     surviving = len(win.pct_change().dropna())

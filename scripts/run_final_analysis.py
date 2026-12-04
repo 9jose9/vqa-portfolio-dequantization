@@ -1,19 +1,20 @@
-"""Inferencia corregida, sobre la metrica declarada y con la busqueda contabilizada.
+"""Corrected inference, on the declared metric and with the search accounted for.
 
-Reune los tres arreglos que faltaban en el analisis principal:
+It brings together the three fixes that were missing from the main analysis:
 
-  2. **Dependencia serial.** La serie de diferencias mensuales frente a 1/N tiene
-     autocorrelaciones de 0.16 a 0.23, de modo que un intervalo iid es demasiado
-     estrecho. Se usa bootstrap estacionario de bloques.
+  2. **Serial dependence.** The series of monthly differences against 1/N has
+     autocorrelations of 0.16 to 0.23, so an iid interval is too narrow. A
+     stationary block bootstrap is used.
 
-  3. **Metrica declarada.** El plan fija el Sharpe agregado como primaria, asi
-     que se contrasta el Sharpe y no solo el retorno medio, con Ledoit-Wolf.
+  3. **Declared metric.** The plan fixes the aggregate Sharpe ratio as primary,
+     so the Sharpe ratio is tested and not only the mean return, with
+     Ledoit-Wolf.
 
-  4. **Contabilidad de la busqueda.** Holm controla dentro de una familia
-     declarada; no controla haber evaluado universos, semillas, presupuestos,
-     ansatze, entrelazadores, costes y permutaciones sobre los mismos meses. Se
-     deflacta el mejor resultado por el maximo esperado por azar, con la
-     correlacion entre configuraciones estimada de sus propias series.
+  4. **Accounting for the search.** Holm controls within a declared family; it
+     does not control for having evaluated universes, seeds, budgets, ansatzes,
+     entanglers, costs and permutations on the same months. The best result is
+     deflated by the maximum expected by chance, with the correlation between
+     configurations estimated from their own series.
 """
 from __future__ import annotations
 
@@ -42,11 +43,11 @@ BASELINES = ["equal_weight", "max_sharpe", "min_variance", "risk_parity", "inver
 
 
 def dated(results):
-    """Serie mensual con su indice de fechas.
+    """Monthly series with its date index.
 
-    Hace falta para alinear universos que empiezan en anos distintos. Sin fechas
-    las series solo se pueden apilar si miden lo mismo, que es justo lo que
-    rompia la deflacion cruzada.
+    It is needed to align universes that start in different years. Without
+    dates the series can only be stacked if they measure the same thing, which
+    is precisely what broke the cross-universe deflation.
     """
     parts = [
         pd.Series(r.monthly_returns,
@@ -69,10 +70,10 @@ def collect(prices, years, seeds, cost_bps):
 
 
 def add_holm(df, level: float = 0.05):
-    """Anade la correccion de Holm por universo sobre `p_ledoit_wolf`.
+    """Add the Holm correction by universe over `p_ledoit_wolf`.
 
-    Se recalcula sobre la tabla entera cada vez, de modo que el fichero refleje
-    siempre la correccion correcta para las familias que contiene.
+    It is recomputed over the whole table each time, so that the file always
+    reflects the correct correction for the families it contains.
     """
     families = {
         universe: dict(zip(block["estrategia"], block["p_ledoit_wolf"]))
@@ -94,8 +95,8 @@ def main():
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 0, 1, 2, 3])
     ap.add_argument("--cost-bps", type=float, default=0.0)
     ap.add_argument("--n-configs", type=int, default=None,
-                    help="configuraciones evaluadas en todo el proyecto; "
-                         "por defecto se lee de results/configuration_ledger.json")
+                    help="configurations evaluated in the whole project; "
+                         "by default read from results/configuration_ledger.json")
     args = ap.parse_args()
 
     ledger_path = Path("results/configuration_ledger.json")
@@ -116,11 +117,11 @@ def main():
         reference = series["equal_weight"]
 
         print("=" * 78)
-        print(f"UNIVERSO {universe}: {prices.shape[1]} activos, "
-              f"anos {years[0]}-{years[-1]}, {len(reference)} meses, "
-              f"costes {args.cost_bps:.0f} pb")
+        print(f"UNIVERSE {universe}: {prices.shape[1]} assets, "
+              f"years {years[0]}-{years[-1]}, {len(reference)} months, "
+              f"costs {args.cost_bps:.0f} bp")
         print()
-        print(f"{'estrategia':16s} {'dif %/mes':>10s} {'IC95 bloques':>22s} "
+        print(f"{'strategy':16s} {'diff %/month':>10s} {'95% CI blocks':>22s} "
               f"{'Sharpe':>8s} {'p LW':>7s}")
 
         for name, dated_values in series.items():
@@ -152,85 +153,84 @@ def main():
     df = pd.DataFrame(rows)
     df["generado"] = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M")
 
-    # Se FUNDE con lo que ya hubiera, en lugar de sobrescribirlo. La version
-    # anterior escribia el fichero entero, de modo que correr un solo universo
-    # borraba los demas sin avisar: `run_all_3.sh` lo invoco con `--universes
-    # amplio` y dejo la tabla de 0 pb con amplio y nada mas, ya commiteada. Solo
-    # se reemplazan las filas de los universos recalculados aqui; la columna
-    # `generado` deja ver cuando se produjo cada fila, porque una tabla que
-    # acumula entre ejecuciones puede mezclar versiones del codigo.
+    # The result is MERGED with whatever already exists, rather than
+    # overwriting it, so that running a single universe does not silently delete
+    # the others (`run_all_3.sh` invokes this script with `--universes amplio`).
+    # Only the rows of the universes recomputed here are replaced; the
+    # `generado` column shows when each row was produced, because a table that
+    # accumulates across runs can mix versions of the code.
     path = Path(f"results/final_analysis_{int(args.cost_bps)}bps.csv")
     if path.exists():
         previous = pd.read_csv(path)
         kept = previous[~previous["universo"].isin(args.universes)]
         if len(kept):
-            print(f"se conservan {len(kept)} filas de "
+            print(f"keeping {len(kept)} rows of "
                   f"{sorted(kept['universo'].unique())}")
         replaced = len(previous) - len(kept)
         if replaced:
-            print(f"se reemplazan {replaced} filas de {sorted(args.universes)}")
+            print(f"replacing {replaced} rows of {sorted(args.universes)}")
         df = pd.concat([kept, df], ignore_index=True)
     # ------------------------------------------------------------- Holm
-    # El plan declara Holm-Bonferroni por familia = universo sobre la METRICA
-    # PRIMARIA, que es el Sharpe agregado. Se aplica sobre la tabla ya fundida,
-    # no solo sobre los universos recalculados aqui, porque la familia es el
-    # universo completo y correr un subconjunto no debe cambiar la correccion de
-    # los demas.
+    # The plan declares Holm-Bonferroni per family = universe on the PRIMARY
+    # METRIC, which is the aggregate Sharpe ratio. It is applied to the merged
+    # table, not only to the universes recomputed here, because the family is
+    # the whole universe and running a subset must not change the correction of
+    # the others.
     df = add_holm(df, level=args.level)
     df.to_csv(path, index=False)
-    print(f"escrito {path} con {len(df)} filas, "
-          f"universos {sorted(df['universo'].unique())}")
+    print(f"written {path} with {len(df)} rows, "
+          f"universes {sorted(df['universo'].unique())}")
 
     print()
-    print("HOLM-BONFERRONI SOBRE LA METRICA PRIMARIA (Sharpe), familia = universo")
+    print("HOLM-BONFERRONI ON THE PRIMARY METRIC (Sharpe), family = universe")
     for universe in sorted(df["universo"].unique()):
         block = df[df["universo"] == universe].sort_values("p_ledoit_wolf")
         survivors = block[block["holm_rechaza"]]
-        print(f"  {universe:9s} {len(block)} brazos, "
-              f"menor p = {block['p_ledoit_wolf'].iloc[0]:.4f} "
+        print(f"  {universe:9s} {len(block)} arms, "
+              f"smallest p = {block['p_ledoit_wolf'].iloc[0]:.4f} "
               f"({block['estrategia'].iloc[0]}), "
-              f"sobreviven a Holm: {len(survivors)}"
+              f"surviving Holm: {len(survivors)}"
               + (f" -> {sorted(survivors['estrategia'])}" if len(survivors) else ""))
 
-    # ---------------------------------------------------------- deflacion
+    # ---------------------------------------------------------- deflation
     print("=" * 78)
-    print("CONTABILIDAD DE LA BUSQUEDA")
+    print("ACCOUNTING FOR THE SEARCH")
     corr, names = pairwise_correlation_matrix(all_series)
     rho = average_off_diagonal(corr)
     best_key = max(all_z, key=lambda k: all_z[k])
     best_z = all_z[best_key]
 
-    print(f"  comparaciones en esta tabla        : {len(all_z)}")
-    print(f"  correlacion media entre ellas      : {rho:.4f}")
+    print(f"  comparisons in this table          : {len(all_z)}")
+    print(f"  mean correlation among them        : {rho:.4f}")
     if n_configs is None:
         n_configs = len(all_z)
-        print("  aviso: sin registro de configuraciones; se usa solo esta tabla,")
-        print("         lo cual SUBESTIMA la busqueda real del proyecto.")
-    print(f"  configuraciones contabilizadas     : {n_configs}")
-    print(f"  equivalente independiente          : {effective_trials(n_configs, rho):.1f}")
+        print("  warning: no configuration ledger; only this table is used,")
+        print("           which UNDERSTATES the real search of the project.")
+    print(f"  configurations accounted for       : {n_configs}")
+    print(f"  independent equivalent             : {effective_trials(n_configs, rho):.1f}")
     print()
-    print(f"  mejor estadistico observado        : {best_key} con z = {best_z:.4f}")
-    print(f"  umbral deflactado al 5%            : {critical_z(n_configs, rho, 0.05):.4f}")
-    print(f"  p deflactado                       : "
+    print(f"  best observed statistic            : {best_key} with z = {best_z:.4f}")
+    print(f"  deflated threshold at 5%           : {critical_z(n_configs, rho, 0.05):.4f}")
+    print(f"  deflated p                         : "
           f"{deflated_pvalue(best_z, n_configs, rho):.4f}")
-    print(f"  sobrevive a la deflacion           : "
+    print(f"  survives the deflation             : "
           f"{best_z > critical_z(n_configs, rho, 0.05)}")
 
-    # --------------------------------------- deflacion sin equicorrelacion
-    # La version de arriba aplana la matriz a su correlacion media, que supone
-    # que todas las configuraciones se parecen entre si por igual. Es falso: las
-    # semillas de un metodo son casi la misma serie, y dos universos distintos
-    # comparten poco. Aqui se simula el maximo a partir de la matriz observada,
-    # conservando esa estructura de bloques.
+    # --------------------------------------- deflation without equicorrelation
+    # The version above flattens the matrix to its mean correlation, which
+    # assumes that all configurations resemble one another equally. That is
+    # false: the seeds of a method are almost the same series, and two
+    # different universes share little. Here the maximum is simulated from the
+    # observed matrix, preserving that block structure.
     print()
-    print("  --- sin suponer equicorrelacion ---")
+    print("  --- without assuming equicorrelation ---")
     maxima = empirical_max_distribution(corr, n_configs, n_draws=40_000, seed=0)
     z_emp = empirical_critical_z(maxima, 0.05)
     p_emp = empirical_deflated_pvalue(best_z, maxima)
-    print(f"  umbral deflactado empirico al 5%   : {z_emp:.4f}")
-    print(f"  p deflactado empirico              : {p_emp:.4f}")
-    print(f"  sobrevive                          : {best_z > z_emp}")
-    print(f"  diferencia con el analitico        : "
+    print(f"  empirical deflated threshold at 5% : {z_emp:.4f}")
+    print(f"  empirical deflated p               : {p_emp:.4f}")
+    print(f"  survives                           : {best_z > z_emp}")
+    print(f"  difference from the analytical one : "
           f"{z_emp - critical_z(n_configs, rho, 0.05):+.4f}")
 
 

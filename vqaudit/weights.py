@@ -1,22 +1,23 @@
-"""Del observable medido a los pesos de la cartera.
+"""From the measured observable to the portfolio weights.
 
-Este mapa es donde se decide todo, y es comun a buena parte de la literatura de
-optimizacion cuantica de carteras (Woerner y Egger 2019, y quienes lo siguen):
+This map is where everything is decided, and it is common to a good part of the
+quantum portfolio optimisation literature (Woerner and Egger 2019, and those who
+follow it):
 
-    w_i = (1 - <Z_i>) / 2,   normalizado a suma uno
+    w_i = (1 - <Z_i>) / 2,   normalised to sum to one
 
-Tiene dos propiedades que el trabajo audita y que no suelen enunciarse:
+It has two properties that the work audits and that are not usually stated:
 
-1. **Depende del orden de los activos.** En cualquier ansatz cuya capa de
-   entrelazamiento no sea simetrica bajo permutacion de cables --la cadena de
-   CNOTs no lo es-- reordenar los activos cambia la cartera. Un optimizador de
-   carteras cuyo resultado dependa del orden alfabetico de los tickers tiene un
-   problema, y es contrastable: `permutation_dispersion`.
+1. **It depends on the order of the assets.** In any ansatz whose entangling
+   layer is not symmetric under permutation of wires --the CNOT chain is not--
+   reordering the assets changes the portfolio. A portfolio optimiser whose
+   result depends on the alphabetical order of the tickers has a problem, and it
+   is testable: `permutation_dispersion`.
 
-2. **Empuja hacia la equiponderacion.** Cuando `<Z_i> -> 0`, todos los pesos
-   tienden a 1/2 antes de normalizar, es decir, a 1/n despues. En el ansatz del
-   articulo el producto acumulado de cosenos decae geometricamente, de modo que
-   los activos del final de la cadena reciben pesos practicamente identicos.
+2. **It pushes towards equal weighting.** When `<Z_i> -> 0`, all the weights tend
+   to 1/2 before normalising, that is, to 1/n afterwards. In the ansatz of the
+   paper the cumulative product of cosines decays geometrically, so the assets at
+   the end of the chain receive practically identical weights.
 """
 from __future__ import annotations
 
@@ -26,11 +27,11 @@ EPS = 1e-9
 
 
 def expvals_to_weights(expvals: np.ndarray) -> np.ndarray:
-    """El mapa del articulo auditado, replicado incluido su orden de operaciones.
+    """The map of the audited study, replicated including its order of operations.
 
-    Se conserva la secuencia original --normalizar, recortar negativos y volver
-    a normalizar-- porque cambiarla cambiaria los numeros, y el objetivo aqui es
-    reproducir, no mejorar.
+    The original sequence is kept --normalise, clip negatives and normalise
+    again-- because changing it would change the numbers, and the aim here is to
+    reproduce, not to improve.
     """
     w = (1.0 - np.asarray(expvals, dtype=float)) / 2.0
     w = w / (w.sum() + EPS)
@@ -42,11 +43,11 @@ def expvals_to_weights(expvals: np.ndarray) -> np.ndarray:
 
 
 def softmax_weights(theta: np.ndarray) -> np.ndarray:
-    """Parametrizacion clasica que cubre el simplex ENTERO con n parametros.
+    """Classical parametrisation that covers the WHOLE simplex with n parameters.
 
-    Es la referencia de expresividad: si el circuito no alcanza carteras que
-    esta no alcance --y no puede, porque esta las alcanza todas-- entonces la
-    ventaja cuantica no puede ser de representacion.
+    It is the expressivity reference: if the circuit does not reach portfolios
+    that this one does not --and it cannot, because this one reaches them all--
+    then the quantum advantage cannot be one of representation.
     """
     t = np.asarray(theta, dtype=float)
     e = np.exp(t - t.max())
@@ -54,21 +55,21 @@ def softmax_weights(theta: np.ndarray) -> np.ndarray:
 
 
 def distance_to_equal_weight(w: np.ndarray) -> float:
-    """Distancia L1 a la cartera equiponderada."""
+    """L1 distance to the equal-weight portfolio."""
     n = len(w)
     return float(np.abs(np.asarray(w, dtype=float) - 1.0 / n).sum())
 
 
 def max_distance_to_equal_weight(n: int) -> float:
-    """Cota superior de la distancia anterior, alcanzada al concentrar todo en
-    un activo. Sirve para expresar la distancia como fraccion del recorrido."""
+    """Upper bound on the previous distance, reached by concentrating everything in
+    one asset. It serves to express the distance as a fraction of the range."""
     return 2.0 * (1.0 - 1.0 / n)
 
 
 def equal_weight_fraction(w: np.ndarray) -> float:
-    """Que fraccion del camino hacia la equiponderada recorre esta cartera.
+    """What fraction of the way towards the equal-weight portfolio this one covers.
 
-    1.0 es exactamente 1/n; 0.0 es concentracion total en un activo.
+    1.0 is exactly 1/n; 0.0 is total concentration in one asset.
     """
     n = len(w)
     return 1.0 - distance_to_equal_weight(w) / max_distance_to_equal_weight(n)

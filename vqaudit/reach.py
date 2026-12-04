@@ -1,50 +1,51 @@
-"""Que carteras alcanza realmente la lectura del articulo auditado.
+"""Which portfolios the readout of the audited study actually reaches.
 
-El argumento del simplex acota al circuito POR ARRIBA: su salida es un punto de
-`Delta^{n-1}` y `n-1` numeros clasicos la reproducen, luego no hay ventaja de
-expresividad. La reciproca --que el circuito alcance cualquier cartera-- no se
-sigue, y es falsa.
+The simplex argument bounds the circuit FROM ABOVE: its output is a point of
+`Delta^{n-1}` and `n-1` classical numbers reproduce it, hence there is no
+expressivity advantage. The converse --that the circuit reaches any portfolio--
+does not follow, and is false.
 
-De la forma cerrada, `|<Z_k>| = prod_{i<=k} |cos theta_i|` es un producto de
-factores en [0,1] y por tanto **no creciente en k**. La lectura queda confinada a
+From the closed form, `|<Z_k>| = prod_{i<=k} |cos theta_i|` is a product of
+factors in [0,1] and therefore **non-increasing in k**. The readout is confined
+to
 
     R = { z : |z_1| >= |z_2| >= ... >= |z_n| }
 
-y todo z de R se alcanza, con `cos theta_1 = z_1` y `cos theta_k = z_k/z_{k-1}`.
-La contencion es exacta, no una cota.
+and every z in R is reached, with `cos theta_1 = z_1` and
+`cos theta_k = z_k/z_{k-1}`. The containment is exact, not a bound.
 
-Bajo el mapa de pesos `w propto (1-z)/2`, escribiendo `u_i = (1-z_i)/2` y
-`c = sum u_i`, se tiene `u = c*w`, y la condicion es que `|c*w_i - 1/2|` sea no
-creciente. Elevando al cuadrado cada par consecutivo y cancelando `c>0`:
+Under the weight map `w propto (1-z)/2`, writing `u_i = (1-z_i)/2` and
+`c = sum u_i`, we have `u = c*w`, and the condition is that `|c*w_i - 1/2|` be
+non-increasing. Squaring each consecutive pair and cancelling `c>0`:
 
     (w_i - w_{i+1}) * [ c*(w_i + w_{i+1}) - 1 ] >= 0
 
-Cada par consecutivo impone una SEMIRRECTA sobre un unico escalar `c`. La cartera
-es alcanzable si y solo si las `n-1` semirrectas se cortan. Con `n-1`
-restricciones y un solo grado de libertad el sistema se sobredetermina, y por eso
-la fraccion alcanzable colapsa con `n`.
+Each consecutive pair imposes a HALF-LINE on a single scalar `c`. A portfolio
+is reachable if and only if the `n-1` half-lines intersect. With `n-1`
+constraints and a single degree of freedom the system is overdetermined, and
+that is why the reachable fraction collapses with `n`.
 """
 from __future__ import annotations
 
 import numpy as np
 
-# Tolerancia FIJA y declarada. Importa: hay carteras cuyo intervalo factible
-# degenera a un punto (L == U), y sin fijarla el recuento de ventanas
-# alcanzables baila segun el orden de operaciones en punto flotante.
+# FIXED, declared tolerance. It matters: some portfolios have a feasible
+# interval that degenerates to a point (L == U), and without fixing it the count
+# of reachable windows jitters with the order of floating-point operations.
 TOL = 1e-9
 
 
 def feasible_interval(weights: np.ndarray) -> tuple[float, float]:
-    """Intervalo `[L, U]` de escalas `c` que hacen alcanzable a `weights`.
+    """Interval `[L, U]` of scales `c` that make `weights` reachable.
 
-    Vacio (``L > U``) si la cartera no es alcanzable. La amplitud ``U - L`` mide
-    cuanto margen hay, y vale cero justo en los casos de filo de navaja.
+    Empty (``L > U``) if the portfolio is not reachable. The width ``U - L``
+    measures how much margin there is, and is zero exactly in knife-edge cases.
     """
     w = np.asarray(weights, dtype=float)
     if w.ndim != 1 or len(w) < 2:
-        raise ValueError("hacen falta al menos dos pesos")
+        raise ValueError("at least two weights are required")
     if np.any(w < 0) or not np.isfinite(w).all():
-        raise ValueError("los pesos deben ser finitos y no negativos")
+        raise ValueError("weights must be finite and non-negative")
 
     diff = w[:-1] - w[1:]
     summ = w[:-1] + w[1:]
@@ -58,17 +59,17 @@ def feasible_interval(weights: np.ndarray) -> tuple[float, float]:
 
 
 def is_reachable(weights: np.ndarray) -> bool:
-    """Si la lectura de producto acumulado alcanza `weights` exactamente."""
+    """Whether the cumulative-product readout reaches `weights` exactly."""
     lo, hi = feasible_interval(weights)
     return lo <= hi + TOL
 
 
 def are_reachable(weights: np.ndarray) -> np.ndarray:
-    """`is_reachable` sobre un lote `(m, n)` de carteras, vectorizado.
+    """`is_reachable` over an `(m, n)` batch of portfolios, vectorised.
 
-    Hace falta porque las fracciones de la tabla son del orden de `1e-5` y
-    estimarlas exige millones de sorteos: con un bucle en Python no se llega.
-    El test comprueba que coincide con la version escalar.
+    Needed because the fractions in the table are of the order of `1e-5` and
+    estimating them requires millions of draws: a Python loop cannot get there.
+    The test checks that it agrees with the scalar version.
     """
     w = np.atleast_2d(np.asarray(weights, dtype=float))
     diff = w[:, :-1] - w[:, 1:]
@@ -80,9 +81,9 @@ def are_reachable(weights: np.ndarray) -> np.ndarray:
 
 
 def wilson_interval(hits: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    """Intervalo de Wilson. Se usa porque sigue teniendo sentido con 0 aciertos,
-    que es el caso de `n >= 12`, donde el intervalo normal daria `[0, 0]` y
-    afirmaria una imposibilidad que el muestreo no establece."""
+    """Wilson interval. Used because it still makes sense with 0 hits,
+    which is the case for `n >= 12`, where the normal interval would give `[0, 0]`
+    and assert an impossibility that sampling does not establish."""
     p = hits / n
     den = 1.0 + z * z / n
     centre = (p + z * z / (2 * n)) / den
@@ -92,11 +93,11 @@ def wilson_interval(hits: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 def reachable_fraction(n: int, n_draws: int = 2_000_000, seed: int = 0,
                        chunk: int = 200_000) -> tuple[float, float, float]:
-    """Fraccion del simplex alcanzable, con su intervalo al 95 %.
+    """Reachable fraction of the simplex, with its 95 % interval.
 
-    Es la cifra de la tabla del articulo: 0,54 en n=3, 3,50e-5 en n=9, y ningun
-    sorteo alcanzable desde n=12 --- lo cual ACOTA la fraccion por debajo de
-    2e-6, no establece que sea cero.
+    It is the figure in the paper's table: 0.54 at n=3, 3.50e-5 at n=9, and no
+    draw reachable from n=12 --- which BOUNDS the fraction to below 2e-6, it
+    does not establish that it is zero.
     """
     rng = np.random.default_rng(seed)
     hits = 0
@@ -110,17 +111,16 @@ def reachable_fraction(n: int, n_draws: int = 2_000_000, seed: int = 0,
 
 
 def is_reachable_bruteforce(weights: np.ndarray, n_grid: int = 200_000) -> bool:
-    """La misma pregunta por busqueda directa en malla sobre `c`.
+    """The same question by direct grid search over `c`.
 
-    Existe para no depender de la manipulacion algebraica: si el criterio
-    cerrado tuviera un error de signo, esta ruta no lo compartiria.
+    It exists so as not to depend on the algebraic manipulation: if the closed
+    criterion had a sign error, this route would not share it.
 
-    **La comparacion va sin holgura, y la malla no arranca en cero.** Con `c`
-    tendiendo a cero todos los `|c w_i - 1/2|` tienden a 1/2, de modo que las
-    diferencias se anulan como `O(c)`: cualquier tolerancia ABSOLUTA declara
-    entonces alcanzable a casi cualquier cartera. El limite `c -> 0` no es
-    alcanzable, es degenerado --- alli `u -> 0` y el vector de pesos deja de
-    estar definido.
+    **The comparison is made without slack, and the grid does not start at
+    zero.** As `c` tends to zero all the `|c w_i - 1/2|` tend to 1/2, so the
+    differences vanish like `O(c)`: any ABSOLUTE tolerance then declares almost
+    any portfolio reachable. The limit `c -> 0` is not reachable, it is
+    degenerate --- there `u -> 0` and the weight vector ceases to be defined.
     """
     w = np.asarray(weights, dtype=float)
     hi = 1.0 / w.max()
@@ -131,8 +131,8 @@ def is_reachable_bruteforce(weights: np.ndarray, n_grid: int = 200_000) -> bool:
 
 def reachable_fraction_bruteforce(n: int, n_draws: int = 2_000, seed: int = 0,
                                   n_grid: int = 200_000) -> float:
-    """La fraccion por la ruta de malla. Varios ordenes de magnitud mas lenta,
-    asi que sirve para validar, no para estimar las fracciones pequenas."""
+    """The fraction by the grid route. Several orders of magnitude slower,
+    so it serves to validate, not to estimate the small fractions."""
     rng = np.random.default_rng(seed)
     draws = rng.dirichlet(np.ones(n), size=n_draws)
     return float(np.mean([is_reachable_bruteforce(w, n_grid) for w in draws]))

@@ -1,4 +1,4 @@
-"""El efecto del ruido, contrastado contra el simulador de matriz densidad."""
+"""The effect of noise, checked against the density-matrix simulator."""
 import numpy as np
 import pytest
 
@@ -16,7 +16,7 @@ def test_zero_noise_leaves_the_expectation_untouched():
 
 
 def test_maximal_noise_destroys_the_expectation():
-    """Con p = 3/4 el canal despolarizante es completamente destructivo."""
+    """With p = 3/4 the depolarising channel is completely destructive."""
     assert depolarising_contraction(0.75) == pytest.approx(0.0, abs=1e-12)
 
 
@@ -27,8 +27,8 @@ def test_the_contraction_is_multiplicative_in_the_number_of_channels():
 
 @pytest.mark.parametrize("p", [0.0, 0.02, 0.1])
 def test_the_closed_form_matches_the_density_matrix_simulator(p):
-    """La prediccion analitica contra el simulador de verdad. Si no coincide,
-    la explicacion del efecto del ruido esta mal."""
+    """The analytical prediction against the real simulator. If they do not agree,
+    the explanation of the effect of noise is wrong."""
     n = 5
     readout = noisy_readout(n, 1, p, "chain")
     for seed in range(3):
@@ -38,12 +38,12 @@ def test_the_closed_form_matches_the_density_matrix_simulator(p):
 
 
 def test_noise_pushes_the_portfolio_towards_equal_weight():
-    """La afirmacion principal del modulo: el ruido no lleva al azar, lleva a 1/N.
+    """The main claim of the module: noise does not randomise, it leads to 1/N.
 
-    Los MISMOS sorteos de theta para todos los niveles de ruido. Con sorteos
-    distintos por nivel, el ruido de Monte Carlo rompe la monotonia en los
-    tramos donde el efecto es pequeno, y lo que se mediria seria el muestreo y
-    no el ruido del circuito.
+    The SAME draws of theta for all noise levels. With different draws per level,
+    Monte Carlo noise breaks the monotonicity in the ranges where the effect is
+    small, and what would be measured is the sampling rather than the noise of the
+    circuit.
     """
     rng = np.random.default_rng(3)
     draws = rng.normal(size=(400, 12))
@@ -57,24 +57,24 @@ def test_noise_pushes_the_portfolio_towards_equal_weight():
         ]
         fractions.append(float(np.mean(values)))
 
-    assert np.all(np.diff(fractions) > 0), f"deberia crecer: {fractions}"
-    # Se contrasta la CONVERGENCIA, no un nivel inventado: la distancia que
-    # queda hasta 1/N debe reducirse a una fraccion pequena de la inicial.
+    assert np.all(np.diff(fractions) > 0), f"should increase: {fractions}"
+    # The CONVERGENCE is tested, not an invented level: the distance remaining
+    # to 1/N must shrink to a small fraction of the initial one.
     remaining = [1.0 - f for f in fractions]
     assert remaining[-1] < 0.15 * remaining[0], (
-        f"queda {remaining[-1]:.4f} de {remaining[0]:.4f}")
+        f"remaining {remaining[-1]:.4f} of {remaining[0]:.4f}")
 
 
 def test_the_contraction_grows_along_the_chain():
-    """Los activos del final recogen mas factores de ruido, de modo que el ruido
-    acentua el sesgo que ya tenia el mapa en lugar de repartirlo."""
-    theta = np.zeros(8)          # cosenos a uno: aisla el efecto del ruido
+    """Assets at the end pick up more noise factors, so noise accentuates the bias
+    the map already had instead of spreading it out."""
+    theta = np.zeros(8)          # cosines at one: isolates the effect of noise
     values = np.abs(contracted_closed_form(theta, 0.05))
     assert np.all(np.diff(values) < 0)
 
 
 def test_a_noiseless_and_a_noisy_portfolio_differ():
-    """Control: si el ruido no cambiara nada, no habria nada que reportar."""
+    """Control: if noise changed nothing, there would be nothing to report."""
     theta = np.random.default_rng(7).normal(size=10)
     clean = expvals_to_weights(contracted_closed_form(theta, 0.0))
     noisy = expvals_to_weights(contracted_closed_form(theta, 0.05))

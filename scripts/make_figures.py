@@ -1,10 +1,11 @@
-"""Genera las figuras a partir de los resultados ya calculados.
+"""Generate the figures from the results already computed.
 
-Estaba fijado a `u15`, que es el universo con sesgo de supervivencia y el unico
-donde el metodo parece funcionar. Las conclusiones del trabajo descansan ahora en
-sectores y amplio, de modo que ilustrarlas con figuras de u15 seria enseñar el
-caso favorable. Se parametriza por universo y se generan las tres versiones, con
-el nombre del universo en el fichero para que ninguna pise a otra.
+The figures were originally fixed to `u15`, the universe with survivorship bias
+and the only one where the method appears to work. The conclusions of the work
+now rest on sectores and amplio, so illustrating them with u15 figures would
+show the favourable case. The script is parametrised by universe and the three
+versions are generated, with the universe name in the file name so that none
+overwrites another.
 """
 from __future__ import annotations
 
@@ -28,35 +29,35 @@ warnings.filterwarnings("ignore")
 
 RESULTS = Path("results")
 
-# `first_complete_year` devuelve 2005 para amplio, pero toda la bateria del
-# universo amplio se ejecuto con 2006 --es lo que fija `run_all_3.sh`, y el
-# comentario de `data.py` dice 2006--. La figura de bloques recalcula el backtest
-# en lugar de leerlo de un CSV, asi que sin esto dibujaria un ano que ninguna
-# tabla contiene.
+# `first_complete_year` returns 2005 for amplio, but the whole battery of the
+# broad universe was run with 2006 (that is what `run_all_3.sh` sets, and the
+# comment in `data.py` says 2006). The blocks figure recomputes the backtest
+# instead of reading it from a CSV, so without this it would draw a year that no
+# table contains.
 FIRST_YEAR = {"amplio": 2006}
 
 
 def _first_existing(*candidates: str) -> Path:
-    """Los ficheros de un mismo experimento no siguen una convencion unica.
+    """The files of a single experiment do not follow a single convention.
 
-    `permutation_u15.csv` frente a `permtest_sectores.csv`, y los backtests de
-    los universos limpios llevan el rango de anos en el nombre. En lugar de
-    renombrar resultados ya publicados --que romperia las referencias de
-    `findings.md`-- se resuelve aqui.
+    `permutation_u15.csv` versus `permtest_sectores.csv`, and the backtests of
+    the clean universes carry the year range in the name. Rather than renaming
+    results already published (which would break the references in
+    the article), it is resolved here.
     """
     for candidate in candidates:
         matches = sorted(RESULTS.glob(candidate))
         if matches:
             return matches[0]
-    raise FileNotFoundError(f"ninguno de {candidates} en {RESULTS}")
+    raise FileNotFoundError(f"none of {candidates} in {RESULTS}")
 
 
 def blocks(universe: str, years: list[int]):
-    """Pesos mes a mes con el presupuesto que revela la estructura.
+    """Month-by-month weights with the budget that reveals the structure.
 
-    Se usa 400 y no el 100 del articulo porque con 100 el optimizador no llega a
-    la frontera y los bloques quedan difuminados. La figura ilustra el
-    mecanismo; la tabla de resultados usa el presupuesto original.
+    400 is used rather than the article's 100 because with 100 the optimiser
+    does not reach the frontier and the blocks are blurred. The figure
+    illustrates the mechanism; the results table uses the original budget.
     """
     prices = load(universe)
     res = run_years(prices, years, vqa_strategy(budget=400))
@@ -66,26 +67,27 @@ def blocks(universe: str, years: list[int]):
 
 
 def permutation(universe: str, years: list[int]):
-    # Se prefiere `permtest_*` (200 permutaciones), que es el que usa la tabla
-    # de fuentes de variacion. Antes iba primero `permutation_*`, de modo que la
-    # figura de u15 salia de 29 permutaciones sobre 2016-2024 mientras la tabla
-    # citaba 200 sobre 2018-2024.
+    # `permtest_*` (200 permutations) is preferred, since it is the one used by
+    # the table of sources of variation. `permutation_*` would give a u15 figure
+    # based on 29 permutations over 2016-2024 while the table cites 200 over
+    # 2018-2024.
     df = pd.read_csv(_first_existing(f"permtest_{universe}.csv",
                                      f"permutation_{universe}.csv"))
     original = float(df.iloc[0]["retorno_medio_anual"])
     rest = df.iloc[1:]["retorno_medio_anual"].to_numpy()
     n_years = int(df.iloc[0]["anos"])
 
-    # La banda entre metodos se toma del backtest que cubre los MISMOS anos que
-    # las permutaciones. De u15 hay dos, de siete y de nueve anos, y mezclarlos
-    # dibuja una banda de un periodo sobre una distribucion de otro.
+    # The band between methods is taken from the backtest that covers the SAME
+    # years as the permutations. For u15 there are two, of seven and of nine
+    # years, and mixing them would draw a band for one period over a
+    # distribution from another.
     back = None
     for path in sorted(RESULTS.glob(f"backtest_{universe}_0bps*.csv")):
         candidate = pd.read_csv(path).set_index("estrategia")
         if int(candidate["anos"].iloc[0]) == n_years:
             back = candidate
     if back is None:
-        raise FileNotFoundError(f"backtest de {universe} con {n_years} anos")
+        raise FileNotFoundError(f"backtest of {universe} with {n_years} years")
     spread = abs(float(back.loc["equal_weight", "retorno_medio_anual"])
                  - float(back.loc["max_sharpe", "retorno_medio_anual"]))
     return figure_permutation(rest, original, spread,
@@ -119,9 +121,8 @@ def noise(universe: str, years: list[int]):
 
 
 # --------------------------------------------------------------------------
-# Figuras que no dependen del universo o que lo combinan. Todo el texto visible
-# va en INGLES, porque sale impreso en el articulo; los comentarios siguen en
-# castellano como el resto del repositorio.
+# Figures that do not depend on the universe or that combine them. All visible
+# text is in ENGLISH, because it is printed in the article.
 # --------------------------------------------------------------------------
 
 NOISE_NOTE = {
@@ -135,7 +136,7 @@ NOISE_TITLE = {
 
 
 def noise_collapse(universe: str):
-    """El colapso hacia 1/N al subir el ruido. La figura central del articulo."""
+    """The collapse towards 1/N as the noise increases. The central figure of the article."""
     df = pd.read_csv(RESULTS / f"noise_sweep_{universe}.csv")
     sweep = df[df["p"].notna()].sort_values("p")
     reference = float(df.loc[df["estrategia"] == "equal_weight",
@@ -152,7 +153,7 @@ def noise_collapse(universe: str):
 
 
 def size_scaling(universe: str = "amplio"):
-    """El circuito queda entre 1/N y la minima varianza a todos los tamanos."""
+    """The circuit lies between 1/N and minimum variance at all sizes."""
     df = pd.read_csv(RESULTS / f"size_sweep_{universe}.csv")
     classical = df[~df["brazo"].isin(["vqa", "equal_weight"])]
     sizes = [int(n) for n in sorted(df["n"].unique())]
@@ -161,8 +162,8 @@ def size_scaling(universe: str = "amplio"):
         por_n = df[df["brazo"] == brazo].groupby("n")["sharpe_agregado"]
         media[brazo] = por_n.mean().to_numpy()
         sd[brazo] = por_n.std(ddof=1).to_numpy()
-    # El mejor clasico se elige DENTRO de cada extraccion y luego se promedia;
-    # elegirlo sobre la media favoreceria al circuito.
+    # The best classical arm is chosen WITHIN each draw and then averaged;
+    # choosing it on the mean would favour the circuit.
     best = (classical.groupby(["n", "extraccion"])["sharpe_agregado"].max()
             .groupby("n").mean().to_numpy())
     return figure_size_scaling(sizes, media["vqa"], best, media["equal_weight"],
@@ -171,7 +172,7 @@ def size_scaling(universe: str = "amplio"):
 
 
 def effort_robustness(universe: str = "sectores"):
-    """El control clasico llega al mismo optimo desde cualquier sitio."""
+    """The classical control reaches the same optimum from anywhere."""
     df = pd.read_csv(RESULTS / f"effort_sweep_{universe}.csv")
     arms = {k: df[df["brazo"] == k]["coste_medio"].to_numpy()
             for k in ("control_coseno", "control_tanh", "vqc_L1_chain")}
@@ -184,9 +185,10 @@ def main():
     ap.add_argument("--universes", nargs="+",
                     default=["sectores", "amplio", "u15"])
 
-    ap.add_argument("--solo-desde-resultados", action="store_true",
-                    help="regenera solo las figuras que se leen de results/, "
-                         "sin recalcular ningun backtest")
+    ap.add_argument("--from-results", "--solo-desde-resultados",
+                    dest="solo_desde_resultados", action="store_true",
+                    help="regenerate only the figures read from results/, "
+                         "without recomputing any backtest")
     args = ap.parse_args()
 
     if args.solo_desde_resultados:
@@ -201,26 +203,26 @@ def main():
         prices = load(universe)
         first = FIRST_YEAR.get(universe, first_complete_year(prices))
         years = list(range(first, 2025))
-        print(f"=== {universe}: {prices.shape[1]} activos, "
+        print(f"=== {universe}: {prices.shape[1]} assets, "
               f"{years[0]}-{years[-1]} ===")
-        for name, fn in [("bloques", blocks), ("permutacion", permutation),
-                         ("presupuesto", budget), ("ruido", noise)]:
+        for name, fn in [("blocks", blocks), ("permutation", permutation),
+                         ("budget", budget), ("noise", noise)]:
             try:
                 print(f"  {name:14s} -> {fn(universe, years)}")
             except FileNotFoundError as exc:
-                print(f"  {name:14s} pendiente: falta {exc}")
+                print(f"  {name:14s} pending: missing {exc}")
             except KeyError as exc:
-                print(f"  {name:14s} pendiente: falta la columna o fila {exc}")
+                print(f"  {name:14s} pending: missing column or row {exc}")
 
-    print("=== figuras globales ===")
-    for name, fn, arg in [("ruido sectores", noise_collapse, "sectores"),
-                          ("ruido amplio", noise_collapse, "amplio"),
-                          ("tamano", size_scaling, "amplio"),
-                          ("esfuerzo", effort_robustness, "sectores")]:
+    print("=== global figures ===")
+    for name, fn, arg in [("noise sectores", noise_collapse, "sectores"),
+                          ("noise amplio", noise_collapse, "amplio"),
+                          ("size", size_scaling, "amplio"),
+                          ("effort", effort_robustness, "sectores")]:
         try:
             print(f"  {name:14s} -> {fn(arg)}")
         except FileNotFoundError as exc:
-            print(f"  {name:14s} pendiente: falta {exc}")
+            print(f"  {name:14s} pending: missing {exc}")
 
 
 if __name__ == "__main__":

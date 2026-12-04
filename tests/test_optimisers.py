@@ -1,4 +1,4 @@
-"""Los optimizadores alternativos, y sobre todo que el presupuesto sea justo."""
+"""The alternative optimisers, and above all that the budget is fair."""
 import numpy as np
 import pytest
 
@@ -17,11 +17,11 @@ def _problem(n=9, seed=0):
 
 
 def test_uniform_init_starts_exactly_at_equal_weight():
-    """La inicializacion `uniform` es un arranque caliente en el benchmark.
+    """The `uniform` initialisation is a warm start at the benchmark.
 
-    Con theta = pi/2 el primer coseno es cero, el producto acumulado se anula y
-    todos los <Z_k> valen cero, que el mapa lleva a 1/N. Si no fuera exacto, el
-    brazo no estaria partiendo de donde se dice que parte.
+    With theta = pi/2 the first cosine is zero, the cumulative product vanishes and
+    all the <Z_k> are zero, which the map takes to 1/N. If it were not exact, the
+    arm would not be starting from where it claims to start.
     """
     n = 9
     theta = initial_theta(n, "uniform", seed=0)
@@ -30,20 +30,20 @@ def test_uniform_init_starts_exactly_at_equal_weight():
 
 
 def test_every_optimiser_respects_its_evaluation_budget():
-    """Lo que hace justa la comparacion. Si uno gastara mas evaluaciones que
-    otro, la diferencia entre brazos seria de presupuesto y no de mapa."""
+    """What makes the comparison fair. If one spent more evaluations than another,
+    the difference between arms would be one of budget and not of map."""
     mu, cov = _problem()
     for opt in ("adam", "spsa", "nelder_mead"):
         out = optimise_with(paper_closed_form, 9, mu, cov, optimiser=opt,
                             budget_evals=600, stepsize=0.05)
-        assert out.n_evaluations <= 660, f"{opt} gasto {out.n_evaluations}"
+        assert out.n_evaluations <= 660, f"{opt} spent {out.n_evaluations}"
 
 
 def test_adam_at_the_paper_budget_reproduces_the_original_loop():
-    """El brazo por defecto tiene que seguir siendo el del articulo.
+    """The default arm must remain the one in the audited study.
 
-    Cien pasos con n = 9 son 1 + 100*(2*9+1) = 1901 evaluaciones. Con ese
-    presupuesto `optimise_with` debe coincidir con `optimise`.
+    A hundred steps with n = 9 are 1 + 100*(2*9+1) = 1901 evaluations. With that
+    budget `optimise_with` must coincide with `optimise`.
     """
     mu, cov = _problem()
     a = optimise(paper_closed_form, 9, mu, cov, budget=100, stepsize=0.01, seed=42)
@@ -53,8 +53,8 @@ def test_adam_at_the_paper_budget_reproduces_the_original_loop():
 
 
 def test_more_budget_never_worsens_the_training_cost():
-    """Dentro de un optimizador, mas presupuesto no puede empeorar el ajuste EN
-    ENTRENAMIENTO. Si lo hiciera, el bucle estaria mal."""
+    """Within one optimiser, more budget cannot worsen the fit IN TRAINING. If it
+    did, the loop would be wrong."""
     mu, cov = _problem()
     costs = [
         optimise_with(paper_closed_form, 9, mu, cov, optimiser="adam",
@@ -66,8 +66,8 @@ def test_more_budget_never_worsens_the_training_cost():
 
 
 def test_restarts_split_the_budget_instead_of_multiplying_it():
-    """Con reinicios el gasto total no debe crecer: se reparte. Multiplicarlo
-    seria darle mas computo al brazo que los use."""
+    """With restarts the total spend must not grow: it is split. Multiplying it
+    would be giving more compute to the arm that uses them."""
     mu, cov = _problem()
     uno = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=4000, restarts=1)
     ocho = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=4000, restarts=8)
@@ -75,24 +75,24 @@ def test_restarts_split_the_budget_instead_of_multiplying_it():
 
 
 def test_restarts_at_equal_depth_never_worsen_the_training_cost():
-    """A igual profundidad por reinicio, reiniciar solo puede ayudar: se elige el
-    mejor de varios. Es la propiedad que justifica la opcion."""
+    """At equal depth per restart, restarting can only help: the best of several is
+    chosen. This is the property that justifies the option."""
     mu, cov = _problem(seed=3)
     uno = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=2000,
                         restarts=1, init="randn", seed=7)
     ocho = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=16000,
-                         restarts=8, init="randn", seed=7)   # 2000 por reinicio
+                         restarts=8, init="randn", seed=7)   # 2000 per restart
     assert ocho.cost_history.min() <= uno.cost_history.min() + 1e-9
 
 
 def test_splitting_a_fixed_budget_across_restarts_can_make_it_worse():
-    """Y a presupuesto TOTAL fijo, reiniciar cambia profundidad por amplitud, lo
-    cual puede salir caro.
+    """And at a fixed TOTAL budget, restarting trades depth for breadth, which
+    can be costly.
 
-    Importa dejarlo escrito: los reinicios no son gratis, y una version del
-    experimento que se los regalase al circuito sin descontarlos del computo
-    estaria comparando a presupuestos distintos. Aqui ocho reinicios de mil
-    evaluaciones pierden contra uno de ocho mil.
+    This is worth stating: restarts are not free, and a version of the experiment
+    that granted them to the circuit without deducting them from the compute
+    would be comparing at different budgets. Here eight restarts of a thousand
+    evaluations lose against a single run of eight thousand.
     """
     mu, cov = _problem(seed=3)
     uno = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=8000,
@@ -103,9 +103,9 @@ def test_splitting_a_fixed_budget_across_restarts_can_make_it_worse():
 
 
 def test_the_control_gets_exactly_the_same_treatment():
-    """El punto entero del experimento: cualquier ajuste que reciba el circuito
-    lo recibe su control. Si la firma no lo permitiera, la comparacion estaria
-    sesgada por construccion."""
+    """The whole point of the experiment: any adjustment the circuit receives is
+    received by its control. If the signature did not allow it, the comparison would
+    be biased by construction."""
     mu, cov = _problem()
     kw = dict(optimiser="spsa", budget_evals=2000, stepsize=0.1,
               init="small", restarts=4, seed=1)

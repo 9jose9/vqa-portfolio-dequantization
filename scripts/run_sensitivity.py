@@ -1,18 +1,18 @@
-"""Sensibilidad a las dos elecciones libres del analisis.
+"""Sensitivity to the two free choices of the analysis.
 
-Ninguna de las dos esta determinada por los datos, y las dos las elegi yo. Si
-las conclusiones dependieran de ellas, serian conclusiones sobre mis elecciones.
+Neither is determined by the data; both are choices made in the analysis. If
+the conclusions depended on them, they would be conclusions about those choices.
 
-**Longitud de bloque del bootstrap.** Se fijo en 6 meses. Demasiado corta
-destruye la dependencia serial que se quiere conservar; demasiado larga reduce
-el numero efectivo de bloques y ensancha el intervalo sin motivo.
+**Bootstrap block length.** Fixed at 6 months. Too short, it destroys the serial
+dependence one wants to preserve; too long, it reduces the effective number of
+blocks and widens the interval for no reason.
 
-**Ancho de banda del estimador HAC** del contraste de Sharpe. Por defecto sigue
-la regla `T^(1/3)`, que es una convencion, no un resultado.
+**Bandwidth of the HAC estimator** of the Sharpe test. By default it follows
+the `T^(1/3)` rule, which is a convention, not a result.
 
-Se reportan las conclusiones --si el intervalo incluye el cero, si el
-estadistico supera el umbral-- y no solo los numeros, porque lo que importa es
-si cambia la decision.
+The conclusions are reported (whether the interval includes zero, whether the
+statistic exceeds the threshold) and not only the numbers, because what matters
+is whether the decision changes.
 """
 from __future__ import annotations
 
@@ -53,11 +53,11 @@ def main():
         prices, years, vqa_strategy())])
     diff = values - reference
 
-    print(f"universo {args.universe}, {len(diff)} meses, umbral z = {threshold:.4f}")
+    print(f"universe {args.universe}, {len(diff)} months, threshold z = {threshold:.4f}")
     print()
 
-    print("SENSIBILIDAD A LA LONGITUD DE BLOQUE DEL BOOTSTRAP")
-    print(f"{'bloque':>7s} {'IC95 inferior':>14s} {'IC95 superior':>14s} {'incluye 0':>10s}")
+    print("SENSITIVITY TO THE BOOTSTRAP BLOCK LENGTH")
+    print(f"{'block':>7s} {'95% CI lower':>14s} {'95% CI upper':>14s} {'includes 0':>10s}")
     rows = []
     for block in BLOCKS:
         lo, hi = stationary_bootstrap_ci(diff, n_boot=4000, block=float(block), seed=0)
@@ -66,8 +66,8 @@ def main():
         print(f"{block:7d} {lo*100:14.4f} {hi*100:14.4f} {str(lo <= 0 <= hi):>10s}")
 
     print()
-    print("SENSIBILIDAD AL ANCHO DE BANDA HAC DEL CONTRASTE DE SHARPE")
-    print(f"{'banda':>7s} {'error tipico':>13s} {'z':>8s} {'supera umbral':>14s}")
+    print("SENSITIVITY TO THE HAC BANDWIDTH OF THE SHARPE TEST")
+    print(f"{'band':>7s} {'std error':>13s} {'z':>8s} {'exceeds thr.':>14s}")
     for bandwidth in BANDWIDTHS:
         se = sharpe_difference_se(values, reference, bandwidth=bandwidth)
         out = sharpe_difference_test(values, reference, n_boot=1500,
@@ -84,9 +84,9 @@ def main():
     blocks = [r for r in rows if r["parametro"] == "bloque"]
     bands = [r for r in rows if r["parametro"] == "banda_hac"]
     print()
-    print(f"la conclusion del intervalo cambia con el bloque: "
+    print(f"the interval conclusion changes with the block   : "
           f"{len({r['incluye_cero'] for r in blocks}) > 1}")
-    print(f"la conclusion del contraste cambia con la banda : "
+    print(f"the test conclusion changes with the bandwidth  : "
           f"{len({r['supera'] for r in bands}) > 1}")
 
 

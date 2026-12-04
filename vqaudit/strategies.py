@@ -1,10 +1,10 @@
-"""Las estrategias del backtest, con la misma firma que los benchmarks.
+"""The backtest strategies, with the same signature as the benchmarks.
 
-Una estrategia recibe la ventana de precios y devuelve `(pesos, fallback)`. El
-brazo VQA se construye con `vqa_strategy`, que expone como parametros
-justamente las decisiones de diseno que el articulo auditado deja fijas y sin
-justificar: la lectura, el presupuesto de optimizacion, el paso, la semilla y si
-la covarianza lleva shrinkage.
+A strategy receives the price window and returns `(weights, fallback)`. The VQA
+arm is built with `vqa_strategy`, which exposes as parameters precisely the
+design decisions that the audited study leaves fixed and unjustified: the
+readout, the optimisation budget, the step size, the seed and whether the
+covariance carries shrinkage.
 """
 from __future__ import annotations
 
@@ -25,8 +25,8 @@ def vqa_strategy(
     seed: int = 42,
     shrink: bool = False,
 ):
-    """Brazo VQA. Por defecto reproduce el articulo: forma cerrada del ansatz de
-    una capa, 100 pasos de Adam a 0.01, semilla 42 y covarianza SIN shrinkage.
+    """VQA arm. By default it reproduces the paper: closed form of the one-layer
+    ansatz, 100 Adam steps at 0.01, seed 42 and covariance WITHOUT shrinkage.
     """
     def strategy(window):
         rets = window.pct_change().dropna()
@@ -43,11 +43,11 @@ def vqa_strategy(
 
 def fast_layered_vqa_strategy(n_layers: int, entangler: str = "chain",
                               budget: int = 100, seed: int = 42, shrink: bool = False):
-    """Igual que `layered_vqa_strategy` pero evaluando el circuito en lote.
+    """Same as `layered_vqa_strategy` but evaluating the circuit in batch.
 
-    Da el mismo resultado --`tests/test_fast.py` lo comprueba contra la
-    evaluacion una a una-- y es unas quince veces mas rapido, que es lo que hace
-    viable barrer ansatze sobre veintiun anos en lugar de sobre seis.
+    It gives the same result --`tests/test_fast.py` checks it against one-by-one
+    evaluation-- and is about fifteen times faster, which is what makes it
+    feasible to sweep ansatze over twenty-one years instead of six.
     """
     from vqaudit.fast import circuit_batch, optimise_fast
 
@@ -65,11 +65,11 @@ def fast_layered_vqa_strategy(n_layers: int, entangler: str = "chain",
 
 
 def layered_vqa_strategy(n_layers: int, entangler: str = "chain", **kw):
-    """Brazo VQA con ansatz por capas, simulando el circuito de verdad.
+    """VQA arm with a layered ansatz, genuinely simulating the circuit.
 
-    Existe para responder la objecion previsible: la forma cerrada vale para el
-    ansatz de una capa, pero uno mas profundo escapa de ella. Aqui se puede
-    comprobar si escapar sirve de algo.
+    It exists to answer the predictable objection: the closed form holds for the
+    one-layer ansatz, but a deeper one escapes it. Here one can check whether
+    escaping helps at all.
     """
     def strategy(window):
         n = window.shape[1]

@@ -1,16 +1,16 @@
-"""Como depende el resultado del TAMANO del universo, con todo lo demas fijo.
+"""How the result depends on the SIZE of the universe, with everything else fixed.
 
-Pre-especificado en `ANALYSIS_PLAN.md`, seccion «Pre-especificacion del barrido
-de tamano». Las predicciones P1, P2 y P3 estan declaradas alli antes de ejecutar
-esto, y se contrastan al final las tres, salgan como salgan.
+Pre-specified in `ANALYSIS_PLAN.md`, in the size-sweep pre-specification
+section. Predictions P1, P2 and P3 are declared there before this is executed,
+and all three are tested at the end, however they turn out.
 
-Lo que hay hoy en el proyecto no es un contraste de tamano: son cinco universos
-que difieren en tamano *y* en periodo, clase de activo y sesgo de supervivencia.
-Aqui solo cambia `n`. Subconjuntos anidados del universo amplio —cada extraccion
-sortea una permutacion de los treinta y dos tickers y toma los `n` primeros, de
-modo que el subconjunto de tamano 8 esta contenido en el de 12— y dentro de cada
-subconjunto los activos se listan en orden alfabetico, que es la convencion del
-proveedor, para no confundir tamano con orden.
+What the project has otherwise is not a size test: it is five universes that
+differ in size *and* in period, asset class and survivorship bias. Here only
+`n` changes. Nested subsets of the broad universe (each draw samples a
+permutation of the thirty-two tickers and takes the first `n`, so that the
+size-8 subset is contained in the size-12 one), and within each subset the
+assets are listed in alphabetical order, which is the vendor's convention, so
+as not to confound size with order.
 """
 from __future__ import annotations
 
@@ -30,18 +30,18 @@ from vqaudit.weights import equal_weight_fraction
 warnings.filterwarnings("ignore")
 
 SIZES = [4, 8, 12, 16, 20, 24, 28, 32]
-SEEDS = [42, 0, 1, 2, 3]          # una por extraccion, de la lista declarada
+SEEDS = [42, 0, 1, 2, 3]          # one per draw, from the declared list
 BASELINES = ["equal_weight", "max_sharpe", "min_variance", "risk_parity",
              "inverse_vol"]
 
 
 def nested_subsets(tickers: list[str], sizes: list[int], seed: int):
-    """Subconjuntos anidados: el de tamano `n` contiene al de tamano `n-1`.
+    """Nested subsets: the one of size `n` contains the one of size `n-1`.
 
-    Anidar importa. Con subconjuntos independientes por tamano, la diferencia
-    entre `n` y `n+4` mezclaria el efecto del tamano con el de haber sorteado
-    otros activos; anidando, lo unico que cambia entre tamanos consecutivos son
-    los activos que se anaden.
+    Nesting matters. With independent subsets per size, the difference between
+    `n` and `n+4` would mix the effect of size with that of having drawn other
+    assets; with nesting, the only thing that changes between consecutive
+    sizes is the assets that are added.
     """
     order = list(np.random.default_rng(seed).permutation(tickers))
     return {n: sorted(order[:n]) for n in sizes}
@@ -59,11 +59,11 @@ def main():
     tickers = list(prices.columns)
     years = list(range(args.first_year, 2025))
 
-    print(f"universo base {args.universe}: {len(tickers)} activos, "
+    print(f"base universe {args.universe}: {len(tickers)} assets, "
           f"{years[0]}-{years[-1]}")
-    print(f"tamanos {args.sizes}, {args.draws} extracciones anidadas por tamano")
-    print("prediccion declarada: P1 fraccion hacia 1/N CRECE con n; "
-          "P2 ventaja del VQA DECRECE con n; P3 nunca supera 0,120")
+    print(f"sizes {args.sizes}, {args.draws} nested draws per size")
+    print("declared prediction: P1 fraction towards 1/N GROWS with n; "
+          "P2 VQA advantage DECREASES with n; P3 never exceeds 0.120")
     print()
 
     path = Path(f"results/size_sweep_{args.universe}.csv")
@@ -72,7 +72,7 @@ def main():
         previous = pd.read_csv(path)
         rows = previous.to_dict("records")
         done = set(previous["clave"])
-        print(f"reanudando: {len(done)} corridas ya hechas")
+        print(f"resuming: {len(done)} runs already done")
 
     plan = []
     for draw in range(args.draws):
@@ -102,7 +102,7 @@ def main():
             })
             rows.append(record)
             pd.DataFrame(rows).to_csv(path, index=False)
-        print(f"  extraccion {draw} n={n:2d} (semilla {seed}) listo "
+        print(f"  draw {draw} n={n:2d} (seed {seed}) done "
               f"[{len(rows)}/{total}]")
 
     analyse(pd.DataFrame(rows), args.sizes)
@@ -116,14 +116,14 @@ def analyse(df: pd.DataFrame, sizes: list[int]):
     classical = classical[classical["brazo"] != "vqa"]
 
     print()
-    print(f"{'n':>3s} {'fraccion 1/N':>13s} {'Sharpe VQA':>11s} "
-          f"{'mejor clasico':>14s} {'1/N':>8s} {'VQA-clasico':>12s}")
+    print(f"{'n':>3s} {'fraction 1/N':>13s} {'Sharpe VQA':>11s} "
+          f"{'best classical':>14s} {'1/N':>8s} {'VQA-classical':>12s}")
     summary = []
     for n in sizes:
         f = vqa[vqa["n"] == n]["fraccion_equiponderada"].mean()
         sv = vqa[vqa["n"] == n]["sharpe_agregado"].mean()
-        # El mejor clasico se elige DENTRO de cada extraccion y luego se
-        # promedia; elegirlo sobre la media favoreceria artificialmente al VQA.
+        # The best classical arm is chosen WITHIN each draw and then averaged;
+        # choosing it on the mean would artificially favour the VQA.
         best, eq = [], []
         for draw in df["extraccion"].unique():
             block = classical[(classical["n"] == n) & (classical["extraccion"] == draw)]
@@ -143,19 +143,19 @@ def analyse(df: pd.DataFrame, sizes: list[int]):
     rho_v, p_v = stats.spearmanr(s["n"], s["ventaja"])
 
     print()
-    print("CONTRASTE DE LAS PREDICCIONES DECLARADAS")
-    print(f"  P1  fraccion hacia 1/N crece con n : Spearman {rho_f:+.4f} "
-          f"(p = {p_f:.4f})  -> {'SE CUMPLE' if rho_f > 0 and p_f < 0.05 else 'no'}")
-    print(f"  P2  ventaja del VQA decrece con n  : Spearman {rho_v:+.4f} "
-          f"(p = {p_v:.4f})  -> {'SE CUMPLE' if rho_v < 0 and p_v < 0.05 else 'no'}")
+    print("TEST OF THE DECLARED PREDICTIONS")
+    print(f"  P1  fraction towards 1/N grows with n : Spearman {rho_f:+.4f} "
+          f"(p = {p_f:.4f})  -> {'HOLDS' if rho_f > 0 and p_f < 0.05 else 'no'}")
+    print(f"  P2  VQA advantage decreases with n    : Spearman {rho_v:+.4f} "
+          f"(p = {p_v:.4f})  -> {'HOLDS' if rho_v < 0 and p_v < 0.05 else 'no'}")
     peor = float(s["ventaja"].max())
-    print(f"  P3  ventaja nunca supera 0,120     : maxima {peor:+.4f}  "
-          f"-> {'SE CUMPLE' if peor < 0.120 else 'NO SE CUMPLE'}")
+    print(f"  P3  advantage never exceeds 0.120     : maximum {peor:+.4f}  "
+          f"-> {'HOLDS' if peor < 0.120 else 'DOES NOT HOLD'}")
     print()
-    print(f"  tamanos donde el VQA bate al mejor clasico: "
-          f"{int((s['ventaja'] > 0).sum())} de {len(s)}")
-    print(f"  tamanos donde el VQA bate a 1/N           : "
-          f"{int((s['vqa'] > s['eq']).sum())} de {len(s)}")
+    print(f"  sizes where the VQA beats the best classical: "
+          f"{int((s['ventaja'] > 0).sum())} of {len(s)}")
+    print(f"  sizes where the VQA beats 1/N               : "
+          f"{int((s['vqa'] > s['eq']).sum())} of {len(s)}")
 
 
 if __name__ == "__main__":

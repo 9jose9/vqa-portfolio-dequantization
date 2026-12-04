@@ -1,11 +1,11 @@
-"""Los competidores clasicos, incluidos los que el articulo auditado no corrio.
+"""The classical competitors, including those the audited study did not run.
 
-El benchmark que falta es el que decide la conclusion. `equal_weight` es el
-estandar de esta literatura desde DeMiguel, Garlappi y Uppal (2009), que
-mostraron que 1/N bate a la media-varianza fuera de muestra porque esta
-sobreajusta el error de estimacion de mu y Sigma. Un trabajo que afirme
-diversificacion estructural como ventaja y no lo compare con 1/N no ha medido su
-propia afirmacion.
+The missing benchmark is the one that decides the conclusion. `equal_weight` is
+the standard of this literature since DeMiguel, Garlappi and Uppal (2009), who
+showed that 1/N beats mean-variance out of sample because the latter overfits
+the estimation error in mu and Sigma. A paper that claims structural
+diversification as an advantage and does not compare it with 1/N has not
+measured its own claim.
 """
 from __future__ import annotations
 
@@ -17,12 +17,12 @@ TRADING_DAYS = 252
 
 
 def annual_moments(returns: np.ndarray, shrink: bool = True):
-    """Media y covarianza anualizadas.
+    """Annualised mean and covariance.
 
-    `shrink` existe porque los dos brazos del articulo auditado NO usan el mismo
-    estimador: el clasico aplica Ledoit-Wolf y el cuantico usa la covarianza
-    muestral cruda. Es un confundido, y para medirlo hace falta poder activar y
-    desactivar el shrinkage en ambos.
+    `shrink` exists because the two arms of the audited study do NOT use the same
+    estimator: the classical one applies Ledoit-Wolf and the quantum one uses the
+    raw sample covariance. This is a confounder, and measuring it requires being
+    able to switch shrinkage on and off in both.
     """
     r = np.asarray(returns, dtype=float)
     mu = r.mean(axis=0) * TRADING_DAYS
@@ -57,7 +57,7 @@ def equal_weight(returns: np.ndarray, **kw):
 
 
 def max_sharpe(returns: np.ndarray, shrink: bool = True, **kw):
-    """Markowitz de maximo Sharpe, long-only. El brazo clasico del articulo."""
+    """Markowitz maximum Sharpe, long-only. The classical arm of the paper."""
     mu, cov = annual_moments(returns, shrink)
     n = len(mu)
     return _simplex_solve(
@@ -66,14 +66,14 @@ def max_sharpe(returns: np.ndarray, shrink: bool = True, **kw):
 
 
 def min_variance(returns: np.ndarray, shrink: bool = True, **kw):
-    """Minima varianza. No necesita estimar retornos esperados, que es la parte
-    imposible, asi que suele batir al maximo Sharpe fuera de muestra."""
+    """Minimum variance. It does not need to estimate expected returns, which is
+    the impossible part, so it tends to beat maximum Sharpe out of sample."""
     _, cov = annual_moments(returns, shrink)
     return _simplex_solve(lambda w: w @ cov @ w, len(cov))
 
 
 def risk_parity(returns: np.ndarray, shrink: bool = True, **kw):
-    """Paridad de riesgo: cada activo aporta la misma contribucion al riesgo."""
+    """Risk parity: each asset contributes the same share of risk."""
     _, cov = annual_moments(returns, shrink)
     n = len(cov)
 
@@ -86,8 +86,8 @@ def risk_parity(returns: np.ndarray, shrink: bool = True, **kw):
 
 
 def inverse_volatility(returns: np.ndarray, **kw):
-    """Ponderacion por inversa de la volatilidad. Es la paridad de riesgo
-    ingenua, sin correlaciones, y suele quedar sorprendentemente cerca."""
+    """Inverse-volatility weighting. It is naive risk parity, ignoring
+    correlations, and tends to land surprisingly close."""
     sd = np.asarray(returns, dtype=float).std(axis=0)
     inv = 1.0 / np.maximum(sd, 1e-12)
     return inv / inv.sum(), False

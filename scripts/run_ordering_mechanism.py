@@ -1,24 +1,23 @@
-"""Por que el orden alfabetico gana en el universo amplio.
+"""Why the alphabetical order wins in the broad universe.
 
-En los universos pequenos el orden alfabetico era irrelevante: percentil 41 y 36
-de la distribucion por permutacion. En el universo amplio bate a las doscientas
-permutaciones aleatorias, percentil 100, p = 0.005. Hace falta explicar la
-diferencia, y hay una explicacion contrastable.
+In the small universes the alphabetical order was irrelevant: percentiles 41 and
+36 of the permutation distribution. In the broad universe it beats all two
+hundred random permutations, percentile 100, p = 0.005. The difference needs
+explaining, and there is a testable explanation.
 
-Los tickers del universo amplio **codifican la clase de activo en su nombre**:
-los ETF de pais de iShares empiezan todos por `EW`, los sectoriales de SPDR por
-`XL`. Ordenar alfabeticamente los agrupa por clase sin que nadie lo decida. Y el
-mapa de lectura selecciona **bloques contiguos**, de modo que sobre un orden
-agrupado puede apostar por clases enteras, mientras que sobre un orden aleatorio
-sus bloques mezclan paises con sectores.
+The tickers of the broad universe **encode the asset class in their name**: the
+iShares country ETFs all begin with `EW`, the SPDR sector ones with `XL`.
+Sorting alphabetically groups them by class without anyone deciding it. And the
+readout map selects **contiguous blocks**, so on a grouped order it can bet on
+whole classes, whereas on a random order its blocks mix countries with sectors.
 
-Si eso es lo que ocurre, la prediccion es nitida:
+If that is what happens, the prediction is sharp:
 
-    agrupado a proposito  >=  alfabetico  >  aleatorio  >  intercalado
+    deliberately grouped  >=  alphabetical  >  random  >  interleaved
 
-Y si se cumple, la conclusion es que el rendimiento del metodo lo determina si
-la convencion de nombres del proveedor de datos codifica estructura util. No el
-circuito.
+And if it holds, the conclusion is that the performance of the method is
+determined by whether the data vendor's naming convention encodes useful
+structure. Not the circuit.
 """
 from __future__ import annotations
 
@@ -36,7 +35,7 @@ from vqaudit.strategies import baseline_strategy, vqa_strategy
 
 warnings.filterwarnings("ignore")
 
-# Clases del universo amplio, por construccion del ticker.
+# Classes of the broad universe, by construction of the ticker.
 CLASSES = {
     "pais": lambda t: t.startswith("EW") or t == "EZU",
     "amplio": lambda t: t in ("IWM", "QQQ", "SPY"),
@@ -57,16 +56,16 @@ def classify(tickers):
 
 
 def grouped_order(tickers):
-    """Agrupado por clase a proposito. Deberia igualar al alfabetico."""
+    """Deliberately grouped by class. It should match the alphabetical one."""
     labels = classify(tickers)
     return sorted(tickers, key=lambda t: (labels[t], t))
 
 
 def interleaved_order(tickers, seed=0):
-    """Intercalado: cada posicion consecutiva de una clase distinta.
+    """Interleaved: each consecutive position from a different class.
 
-    Es el peor caso para un selector de bloques: ningun tramo contiguo
-    corresponde a una clase.
+    It is the worst case for a block selector: no contiguous stretch
+    corresponds to a class.
     """
     labels = classify(tickers)
     buckets = {}
@@ -96,15 +95,15 @@ def main():
     years = list(range(args.first_year, 2025))
     labels = classify(tickers)
 
-    print(f"universo {args.universe}: {len(tickers)} activos, {years[0]}-{years[-1]}")
+    print(f"universe {args.universe}: {len(tickers)} assets, {years[0]}-{years[-1]}")
     counts = pd.Series(labels).value_counts().to_dict()
-    print(f"clases: {counts}")
+    print(f"classes: {counts}")
     print()
-    print(f"alfabetico : {tickers}")
+    print(f"alphabetical: {tickers}")
     grouped = grouped_order(tickers)
     inter = interleaved_order(tickers)
-    print(f"agrupado   : {grouped}")
-    print(f"intercalado: {inter}")
+    print(f"grouped     : {grouped}")
+    print(f"interleaved : {inter}")
     print()
 
     def evaluate(order, label):
@@ -116,26 +115,27 @@ def main():
         record["orden"] = ",".join(order)
         return record
 
-    # El plan entero se construye ANTES de evaluar nada, y de una sola pasada del
-    # generador, para que `aleatorio_k` designe el mismo orden se reanude o no.
-    # Si las permutaciones se sortearan dentro del bucle, saltarse las ya hechas
-    # desplazaria el generador y los rotulos dejarian de corresponderse.
+    # The whole plan is built BEFORE evaluating anything, and in a single pass of
+    # the generator, so that `aleatorio_k` designates the same order whether or
+    # not the run is resumed. If the permutations were drawn inside the loop,
+    # skipping those already done would shift the generator and the labels would
+    # no longer correspond.
     rng = np.random.default_rng(7)
     plan = [(tickers, "alfabetico"), (grouped, "agrupado"), (inter, "intercalado")]
     plan += [(list(rng.permutation(tickers)), f"aleatorio_{k}")
              for k in range(args.n_random)]
     plan.append((tickers, "equal_weight"))
 
-    # Se guarda DESPUES DE CADA evaluacion, como en `run_ansatz_sweep`. Son
-    # cuarenta y cuatro backtests de treinta y dos activos, media hora larga, y
-    # escribir solo al final significa perderlo todo ante cualquier interrupcion.
+    # Results are saved AFTER EACH evaluation, as in `run_ansatz_sweep`. There
+    # are forty-four backtests of thirty-two assets, a good half hour, and
+    # writing only at the end means losing everything on any interruption.
     path = Path(f"results/ordering_mechanism_{args.universe}.csv")
     rows, done = [], set()
     if path.exists():
         previous = pd.read_csv(path)
         rows = previous.to_dict("records")
         done = set(previous["estrategia"])
-        print(f"reanudando: {len(done)} de {len(plan)} ordenes ya evaluados")
+        print(f"resuming: {len(done)} of {len(plan)} orders already evaluated")
 
     for order, label in plan:
         if label in done:
@@ -149,11 +149,11 @@ def main():
         ["alfabetico", "agrupado", "intercalado", "equal_weight"])]
     rand = df[df["estrategia"].str.startswith("aleatorio")]
 
-    print(f"{'orden':14s} {'retorno':>9s} {'Sharpe':>9s}")
+    print(f"{'order':14s} {'return':>9s} {'Sharpe':>9s}")
     for _, r in fixed.iterrows():
         print(f"{r['estrategia']:14s} {r['retorno_medio_anual']*100:9.2f} "
               f"{r['sharpe_agregado']:9.4f}")
-    print(f"{'aleatorio':14s} {rand['retorno_medio_anual'].mean()*100:9.2f} "
+    print(f"{'random':14s} {rand['retorno_medio_anual'].mean()*100:9.2f} "
           f"{rand['sharpe_agregado'].mean():9.4f}   "
           f"(sd {rand['sharpe_agregado'].std(ddof=1):.4f}, n={len(rand)})")
 
@@ -163,7 +163,7 @@ def main():
         > rand["sharpe_agregado"].mean()
         > float(fixed.loc[fixed["estrategia"] == "intercalado", "sharpe_agregado"].iloc[0])
     )
-    print(f"prediccion agrupado > aleatorio > intercalado: {order_ok}")
+    print(f"prediction grouped > random > interleaved: {order_ok}")
 
 
 if __name__ == "__main__":

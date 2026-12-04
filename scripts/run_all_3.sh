@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Tercera bateria: el universo amplio y limpio.
+# Third battery: the broad, clean universe.
 #
-# Treinta y dos activos --ETF de pais y de sector, ninguno elegido por haber
-# rendido bien-- desde 2006. Responde a la objecion mas obvia contra los
-# resultados anteriores: que nueve activos son pocos para un trabajo de
-# carteras, y que el efecto podria no extenderse a dimensiones realistas.
+# Thirty-two assets (country and sector ETFs, none chosen for having performed
+# well) from 2006. It answers the most obvious objection to the earlier
+# results: that nine assets are too few for a portfolio study, and that the
+# effect might not extend to realistic dimensions.
 set -u
 cd "$(dirname "$0")/.."
 mkdir -p logs results
@@ -13,7 +13,7 @@ run () {
   local name="$1"; shift
   echo "[$(date +%H:%M:%S)] $name"
   python -u "$@" > "logs/${name}.log" 2>&1
-  echo "[$(date +%H:%M:%S)] $name terminado (codigo $?)"
+  echo "[$(date +%H:%M:%S)] $name finished (exit code $?)"
 }
 
 run "amplio_backtest_0"  scripts/run_backtest.py --universes amplio \
@@ -30,4 +30,4 @@ run "amplio_permtest"    scripts/run_permutation_test.py --universe amplio \
 
 run "final_amplio"       scripts/run_final_analysis.py --universes amplio --cost-bps 0
 
-echo "[$(date +%H:%M:%S)] tercera bateria completa"
+echo "[$(date +%H:%M:%S)] third battery complete"
