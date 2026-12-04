@@ -1,122 +1,100 @@
-# ¿Qué hace realmente el ansatz variacional en optimización cuántica de carteras?
+# Reachability and benchmarking limits of a one-layer quantum portfolio readout
 
-Análisis de la construcción variacional que la línea de aprendizaje por refuerzo
-cuántico y políticas variacionales usa para construir carteras: medir `⟨Z_i⟩` por
-qubit y normalizar clásicamente. Se caracteriza qué hace ese mapa, con qué
-decisiones no documentadas se juega su resultado, y qué haría falta medir para
-sostener una afirmación de ventaja. Incluye trabajo propio del mismo grupo, que
-se declara.
+Code, derived data and analysis protocol for the article of the same title by
+José Requena Martínez and José Manuel Zurita López (University of Granada),
+under review at *Quantum Machine Intelligence*.
 
-## La tesis
+## What the article studies
 
-> La construcción es una **reparametrización clásica del símplex** cuyo resultado
-> lo deciden tres cosas que nadie declara —el orden de los activos, el
-> presupuesto del optimizador y la semilla— y no el circuito. Con los
-> competidores adecuados y la búsqueda contabilizada, no queda ventaja. Y 1/N ya
-> bate a la media-varianza fuera de muestra por razones conocidas desde DeMiguel,
-> Garlappi y Uppal (2009).
+One construction for variational quantum portfolio weights: a single layer of
+`RY` rotations on a product state followed by a directed CNOT chain, whose
+Pauli-Z expectation values are carried to long-only weights by `w ∝ (1 − z)/2`,
+for a fixed assignment of assets to qubits and without conditioning on market
+state.
 
-**Sobre qué se apoya.** Todas las afirmaciones empíricas de este repositorio se
-sostienen sobre experimentos propios, ejecutables desde `scripts/`, sobre cinco
-universos de los cuales tres no tienen sesgo de supervivencia. No se reproducen
-ni se citan cifras publicadas por nadie como evidencia: cuando el resultado
-contradice a un trabajo previo —incluido el nuestro— lo que se contrasta es la
-construcción, no su tabla.
+- **Closed form.** The readout is `⟨Z_k⟩ = ∏_{i≤k} cos θ_i`, verified against
+  state-vector and density-matrix simulators and along complete backtests.
+- **Reachable set.** Because `|⟨Z_k⟩|` cannot increase along the chain, only a
+  small part of the simplex is reachable for a fixed asset order. The article
+  characterises that set, estimates its size, and computes the optimum over it.
+- **Noise.** Under single-qubit depolarising noise the readout contracts
+  position by position, which sends the portfolio to equal weighting in the
+  fully mixed limit.
+- **Benchmarking.** Across five universes, with every evaluated configuration
+  counted, no quantum variant survives multiplicity correction against the
+  equal-weight portfolio.
 
-Tres afirmaciones, en orden decreciente de generalidad.
+The conclusions concern the construction analysed. Conditional policies and
+discrete (QUBO) formulations are outside their scope. The article states its
+limitations in full; this page does not replace it.
 
-### 1. Ningún VQC con lectura por qubit puede tener ventaja de expresividad
-
-Sea cual sea el ansatz, se miden `n` valores esperados `<Z_i>` que un mapa fijo
-lleva a un punto del símplex de `n-1` dimensiones. El símplex se parametriza por
-completo con `n-1` números reales. Cualquier cartera alcanzable por el circuito
-lo es por una parametrización clásica con los mismos grados de libertad. Si hay
-ventaja, solo puede venir del sesgo inductivo o de la dinámica de optimización.
-
-### 2. El ansatz auditado tiene forma cerrada elemental
-
-Una capa `RY(θ_i)` sobre `|0⟩` y una cadena `CNOT(0,1), CNOT(1,2), …`. En imagen
-de Heisenberg el observable se propaga hacia atrás por la cadena hasta
-`Z_0 Z_1 ⋯ Z_k`, y como el estado tras las rotaciones es un producto:
+## Repository layout
 
 ```
-⟨Z_k⟩ = ∏_{i≤k} cos(θ_i)
+vqaudit/      library: circuits and closed forms, weight map, classical
+              baselines, optimisers, backtest engine, noise model, reachable
+              set, statistical tests and deflation
+scripts/      one script per experiment; each reads data/ and writes results/
+tests/        test suite (239 tests)
+results/      derived datasets behind every table and figure (see results/README.md)
+figures/      figures of the article, generated from results/
+data/         instructions and checksums for the price snapshot (see data/README.md)
+docs/         manuscript sources and PDFs
+ANALYSIS_PLAN.md, PRESPECIFICATION_*.md
+              protocol documents written before the experiments they govern
 ```
 
-Un producto acumulado de cosenos. `np.cumprod(np.cos(theta))` reproduce el
-circuito de quince qubits con error de 1e-15 y unas cien veces más rápido.
-Comprobado en `tests/test_ansatz.py` contra el simulador de estados.
+## Installation
 
-### 3. La consecuencia es una cartera casi equiponderada, ordenada por alfabeto
-
-El producto de cosenos decae geométricamente, así que `⟨Z_k⟩ → 0` y todos los
-activos del final de la cadena reciben **el mismo peso**. Y la cadena sigue el
-orden de las columnas que devuelve `yfinance`, que es alfabético. En una ventana
-real del universo de quince activos:
-
-```
-GLD = JNJ = JPM = 0.0548        MRK = MSFT = NVDA = 0.0843
-VNQ = VOO = VXUS = WMT = XOM = 0.0702
-```
-
-Pesos idénticos hasta el cuarto decimal por posición en el alfabeto, no por
-riesgo ni por retorno.
-
-**Importante y deliberado:** esto *no* es una limitación de expresividad. El mapa
-alcanza los vértices del símplex (`test_the_map_can_reach_the_corners_in_principle`);
-lo que no hace es llegar a ellos por descenso de gradiente desde una
-inicialización aleatoria con el presupuesto empleado. La afirmación es sobre
-dinámica de optimización, no sobre representabilidad.
-
-## Estructura
-
-```
-vqaudit/
-  ansatz.py     circuitos, formas cerradas y controles clásicos
-  weights.py    el mapa de lectura y sus dos propiedades no enunciadas
-  baselines.py  1/N, Markowitz, mínima varianza, paridad de riesgo, inversa de vol
-  optimise.py   Adam común a todos los brazos; el presupuesto es una variable
-  fast.py       evaluación en lote del circuito, quince veces más rápida
-  backtest.py   motor rodante con costes y turnover, con y sin deriva
-  data.py       cinco universos y auditoría de disponibilidad
-  noise.py      canal despolarizante y su forma cerrada contraída
-  sharpe_test.py  Ledoit-Wolf con HAC y bootstrap estudentizado
-  deflation.py  umbral deflactado por la búsqueda, con y sin equicorrelación
-  stats.py      Holm por familia, bootstrap estacionario, contraste pareado
-```
-
-## Reproducir
+Python 3.10 or later.
 
 ```bash
+pip install -r requirements-lock.txt   # the exact versions the results were produced with
 pip install -e ".[dev]"
-pytest -q                  # 172 pruebas
+pytest -q
 ```
 
-Las cifras exactas y el entorno congelado están en `REPRODUCE.md`. El protocolo
-se fijó en `ANALYSIS_PLAN.md` antes de ejecutar la batería, y sus desviaciones
-están declaradas en la adenda de ese mismo fichero.
+The test suite needs neither the price data nor the stored results and runs in
+about a minute. `REPRODUCE.md` describes how to regenerate the results and the
+figures.
 
-## Estado
+## Protocol documents
 
-El resultado analítico está cerrado y probado: la identidad se verifica contra el
-simulador de estados, contra el de matriz densidad con ruido, y a lo largo de un
-backtest completo con discrepancia de 4e-08.
+The analysis plan and the two pre-specifications were written before the
+experiments they govern, and each was committed before the commit that contains
+its results. They were not deposited with an external registry, so the ordering
+can be checked against the history of this repository but has no independent
+timestamp. For that reason the article says *specified before execution* and
+does not claim a pre-registration.
 
-La batería empírica está ejecutada sobre cinco universos, tres sin sesgo de
-supervivencia. Los resultados están en `docs/findings.md`, en diecisiete
-secciones. Los principales:
+These three documents are in Spanish, the working language of the project, and
+are kept exactly as they were written: translating them would replace the dated
+text with a later one. Each has a short English summary of its contents below.
 
-- **Ninguno de los veinticinco brazos VQA sobrevive a Holm** sobre la métrica
-  primaria, en ningún universo ni a ningún nivel de coste. El único brazo que
-  sobrevive en todo el proyecto es `risk_parity`, una heurística clásica.
-- El **orden de los activos** decide el resultado, y no hay mecanismo que lo
-  explique: fallaron las dos hipótesis contrastadas. Mover tres tickers a lo
-  largo de la cadena abre el mismo rango que permutar los treinta y dos.
-- El **ruido de hardware** degrada la cartera hacia 1/N y no hacia el azar, de
-  modo que un experimento en hardware puede parecer que funciona justo cuando el
-  circuito ha dejado de elegir.
-- El **VQA fuerte**, preespecificado y con las cuatro debilidades corregidas,
-  falla el umbral que se declaró antes de ejecutarlo.
+| Document | Governs |
+|---|---|
+| `ANALYSIS_PLAN.md` | Primary metric, comparators, multiplicity correction, the universe-size sweep and the effort sweep, with an addendum recording deviations |
+| `PRESPECIFICATION_STRONG_VQA.md` | The contrast of a strengthened variational arm against a threshold declared in advance |
+| `PRESPECIFICATION_REACHABLE_OPTIMUM.md` | The decomposition of the training gap into representation and search, with three predictions, one of which failed |
 
-Queda abierto el contraste de H1 con semillas, y una decisión editorial que no es
-técnica y está descrita al final de `docs/paper_outline.md`.
+Some passages of these documents and some comments in the history refer to an
+internal results notebook (`findings.md`) that is not part of this repository;
+the article supersedes it.
+
+## Data
+
+The price series are daily closing prices from Yahoo Finance and are not
+redistributed. `data/README.md` explains how to retrieve them, gives the SHA-256
+digests of the snapshot used, and explains why a fresh download will not match
+it exactly. The derived datasets in `results/` are complete and sufficient to
+check every table and figure.
+
+## Citation
+
+See `CITATION.cff`.
+
+## Licence
+
+Source code: MIT (`LICENSE`). Results, figures, protocol documents and
+documentation: CC BY 4.0 (`LICENSE-CC-BY-4.0.md`). The manuscript in `docs/` is
+the authors' version of an article under review and is not covered by either.

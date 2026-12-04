@@ -4,11 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vqaudit"
-version = "0.1.0"
-description = "Que hace realmente el ansatz variacional en optimizacion cuantica de carteras"
+version = "1.0.0"
+description = "Closed form, reachable set and benchmarking protocol for a one-layer variational quantum portfolio readout"
+readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "José Requena Martínez" },
+    { name = "José Manuel Zurita López" },
+]
 dependencies = [
     "PyPortfolioOpt>=1.5",
+    "cvxpy>=1.5",
     "numpy>=1.26",
     "pandas>=2.0",
     "scipy>=1.11",
@@ -21,9 +28,12 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 
+[project.urls]
+Repository = "https://github.com/9jose9/vqa-portfolio-dequantization"
+
 [tool.setuptools.packages.find]
 include = ["vqaudit*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["slow: pruebas que simulan circuitos completos"]
+markers = ["slow: tests that simulate complete circuits"]

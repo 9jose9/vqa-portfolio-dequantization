@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: >-
+  If you use this code or these results, please cite the article below.
+title: >-
+  vqaudit: code and results for "Reachability and benchmarking limits of a
+  one-layer quantum portfolio readout"
+type: software
+authors:
+  - family-names: Requena Martínez
+    given-names: José
+    affiliation: >-
+      Department of Computer Science and Artificial Intelligence,
+      University of Granada
+  - family-names: Zurita López
+    given-names: José Manuel
+    affiliation: >-
+      Department of Computer Science and Artificial Intelligence,
+      University of Granada
+repository-code: https://github.com/9jose9/vqa-portfolio-dequantization
+license: MIT
+keywords:
+  - variational quantum algorithms
+  - portfolio optimisation
+  - dequantisation
+  - benchmarking
+  - quantum machine learning
+preferred-citation:
+  type: unpublished
+  title: >-
+    Reachability and benchmarking limits of a one-layer quantum portfolio
+    readout
+  authors:
+    - family-names: Requena Martínez
+      given-names: José
+    - family-names: Zurita López
+      given-names: José Manuel
+  year: 2026
+  notes: Manuscript under review at Quantum Machine Intelligence.

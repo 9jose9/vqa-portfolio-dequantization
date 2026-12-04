@@ -1,76 +1,120 @@
-# Reproducir
+# Reproducing the results
 
-Todos los números del trabajo salen de aquí. Nada se calcula a mano ni se copia
-de una ejecución anterior.
+Every number in the article comes from a file in `results/`, and every file in
+`results/` is written by a script in `scripts/`. Nothing is computed by hand or
+copied from an earlier run.
 
-## Entorno
+## Environment
 
 ```
-Python 3.10.11 · Windows 11 (26200)
+Python 3.10.11 · Windows 11
 ```
 
-Versiones exactas en `requirements-lock.txt`. `pyproject.toml` declara rangos
-para poder instalar el paquete; el lockfile fija lo que realmente se ejecutó.
+`requirements-lock.txt` pins the versions the results were produced with.
+`pyproject.toml` declares ranges so that the package can be installed elsewhere.
 
 ```bash
 pip install -r requirements-lock.txt
-pip install -e .
-pytest -q                      # la suite completa
-pytest -q -m "not slow"        # sin los estudios de tamaño por simulación
+pip install -e ".[dev]"
+pytest -q                      # the complete suite
+pytest -q -m "not slow"        # without the tests that simulate complete circuits
 ```
 
-## Orden de ejecución
+## Data
 
-Las baterías son secuenciales entre sí porque comparten el registro de
-configuraciones y los umbrales declarados.
+See `data/README.md`. The scripts read `data/prices_<universe>.csv` and download
+the file if it is missing. Exact reproduction requires the snapshot whose
+digests are in `data/SHA256SUMS`; a fresh download gives close but not identical
+numbers, because the vendor recomputes adjusted prices.
+
+## Checking the article against the stored results
+
+This needs no data and takes seconds.
 
 ```bash
-bash scripts/run_all.sh        # universos del articulo, permutacion, presupuesto, ruido
-bash scripts/run_all_2.sh      # universo sectorial, permutacion formal, analisis deflactado
-bash scripts/run_all_3.sh      # universo amplio de 32 activos
+python scripts/report_revision_r1.py     # prints figures quoted in the article from results/
+python scripts/make_figures.py --from-results   # regenerates figures/ from results/
 ```
 
-Cada guion escribe su propio log en `logs/` y sus resultados en `results/`.
+## Regenerating the results
 
-## El orden importa en dos sitios
+Scripts write into `results/`. Run them in a copy of the repository if you want
+to compare your output with the stored files.
 
-**Los umbrales se declaran antes de los contrastes que juzgan.**
-`scripts/declare_threshold.py` calcula el umbral deflactado a partir de series
-que ya existen, lo escribe en `results/threshold_<universo>.json`, y solo
-entonces `scripts/run_strong_vqa.py` lo lee. Ejecutarlos al revés convertiría el
-contraste en una racionalización.
+### The three batteries
 
-**El registro de configuraciones se construye antes de deflactar.**
-`scripts/build_ledger.py` cuenta las rejillas declaradas en los guiones, no los
-ficheros de resultados, para que incluya también lo que se ejecutó y se
-descartó.
+They are sequential because they share the configuration ledger and the declared
+thresholds.
 
-## Coste
+```bash
+bash scripts/run_all.sh        # inherited universes: backtests, permutations, budget, noise control, ansatz sweep
+bash scripts/run_all_2.sh      # sector universe, permutation tests, ledger, final analysis
+bash scripts/run_all_3.sh      # 32-asset universe
+```
 
-| batería | tiempo aproximado |
+Each step writes its own log in `logs/`.
+
+| Battery | Approximate time |
 |---|--:|
-| `run_all.sh` | ~11 h (el barrido de ansatz simula circuitos) |
-| `run_all_2.sh` | ~5 h (200 permutaciones × 21 años) |
-| `run_all_3.sh` | ~6 h (32 activos) |
+| `run_all.sh` | 11 h (the ansatz sweep simulates circuits) |
+| `run_all_2.sh` | 5 h (200 permutations × 21 years) |
+| `run_all_3.sh` | 6 h (32 assets) |
 
-En una máquina de ocho hilos, compartida. El barrido de ansatz guarda después de
-cada configuración y se puede reanudar; los demás no lo necesitan.
+Measured on a shared eight-thread machine. The ansatz sweep saves after every
+configuration and can be resumed.
 
-## Verificaciones que conviene correr aparte
+### Experiments run on their own
 
-```bash
-python scripts/verify_backtest_equivalence.py   # circuito vs forma cerrada, backtest completo
-python scripts/check_order_convergence.py       # invariancia al orden frente a K
-python scripts/run_sensitivity.py               # bloque del bootstrap y banda HAC
-python scripts/run_ordering_mechanism.py        # por que el orden alfabetico gana en el universo amplio
-```
-
-La primera es la que autoriza a usar la forma cerrada en lugar de simular el
-circuito: sobre un backtest completo con el optimizador dentro, la discrepancia
-máxima en pesos es 4,3e-08 y el Sharpe coincide en ocho decimales.
-
-## Figuras
+The remaining experiments are not part of a battery. Each script documents its
+purpose and arguments in its module docstring, and `results/README.md` maps
+every result file to the script that writes it. Where a result exists for more
+than one universe, the script was run once per universe with `--universe`.
 
 ```bash
-python scripts/make_figures.py     # lee results/, escribe figures/
+python scripts/run_power_analysis.py
+python scripts/run_sensitivity.py
+python scripts/run_benchmark_robustness.py
+python scripts/run_h1_contrast.py
+python scripts/run_noise_sweep.py
+python scripts/run_ordering_mechanism.py
+python scripts/run_position_sweep.py
+python scripts/run_size_sweep.py
+python scripts/run_effort_sweep.py
+python scripts/run_effort_stage2.py
+python scripts/run_reachability.py
+python scripts/run_reachable_optimum.py
+python scripts/run_revision_checks.py
 ```
+
+`run_reachable_optimum.py` and `run_revision_checks.py` accept `--quick`, which
+runs a reduced version in about a minute and writes nothing.
+
+## Two places where order matters
+
+**Thresholds are declared before the contrasts they judge.**
+`scripts/declare_threshold.py` computes the deflated threshold from series that
+already exist and writes it to `results/threshold_<universe>.json`; only then
+does `scripts/run_strong_vqa.py` read it. Running them in the opposite order
+would turn the contrast into a rationalisation.
+
+**The configuration ledger is built before deflating.**
+`scripts/build_ledger.py` counts the grids declared in the scripts, not the
+result files, so that it also includes what was run and discarded.
+
+## Verifications worth running separately
+
+```bash
+python scripts/verify_backtest_equivalence.py   # circuit against closed form along a backtest
+python scripts/check_order_convergence.py       # order-invariance error of the strengthened arm against the number of averaged orders
+```
+
+The first is what licenses the use of the closed form in place of circuit
+simulation: along a backtest with the optimiser in the loop, the largest
+discrepancy in weights is 4.3e-08.
+
+## Manuscript
+
+`docs/manuscript.tex` is the source. `python scripts/port_to_springer.py`
+generates the journal version in `docs/springer/`, which needs the Springer
+Nature LaTeX template (`sn-jnl.cls` and its `.bst` files, not distributed here)
+next to it.
