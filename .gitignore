@@ -1,15 +1,20 @@
+# Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 .pytest_cache/
 .ipynb_checkpoints/
-data/*.csv
-results/**/*.npy
 *.egg-info/
-logs/
 
-# Auxiliares de LaTeX
+# Price snapshot: retrieved from the vendor, not redistributed (see data/README.md)
+data/*.csv
+
+# Run logs and large intermediate arrays
+logs/
+results/**/*.npy
+
+# LaTeX auxiliaries
 *.aux
 *.log
 *.out
@@ -18,10 +23,11 @@ logs/
 *.synctex.gz
 missfont.log
 
-# Plantilla de Springer descargada, no es fuente del proyecto
+# Springer Nature template, downloaded from the publisher; not a project source
 docs/springer/*.bst
 docs/springer/sn-jnl.cls
 
-# Pagina de revision y su intermedio: se generan desde manuscript_es.tex
+# Working material that is not part of the public record
+_internal/
 docs/revision_es.html
 docs/_revision_datos.json
