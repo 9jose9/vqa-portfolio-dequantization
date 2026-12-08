@@ -190,3 +190,20 @@ def test_carry_over_is_off_by_default():
                   carry_over=False)
     for x, y in zip(a, b):
         np.testing.assert_array_equal(x.monthly_returns, y.monthly_returns)
+
+
+def test_buy_and_hold_return_is_the_weighted_growth_of_the_month():
+    """With buy and hold the monthly return is the growth of each asset over the
+    month weighted by the target, and nothing else in the engine changes."""
+    prices = _prices(periods=3200)
+    plain = run_year(prices, 2020, _equal)
+    held = run_year(prices, 2020, _equal, buy_and_hold=True)
+
+    month = prices.loc["2020-03-01":"2020-03-31"]
+    before = prices.loc[:"2020-02-29"].iloc[-1]
+    expected = float((month.iloc[-1] / before).mean() - 1.0)
+    assert held.monthly_returns[2] == pytest.approx(expected, abs=1e-12)
+
+    np.testing.assert_array_equal(plain.turnovers, held.turnovers)
+    assert not np.allclose(plain.monthly_returns, held.monthly_returns, atol=1e-10)
+    assert np.abs(plain.monthly_returns - held.monthly_returns).max() < 5e-3

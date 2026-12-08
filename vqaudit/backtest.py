@@ -53,6 +53,7 @@ def run_year(
     min_rows: int = 252,
     track_drift: bool = False,
     initial_held: np.ndarray | None = None,
+    buy_and_hold: bool = False,
 ) -> YearResult:
     """Rolling backtest for one year.
 
@@ -72,6 +73,14 @@ def run_year(
     year starts from nothing. `run_years(..., carry_over=True)` passes the
     portfolio left by the previous December, so that every rebalance after the
     first of the whole backtest is charged.
+
+    `buy_and_hold` decides how the return within the month is computed. With
+    `False` --the inherited value-- the daily portfolio return uses the target
+    weights every day and is compounded, which amounts to rebalancing to the
+    target daily at no cost. With `True` the portfolio is bought at the target
+    weights and left alone until the next rebalance, so its monthly return is
+    `sum_i w_i (growth_i - 1)`. That is the return of the portfolio whose drift
+    `track_drift` measures.
     """
     returns = prices.pct_change()
     n_assets = prices.shape[1]
@@ -99,10 +108,13 @@ def run_year(
             monthly.append(0.0)
             held = w
         else:
-            gross = float((1.0 + (block * w).sum(axis=1)).prod() - 1.0)
+            growth = (1.0 + block.fillna(0.0)).prod(axis=0).to_numpy(dtype=float)
+            if buy_and_hold:
+                gross = float(w @ growth - 1.0)
+            else:
+                gross = float((1.0 + (block * w).sum(axis=1)).prod() - 1.0)
             monthly.append(gross - turnover * cost_bps / 1e4)
             if track_drift:
-                growth = (1.0 + block).prod(axis=0).to_numpy(dtype=float)
                 drifted = w * growth
                 total = drifted.sum()
                 held = drifted / total if total > 0 else w
