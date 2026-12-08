@@ -20,6 +20,9 @@ frequent ones are translated at the end of this page.
 | `configuration_ledger.json` | `build_ledger.py` | Count of every configuration evaluated in the project, from the declared grids |
 | `block_deflation.json` | `run_revision_checks.py` | Deflated threshold at the final ledger count, equicorrelated and block-structured |
 | `drift_robustness_10bps.csv` | `run_revision_checks.py` | The 45 series of the final analysis with turnover measured against target and against drifted weights |
+| `final_analysis_10bps_realised.csv` | `run_realised_turnover.py` | The final analysis at 10 bp with costs charged on realised turnover; these are the 10 bp figures of the article |
+| `secondary_mean_return_realised.csv` | `run_realised_turnover.py` | Paired test on the mean monthly return, with Holm, at 0 bp and at 10 bp under both turnover measures |
+| `noise_sweep_<universe>_realised.csv` | `run_realised_turnover.py` | The noise sweep with mean turnover under both measures |
 | `threshold_<universe>.json`, `threshold_declaration.json` | `declare_threshold.py`, `run_power_analysis.py` | Thresholds declared before the contrasts they judge |
 | `strong_vqa_<universe>.csv` | `run_strong_vqa.py` | The contrast specified in `PRESPECIFICATION_STRONG_VQA.md` |
 | `power_analysis.csv` | `run_power_analysis.py` | Minimum detectable effect on the sector universe |
