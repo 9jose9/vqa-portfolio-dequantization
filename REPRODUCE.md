@@ -85,10 +85,12 @@ python scripts/run_reachability.py
 python scripts/run_reachable_optimum.py
 python scripts/run_revision_checks.py
 python scripts/run_realised_turnover.py
+python scripts/run_buy_and_hold_robustness.py
 ```
 
-`run_reachable_optimum.py`, `run_revision_checks.py` and
-`run_realised_turnover.py` accept `--quick`, which
+`run_reachable_optimum.py`, `run_revision_checks.py`,
+`run_realised_turnover.py` and `run_buy_and_hold_robustness.py` accept
+`--quick`, which
 runs a reduced version in a couple of minutes at most and writes nothing.
 
 ## Two places where order matters
