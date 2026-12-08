@@ -35,7 +35,7 @@ vqaudit/      library: circuits and closed forms, weight map, classical
               baselines, optimisers, backtest engine, noise model, reachable
               set, statistical tests and deflation
 scripts/      one script per experiment; each reads data/ and writes results/
-tests/        test suite (241 tests)
+tests/        test suite (242 tests)
 results/      derived datasets behind every table and figure (see results/README.md)
 figures/      figures of the article, generated from results/
 data/         instructions and checksums for the price snapshot (see data/README.md)
