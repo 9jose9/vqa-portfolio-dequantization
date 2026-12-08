@@ -24,6 +24,7 @@ class YearResult:
     turnovers: np.ndarray
     weights: dict[str, np.ndarray] = field(default_factory=dict)
     fallbacks: int = 0
+    final_held: np.ndarray | None = None
 
     @property
     def total_return(self) -> float:
@@ -51,6 +52,7 @@ def run_year(
     cost_bps: float = 0.0,
     min_rows: int = 252,
     track_drift: bool = False,
+    initial_held: np.ndarray | None = None,
 ) -> YearResult:
     """Rolling backtest for one year.
 
@@ -64,11 +66,17 @@ def run_year(
     renormalised, which is the turnover a manager would actually pay. It is
     left as an option rather than a direct change because it affects every
     figure in the project, and the effect is measured before deciding.
+
+    `initial_held` is the portfolio held when the year starts. With `None`
+    --the inherited value-- the January rebalance is not charged, because the
+    year starts from nothing. `run_years(..., carry_over=True)` passes the
+    portfolio left by the previous December, so that every rebalance after the
+    first of the whole backtest is charged.
     """
     returns = prices.pct_change()
     n_assets = prices.shape[1]
 
-    held = None
+    held = initial_held
     monthly, turnovers, weights, fallbacks = [], [], {}, 0
 
     for month in pd.date_range(f"{year}-01-01", f"{year}-12-31", freq="MS"):
@@ -101,11 +109,23 @@ def run_year(
             else:
                 held = w
 
-    return YearResult(year, np.array(monthly), np.array(turnovers), weights, fallbacks)
+    return YearResult(year, np.array(monthly), np.array(turnovers), weights, fallbacks,
+                      final_held=held)
 
 
-def run_years(prices, years, weight_fn, **kw) -> list[YearResult]:
-    return [run_year(prices, y, weight_fn, **kw) for y in years]
+def run_years(prices, years, weight_fn, carry_over: bool = False, **kw) -> list[YearResult]:
+    """Run consecutive years.
+
+    With `carry_over=False` --the inherited value-- each year starts with no
+    holdings and its January rebalance costs nothing. With `True` each year
+    starts from the portfolio the previous one ended with.
+    """
+    results, held = [], None
+    for y in years:
+        r = run_year(prices, y, weight_fn, initial_held=held if carry_over else None, **kw)
+        held = r.final_held
+        results.append(r)
+    return results
 
 
 def summarise(results: list[YearResult], label: str) -> dict:

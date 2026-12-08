@@ -158,3 +158,35 @@ def test_drift_does_not_change_gross_returns():
     a = run_year(prices, 2021, fn, track_drift=False, cost_bps=0.0)
     b = run_year(prices, 2021, fn, track_drift=True, cost_bps=0.0)
     np.testing.assert_allclose(a.monthly_returns, b.monthly_returns, atol=1e-12)
+
+
+def test_carry_over_charges_the_january_rebalance():
+    """Without carry-over every year starts from nothing and January is free.
+    With it, January is charged against what December left, and nothing else
+    changes: gross returns and the other eleven months are the same."""
+    prices = _prices(periods=3200)
+
+    def tilted(window):
+        last = window.iloc[-1].to_numpy()
+        return last / last.sum(), False
+
+    plain = run_years(prices, [2019, 2020], tilted, cost_bps=10.0, track_drift=True)
+    carried = run_years(prices, [2019, 2020], tilted, cost_bps=10.0, track_drift=True,
+                        carry_over=True)
+
+    assert plain[1].turnovers[0] == 0.0
+    assert carried[1].turnovers[0] > 0.0
+    assert carried[0].turnovers[0] == 0.0
+    np.testing.assert_allclose(plain[1].turnovers[1:], carried[1].turnovers[1:], atol=1e-12)
+    np.testing.assert_allclose(plain[0].monthly_returns, carried[0].monthly_returns, atol=1e-12)
+    expected = plain[1].monthly_returns[0] - carried[1].turnovers[0] * 10.0 / 1e4
+    assert carried[1].monthly_returns[0] == pytest.approx(expected, abs=1e-12)
+
+
+def test_carry_over_is_off_by_default():
+    prices = _prices(periods=3200)
+    a = run_years(prices, [2019, 2020], _equal, cost_bps=10.0, track_drift=True)
+    b = run_years(prices, [2019, 2020], _equal, cost_bps=10.0, track_drift=True,
+                  carry_over=False)
+    for x, y in zip(a, b):
+        np.testing.assert_array_equal(x.monthly_returns, y.monthly_returns)
