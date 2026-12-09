@@ -99,6 +99,35 @@ GRIDS = {
                         "sobre el universo limpio"),
         "n": 13,
     },
+    # Revision R1. The series at 10 bp were recomputed with turnover measured
+    # against the drifted portfolio: first as a robustness analysis
+    # (`run_revision_checks.py`, 5 universes x 10 arms) and then as the primary
+    # measure with the January rebalance charged (`run_realised_turnover.py`,
+    # the same 50 arms plus the two samples of the secondary result, 10 arms
+    # each). They differ from series already counted only in the cost charged,
+    # but each is a return series comparable with 1/N, so all 120 are counted.
+    "rotacion_realizada": {
+        "descripcion": ("5 universos x 10 brazos a 10 pb con rotacion tras la deriva, "
+                        "sin y con arrastre entre anos, + 2 muestras secundarias x 10 "
+                        "brazos; revision R1"),
+        "n": 5 * 10 * 2 + 2 * 10,
+    },
+    # Revision R1. The final analysis recomputed with the return within the month
+    # of a portfolio that is held and not rebalanced daily
+    # (`run_buy_and_hold_robustness.py`). Counted for the same reason.
+    "retorno_mantenido": {
+        "descripcion": ("5 universos x 10 brazos x 2 niveles de coste con el retorno "
+                        "mensual de comprar y mantener; revision R1"),
+        "n": 5 * 10 * 2,
+    },
+    # Revision R1. Each backtest of the finite-shot analysis is one realisation
+    # of sampling noise on a configuration already counted, not a candidate for
+    # best result. It is counted all the same, as the noise sweeps are.
+    "disparos_finitos": {
+        "descripcion": ("2 universos x 3 niveles de despolarizacion x 4 niveles de "
+                        "disparos x 16 repeticiones; revision R1"),
+        "n": 2 * 3 * 4 * 16,
+    },
 }
 
 

@@ -18,12 +18,13 @@ frequent ones are translated at the end of this page.
 | `backtest_<universe>_<cost>bps[_<years>].csv` | `run_backtest.py` | Rolling backtest of five classical methods and five seeds of the circuit, at 0 and 10 bp |
 | `final_analysis_<cost>bps.csv` | `run_final_analysis.py` | Sharpe-difference tests against `1/N` on the declared metric, with Holm correction per universe |
 | `configuration_ledger.json` | `build_ledger.py` | Count of every configuration evaluated in the project, from the declared grids |
-| `block_deflation.json` | `run_revision_checks.py` | Deflated threshold at the final ledger count, equicorrelated and block-structured |
+| `block_deflation_<count>.json` | `run_revision_checks.py` | Deflated threshold at the ledger count in the file name, equicorrelated and block-structured; the article quotes the largest count |
 | `drift_robustness_10bps.csv` | `run_revision_checks.py` | The 45 series of the final analysis with turnover measured against target and against drifted weights |
 | `final_analysis_10bps_realised.csv` | `run_realised_turnover.py` | The final analysis at 10 bp with costs charged on realised turnover; these are the 10 bp figures of the article |
 | `secondary_mean_return_realised.csv` | `run_realised_turnover.py` | Paired test on the mean monthly return, with Holm, at 0 bp and at 10 bp under both turnover measures |
 | `noise_sweep_<universe>_realised.csv` | `run_realised_turnover.py` | The noise sweep with mean turnover under both measures |
 | `buy_and_hold_robustness.csv` | `run_buy_and_hold_robustness.py` | The final analysis with the return within the month computed for a portfolio held without daily rebalancing, next to the inherited computation |
+| `finite_shots_<universe>.csv` | `run_finite_shots.py` | The analysis specified in `PRESPECIFICATION_FINITE_SHOTS.md`: backtests with the readout estimated from a finite number of shots, at three depolarising levels |
 | `threshold_<universe>.json`, `threshold_declaration.json` | `declare_threshold.py`, `run_power_analysis.py` | Thresholds declared before the contrasts they judge |
 | `strong_vqa_<universe>.csv` | `run_strong_vqa.py` | The contrast specified in `PRESPECIFICATION_STRONG_VQA.md` |
 | `power_analysis.csv` | `run_power_analysis.py` | Minimum detectable effect on the sector universe |

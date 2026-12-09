@@ -16,7 +16,7 @@ from vqaudit.deflation import critical_z, effective_trials
 
 R = 'results/'
 print('== deflation')
-for n in (1040, 1313):
+for n in (1040, 1313, 1917):
     print(n, 'critical 5%%: %.4f' % critical_z(n, 0.2721, 0.05), 'indep. equiv.: %.1f' % effective_trials(n, 0.2721))
 
 print('== effort sweep: distribution of the 126 configurations by arm')

@@ -11,7 +11,8 @@ saved.
    configurations (`logs/final_cruzado_0.log`: 4.0981). Here it is recomputed
    with the current ledger total, same seed and same number of draws. First it
    is checked that the mean correlation reproduces the 0.2721 of the log.
-   Output: `results/block_deflation.json`.
+   Output: `results/block_deflation_<count>.json`. The count is in the name so
+   that a later ledger does not overwrite the threshold of an earlier one.
 
 2. **Turnover measured against the drifted portfolio.** A reviewer asks that
    the net-return tables use realised turnover (`track_drift=True`) and not
@@ -185,7 +186,8 @@ def main() -> None:
         "semilla": 0,
         "bloques_con_1040_del_log": 4.0981,
     }
-    (RAIZ / "results" / "block_deflation.json").write_text(json.dumps(salida, indent=2))
+    (RAIZ / "results" / f"block_deflation_{n_configs}.json").write_text(
+        json.dumps(salida, indent=2))
     print()
     print("BLOCK ESTIMATOR")
     print(json.dumps(salida, indent=2))
