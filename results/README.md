@@ -25,6 +25,7 @@ frequent ones are translated at the end of this page.
 | `noise_sweep_<universe>_realised.csv` | `run_realised_turnover.py` | The noise sweep with mean turnover under both measures |
 | `buy_and_hold_robustness.csv` | `run_buy_and_hold_robustness.py` | The final analysis with the return within the month computed for a portfolio held without daily rebalancing, next to the inherited computation |
 | `finite_shots_<universe>.csv` | `run_finite_shots.py` | The analysis specified in `PRESPECIFICATION_FINITE_SHOTS.md`: backtests with the readout estimated from a finite number of shots, at three depolarising levels |
+| `sampled_training_<universe>.csv` | `run_sampled_training.py` | The analysis specified in `PRESPECIFICATION_SAMPLED_TRAINING.md`: backtests with the angles trained on sampled values by the parameter-shift rule and read from fresh shots, at two depolarising levels and two shot counts |
 | `threshold_<universe>.json`, `threshold_declaration.json` | `declare_threshold.py`, `run_power_analysis.py` | Thresholds declared before the contrasts they judge |
 | `strong_vqa_<universe>.csv` | `run_strong_vqa.py` | The contrast specified in `PRESPECIFICATION_STRONG_VQA.md` |
 | `power_analysis.csv` | `run_power_analysis.py` | Minimum detectable effect on the sector universe |

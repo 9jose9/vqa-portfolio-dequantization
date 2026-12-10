@@ -87,11 +87,12 @@ python scripts/run_revision_checks.py
 python scripts/run_realised_turnover.py
 python scripts/run_buy_and_hold_robustness.py
 python scripts/run_finite_shots.py
+python scripts/run_sampled_training.py --workers 4
 ```
 
 `run_reachable_optimum.py`, `run_revision_checks.py`,
-`run_realised_turnover.py`, `run_buy_and_hold_robustness.py` and
-`run_finite_shots.py` accept `--quick`, which
+`run_realised_turnover.py`, `run_buy_and_hold_robustness.py`,
+`run_finite_shots.py` and `run_sampled_training.py` accept `--quick`, which
 runs a reduced version in a couple of minutes at most and writes nothing.
 
 ## Two places where order matters

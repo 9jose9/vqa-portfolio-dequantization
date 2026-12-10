@@ -35,7 +35,7 @@ vqaudit/      library: circuits and closed forms, weight map, classical
               baselines, optimisers, backtest engine, noise model, reachable
               set, statistical tests and deflation
 scripts/      one script per experiment; each reads data/ and writes results/
-tests/        test suite (251 tests)
+tests/        test suite (261 tests)
 results/      derived datasets behind every table and figure (see results/README.md)
 figures/      figures of the article, generated from results/
 data/         instructions and checksums for the price snapshot (see data/README.md)
@@ -77,6 +77,7 @@ text with a later one. Each has a short English summary of its contents below.
 | `PRESPECIFICATION_STRONG_VQA.md` | The contrast of a strengthened variational arm against a threshold declared in advance |
 | `PRESPECIFICATION_REACHABLE_OPTIMUM.md` | The decomposition of the training gap into representation and search, with three predictions, one of which failed |
 | `PRESPECIFICATION_FINITE_SHOTS.md` | The backtests with the readout estimated from a finite number of shots, with four predictions, all of which held |
+| `PRESPECIFICATION_SAMPLED_TRAINING.md` | The same backtests with the angles trained on sampled values by the parameter-shift rule, with four predictions, one of which failed |
 
 Some passages of these documents and some comments in the history refer to an
 internal results notebook (`findings.md`) that is not part of this repository;
