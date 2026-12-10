@@ -1,0 +1,16 @@
+{
+  "series": 45,
+  "configuraciones": 2045,
+  "correlacion_media": 0.27212420824967193,
+  "correlacion_media_del_log": 0.2721,
+  "mejor_estadistico": {
+    "clave": "amplio:vqa_seed42",
+    "z": 3.120228125883914
+  },
+  "umbral_equicorrelado_5pct": 3.9273321380763395,
+  "umbral_bloques_5pct": 4.323135028279719,
+  "p_deflactado_bloques": 0.542225,
+  "sorteos": 40000,
+  "semilla": 0,
+  "bloques_con_1040_del_log": 4.0981
+}

@@ -128,6 +128,14 @@ GRIDS = {
                         "disparos x 16 repeticiones; revision R1"),
         "n": 2 * 3 * 4 * 16,
     },
+    # Revision R1. The same remark applies to the backtests trained on sampled
+    # expectation values.
+    "entrenamiento_muestreado": {
+        "descripcion": ("2 universos x 2 niveles de despolarizacion x 2 niveles de "
+                        "disparos x 16 repeticiones, entrenando con lecturas "
+                        "muestreadas; revision R1"),
+        "n": 2 * 2 * 2 * 16,
+    },
 }
 
 

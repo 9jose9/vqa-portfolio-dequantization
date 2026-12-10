@@ -1,5 +1,5 @@
 {
-  "total": 1917,
+  "total": 2045,
   "detalle": {
     "backtest": {
       "descripcion": "4 universos x 10 brazos x 2 niveles de coste x 2 rangos de anos",
@@ -72,6 +72,10 @@
     "disparos_finitos": {
       "descripcion": "2 universos x 3 niveles de despolarizacion x 4 niveles de disparos x 16 repeticiones; revision R1",
       "n": 384
+    },
+    "entrenamiento_muestreado": {
+      "descripcion": "2 universos x 2 niveles de despolarizacion x 2 niveles de disparos x 16 repeticiones, entrenando con lecturas muestreadas; revision R1",
+      "n": 128
     }
   },
   "nota": "Recuento conservador de configuraciones evaluadas sobre los mismos meses. La redundancia entre ellas no se descuenta aqui: se estima como correlacion media y entra en la deflacion via el numero efectivo de pruebas."
