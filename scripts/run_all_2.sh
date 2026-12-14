@@ -5,15 +5,21 @@
 # universe, which decides whether the mechanism depends on the universe of the
 # audited study or on the method; then the formal permutation test; finally
 # the corrected inference over everything.
-set -u
+set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p logs results
 
+# A step that fails stops the battery: later steps read what earlier ones write.
 run () {
   local name="$1"; shift
+  local status=0
   echo "[$(date +%H:%M:%S)] $name"
-  python -u "$@" > "logs/${name}.log" 2>&1
-  echo "[$(date +%H:%M:%S)] $name finished (exit code $?)"
+  python -u "$@" > "logs/${name}.log" 2>&1 || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "[$(date +%H:%M:%S)] $name FAILED (exit code $status), see logs/${name}.log" >&2
+    exit "$status"
+  fi
+  echo "[$(date +%H:%M:%S)] $name finished"
 }
 
 # ---- Fix 5: the universe without survivorship bias, 2004-2024.
@@ -39,6 +45,6 @@ run "final_10bps"       scripts/run_final_analysis.py --cost-bps 10
 run "backtest_2016_0"   scripts/run_backtest.py --universes u5 u10 u15 \
                         --seeds 42 0 1 2 3 --cost-bps 0
 
-run "figuras"           scripts/make_figures.py
+run "figures"           scripts/make_figures.py
 
 echo "[$(date +%H:%M:%S)] second battery complete"

@@ -21,8 +21,7 @@ import pandas as pd
 
 from vqaudit.backtest import run_years, summarise
 from vqaudit.data import first_complete_year, load, window_shrinkage
-from vqaudit.stats import (holm_bonferroni, paired_test, sharpe_standard_error,
-                           stationary_bootstrap_ci)
+from vqaudit.stats import (holm_bonferroni, paired_test, sharpe_standard_error)
 from vqaudit.strategies import baseline_strategy, vqa_strategy
 
 warnings.filterwarnings("ignore")

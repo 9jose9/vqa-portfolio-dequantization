@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from vqaudit.backtest import run_years, summarise
+from vqaudit.backtest import run_years
 from vqaudit.data import first_complete_year, load
 from vqaudit.sharpe_test import sharpe_difference_test
 from vqaudit.stats import paired_test, stationary_bootstrap_ci

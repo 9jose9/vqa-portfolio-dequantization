@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from vqaudit.ansatz import classical_cosine, paper_closed_form
-from vqaudit.optimise import negative_sharpe, optimise
+from vqaudit.optimise import optimise
 from vqaudit.optimisers import initial_theta, optimise_with
 from vqaudit.weights import expvals_to_weights
 

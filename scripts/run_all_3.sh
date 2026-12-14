@@ -5,15 +5,21 @@
 # well) from 2006. It answers the most obvious objection to the earlier
 # results: that nine assets are too few for a portfolio study, and that the
 # effect might not extend to realistic dimensions.
-set -u
+set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p logs results
 
+# A step that fails stops the battery: later steps read what earlier ones write.
 run () {
   local name="$1"; shift
+  local status=0
   echo "[$(date +%H:%M:%S)] $name"
-  python -u "$@" > "logs/${name}.log" 2>&1
-  echo "[$(date +%H:%M:%S)] $name finished (exit code $?)"
+  python -u "$@" > "logs/${name}.log" 2>&1 || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "[$(date +%H:%M:%S)] $name FAILED (exit code $status), see logs/${name}.log" >&2
+    exit "$status"
+  fi
+  echo "[$(date +%H:%M:%S)] $name finished"
 }
 
 run "broad_backtest_0"  scripts/run_backtest.py --universes broad \

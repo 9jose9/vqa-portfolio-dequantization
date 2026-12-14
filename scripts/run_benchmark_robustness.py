@@ -29,7 +29,6 @@ from pypfopt import expected_returns, risk_models
 from pypfopt.efficient_frontier import EfficientFrontier
 
 from vqaudit.backtest import run_years, summarise
-from vqaudit.baselines import annual_moments
 from vqaudit.baselines import max_sharpe as scipy_max_sharpe
 from vqaudit.data import first_complete_year, load
 from vqaudit.strategies import baseline_strategy, vqa_strategy

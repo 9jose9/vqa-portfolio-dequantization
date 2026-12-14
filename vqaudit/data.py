@@ -9,9 +9,9 @@ row as soon as one asset is missing.
 """
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 UNIVERSES: dict[str, list[str]] = {
@@ -49,10 +49,21 @@ UNIVERSES: dict[str, list[str]] = {
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
-def download(name: str, start="1999-01-01", end="2024-12-31") -> pd.DataFrame:
+# Start of each request, consistent with the first row of the snapshot whose
+# digests are in data/SHA256SUMS (see data/README.md).
+SNAPSHOT_START = {"u5": "2000-01-01", "u10": "2000-01-01", "u15": "2000-01-01",
+                  "sector": "1999-01-01", "broad": "1995-01-01"}
+
+
+def download(name: str, start: str | None = None, end="2024-12-31") -> pd.DataFrame:
+    """Retrieve a universe from the vendor and store it in `data/`.
+
+    A fresh download does not reproduce the snapshot exactly: the vendor
+    recomputes adjusted prices. `data/README.md` explains what to expect.
+    """
     import yfinance as yf
 
-    df = yf.download(UNIVERSES[name], start=start, end=end,
+    df = yf.download(UNIVERSES[name], start=start or SNAPSHOT_START[name], end=end,
                      auto_adjust=True, progress=False)["Close"]
     DATA_DIR.mkdir(exist_ok=True)
     df.to_csv(DATA_DIR / f"prices_{name}.csv")
@@ -62,6 +73,9 @@ def download(name: str, start="1999-01-01", end="2024-12-31") -> pd.DataFrame:
 def load(name: str) -> pd.DataFrame:
     path = DATA_DIR / f"prices_{name}.csv"
     if not path.exists():
+        print(f"{path.name} not found in data/: downloading it from the vendor. "
+              "The result will not match data/SHA256SUMS exactly "
+              "(see data/README.md).", file=sys.stderr)
         return download(name)
     return pd.read_csv(path, index_col=0, parse_dates=True)
 
@@ -76,7 +90,7 @@ def availability(prices: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for position, col in enumerate(prices.columns):
         first = prices[col].first_valid_index()
-        rows.append({"wire_position": position, "activo": col,
+        rows.append({"wire_position": position, "asset": col,
                      "first_quote": None if first is None else first.date()})
     return pd.DataFrame(rows)
 

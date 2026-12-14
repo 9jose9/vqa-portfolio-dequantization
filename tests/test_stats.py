@@ -1,5 +1,4 @@
 import numpy as np
-import pytest
 
 from vqaudit.stats import (holm_bonferroni, paired_test, sharpe_standard_error,
                            stationary_bootstrap_ci)
