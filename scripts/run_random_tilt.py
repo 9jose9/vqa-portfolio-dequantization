@@ -12,7 +12,6 @@ equally, the advantage is not due to the algorithm.
 from __future__ import annotations
 
 import argparse
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -24,8 +23,9 @@ from vqaudit.random_tilt import (calibrate_strength, frozen_tilt_strategy,
 from vqaudit.stats import holm_bonferroni, paired_test
 from vqaudit.strategies import baseline_strategy, vqa_strategy
 from vqaudit.weights import equal_weight_fraction
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 
 def main():
@@ -66,7 +66,7 @@ def main():
         monthly[name] = np.concatenate([r.monthly_returns for r in res])
 
     df = pd.DataFrame(rows)
-    df.to_csv(f"results/random_tilt_{args.universe}.csv", index=False)
+    df.to_csv(RESULTS_DIR / f"random_tilt_{args.universe}.csv", index=False)
 
     def block(prefix):
         sub = df[df["strategy"].str.startswith(prefix)]

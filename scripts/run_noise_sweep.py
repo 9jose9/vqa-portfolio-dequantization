@@ -28,7 +28,6 @@ quantified here.
 from __future__ import annotations
 
 import argparse
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -38,8 +37,9 @@ from vqaudit.data import first_complete_year, load
 from vqaudit.noise import contracted_closed_form, depolarising_contraction
 from vqaudit.strategies import baseline_strategy, vqa_strategy
 from vqaudit.weights import equal_weight_fraction
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 # Depolarisation levels per rotation. The upper end is not meant to be
 # realistic: it is there to see the full convergence, which is what makes the
@@ -100,7 +100,7 @@ def main():
     rows.append(reference)
 
     df = pd.DataFrame(rows)
-    df.to_csv(f"results/noise_sweep_{args.universe}.csv", index=False)
+    df.to_csv(RESULTS_DIR / f"noise_sweep_{args.universe}.csv", index=False)
 
     print()
     print(df[["strategy", "mean_annual_return", "aggregate_sharpe",

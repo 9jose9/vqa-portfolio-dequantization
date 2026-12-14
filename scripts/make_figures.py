@@ -10,7 +10,6 @@ overwrites another.
 from __future__ import annotations
 
 import argparse
-import warnings
 
 from pathlib import Path
 
@@ -23,10 +22,11 @@ from vqaudit.figures import (figure_budget, figure_effort_robustness,
                              figure_permutation, figure_size_scaling,
                              figure_weight_blocks)
 from vqaudit.strategies import vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
-RESULTS = Path("results")
+RESULTS = RESULTS_DIR
 
 # `first_complete_year` returns 2005 for broad, but the whole battery of the
 # broad universe was run with 2006 (that is what `run_all_3.sh` sets, and the
@@ -61,7 +61,21 @@ def blocks(universe: str, years: list[int]):
     prices = load(universe)
     res = run_years(prices, years, vqa_strategy(budget=400))
     weights = {d: w for r in res for d, w in r.weights.items()}
+    # The weights are stored so that the figure can be redrawn without the
+    # price data.
+    table = pd.DataFrame.from_dict(weights, orient="index", columns=list(prices.columns))
+    table.index.name = "date"
+    table.to_csv(RESULTS / f"weights_{universe}_budget400.csv")
     return figure_weight_blocks(weights, list(prices.columns),
+                                name=f"weight_blocks_{universe}")
+
+
+def blocks_from_results(universe: str):
+    """The same figure from the stored weights."""
+    table = pd.read_csv(RESULTS / f"weights_{universe}_budget400.csv",
+                        index_col="date", dtype={"date": str})
+    weights = {str(d): row.to_numpy() for d, row in table.iterrows()}
+    return figure_weight_blocks(weights, list(table.columns),
                                 name=f"weight_blocks_{universe}")
 
 
@@ -191,6 +205,7 @@ def main():
     args = ap.parse_args()
 
     if args.from_results:
+        print(blocks_from_results("sector"))
         print(permutation("u15", []))
         print(budget("sector", []))
         for u in ("sector", "broad"):

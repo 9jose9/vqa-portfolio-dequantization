@@ -25,9 +25,9 @@ Usage:
 """
 from __future__ import annotations
 
+import argparse
 import sys
 import time
-import warnings
 from pathlib import Path
 
 import numpy as np
@@ -44,8 +44,9 @@ from vqaudit.optimise import optimise  # noqa: E402
 from vqaudit.shots import sample_readout  # noqa: E402
 from vqaudit.strategies import baseline_strategy  # noqa: E402
 from vqaudit.weights import equal_weight_fraction, expvals_to_weights  # noqa: E402
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings  # noqa: E402
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 UNIVERSES = ["sector", "broad"]
 NOISE_LEVELS = [0.0, 0.05, 0.40]
@@ -83,7 +84,7 @@ def measure(prices, years, weights_fn):
 
 
 def sweep(universe: str, iu: int, quick: bool) -> tuple[pd.DataFrame, float]:
-    previous = pd.read_csv(ROOT / "results" / f"noise_sweep_{universe}.csv")
+    previous = pd.read_csv(RESULTS_DIR / f"noise_sweep_{universe}.csv")
     prices = load(universe)
     years = list(range(2025 - int(previous["years"].iloc[0]), 2025))
     if quick:
@@ -173,7 +174,12 @@ def predictions(df: pd.DataFrame) -> None:
 
 
 def main() -> None:
-    quick = "--quick" in sys.argv
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--quick", action="store_true",
+                    help="reduced run that writes nothing")
+    args = ap.parse_args()
+    quick = args.quick
     for iu, universe in enumerate(UNIVERSES):
         if quick and universe != "sector":
             continue
@@ -191,7 +197,7 @@ def main() -> None:
             continue
         print("PREDICTIONS")
         predictions(df)
-        df.to_csv(ROOT / "results" / f"finite_shots_{universe}.csv", index=False)
+        df.to_csv(RESULTS_DIR / f"finite_shots_{universe}.csv", index=False)
         print(f"written results/finite_shots_{universe}.csv")
         print()
 

@@ -18,9 +18,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
-import warnings
 
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -29,8 +27,9 @@ from vqaudit.ansatz import classical_cosine, classical_tanh, paper_closed_form
 from vqaudit.baselines import annual_moments
 from vqaudit.data import load
 from vqaudit.optimisers import optimise_with
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 ARMS = {
     "vqc_L1_chain": paper_closed_form,
@@ -85,7 +84,7 @@ def main():
           f"{1 + 100 * (2 * n + 1)}")
     print()
 
-    path = Path(f"results/effort_sweep_{args.universe}.csv")
+    path = RESULTS_DIR / f"effort_sweep_{args.universe}.csv"
     rows, done = [], set()
     if path.exists():
         previous = pd.read_csv(path)

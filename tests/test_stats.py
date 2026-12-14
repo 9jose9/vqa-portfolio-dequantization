@@ -53,7 +53,8 @@ def test_bootstrap_ci_is_wider_under_autocorrelation():
     ar = np.zeros(300)
     for t in range(1, 300):
         ar[t] = 0.8 * ar[t - 1] + rng.normal()
-    width = lambda x: np.diff(stationary_bootstrap_ci(x, n_boot=600, seed=1))[0]
+    def width(x):
+        return np.diff(stationary_bootstrap_ci(x, n_boot=600, seed=1))[0]
     assert width(ar) > width(iid)
 
 

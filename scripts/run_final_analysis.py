@@ -20,8 +20,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import warnings
-from pathlib import Path
 
 import pandas as pd
 
@@ -35,8 +33,9 @@ from vqaudit.deflation import (average_off_diagonal, critical_z, deflated_pvalue
 from vqaudit.sharpe_test import sharpe_difference_test
 from vqaudit.stats import holm_by_family, paired_test, stationary_bootstrap_ci
 from vqaudit.strategies import baseline_strategy, vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 BASELINES = ["equal_weight", "max_sharpe", "min_variance", "risk_parity", "inverse_vol"]
 
@@ -98,7 +97,7 @@ def main():
                          "by default read from results/configuration_ledger.json")
     args = ap.parse_args()
 
-    ledger_path = Path("results/configuration_ledger.json")
+    ledger_path = RESULTS_DIR / "configuration_ledger.json"
     if args.n_configs is not None:
         n_configs = args.n_configs
     elif ledger_path.exists():
@@ -158,7 +157,7 @@ def main():
     # Only the rows of the universes recomputed here are replaced; the
     # `generated` column shows when each row was produced, because a table that
     # accumulates across runs can mix versions of the code.
-    path = Path(f"results/final_analysis_{int(args.cost_bps)}bps.csv")
+    path = RESULTS_DIR / f"final_analysis_{int(args.cost_bps)}bps.csv"
     if path.exists():
         previous = pd.read_csv(path)
         kept = previous[~previous["universe"].isin(args.universes)]

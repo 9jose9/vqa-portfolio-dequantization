@@ -1,8 +1,9 @@
-"""Figures added in revision R1 (rate table of the effort sweep, per-draw
-correlations of the size sweep, deflated threshold, Jacobian at pi/2). It only
-reads results/; it launches no experiment.
+"""Figures quoted in the article that no table of results/ holds directly: the
+rate table of the effort sweep, the per-draw correlations of the size sweep, the
+deflated threshold, the Jacobian at pi/2 and the summary of the optimum over the
+reachable set. It only reads results/; it launches no experiment.
 
-Usage: python scripts/report_revision_r1.py
+Usage: python scripts/report_from_results.py
 """
 import sys
 from pathlib import Path
@@ -13,14 +14,15 @@ import pandas as pd
 from scipy import stats
 
 from vqaudit.deflation import critical_z, effective_trials
+from vqaudit.paths import RESULTS_DIR
 
-R = 'results/'
+R = RESULTS_DIR
 print('== deflation')
 for n in (1040, 1313, 1917, 2045):
     print(n, 'critical 5%%: %.4f' % critical_z(n, 0.2721, 0.05), 'indep. equiv.: %.1f' % effective_trials(n, 0.2721))
 
 print('== effort sweep: distribution of the 126 configurations by arm')
-e = pd.read_csv(R + 'effort_sweep_sector.csv')
+e = pd.read_csv(R / 'effort_sweep_sector.csv')
 best_ctrl = e[e.arm != 'vqc_L1_chain'].mean_cost.min()
 print('best control', best_ctrl)
 for arm, g in e.groupby('arm'):
@@ -39,7 +41,7 @@ for arm in ('control_cosine', 'control_tanh'):
         print('  ', k, len(g), round(g.mean_cost.median(), 4), (g.mean_cost <= best_ctrl + 1e-2).sum())
 
 print('== size sweep')
-s = pd.read_csv(R + 'size_sweep_broad.csv')
+s = pd.read_csv(R / 'size_sweep_broad.csv')
 print(s.arm.unique(), s.draw.unique(), sorted(s.n.unique()))
 piv = s.pivot_table(index=['draw', 'n'], columns='arm', values='aggregate_sharpe')
 frac = s[s.arm == 'vqa'].set_index(['draw', 'n']).equal_weight_share
@@ -64,7 +66,7 @@ for d in sorted(s.draw.unique()):
 print('cells (40): vqa>mv', int((piv.vqa > piv.min_variance).sum()), ' vqa>1n', int((piv.vqa > piv.equal_weight).sum()))
 
 print('== power')
-print(pd.read_csv(R + 'power_analysis.csv').round(4).to_string())
+print(pd.read_csv(R / 'power_analysis.csv').round(4).to_string())
 
 print('== Jacobian at pi/2')
 n = 5
@@ -85,7 +87,7 @@ print('dw/dtheta\n', Jw.round(6), ' expected column 1:', (n - 1) / n**2, -1 / n*
 # ---------------------------------------------------------------------------
 def reachable_optimum():
     import pandas as pd
-    d = pd.read_csv(ROOT_R1 / 'results' / 'reachable_optimum_sector.csv')
+    d = pd.read_csv(RESULTS_DIR / 'reachable_optimum_sector.csv')
     print()
     print('REACHABLE OPTIMUM, sector,', len(d), 'windows; excluded',
           int(d.excluded_no_positive_return.sum()))
@@ -116,6 +118,4 @@ def reachable_optimum():
 
 
 if __name__ == '__main__':
-    from pathlib import Path
-    ROOT_R1 = Path(__file__).resolve().parent.parent
     reachable_optimum()

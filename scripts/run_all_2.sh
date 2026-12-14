@@ -41,7 +41,7 @@ run "ledger"            scripts/build_ledger.py
 run "final_0bps"        scripts/run_final_analysis.py --cost-bps 0
 run "final_10bps"       scripts/run_final_analysis.py --cost-bps 10
 
-# ---- Redo the 2016 backtests that the availability run overwrote.
+# ---- The 2016-2024 backtests at zero cost, next to those from 2018.
 run "backtest_2016_0"   scripts/run_backtest.py --universes u5 u10 u15 \
                         --seeds 42 0 1 2 3 --cost-bps 0
 

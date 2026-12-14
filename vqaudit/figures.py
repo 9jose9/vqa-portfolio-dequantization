@@ -6,15 +6,15 @@ should go.
 """
 from __future__ import annotations
 
-from pathlib import Path
-
 import matplotlib
 import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-FIG_DIR = Path(__file__).resolve().parent.parent / "figures"
+from vqaudit.paths import FIGURES_DIR  # noqa: E402
+
+FIG_DIR = FIGURES_DIR
 
 # Sober palette, legible in greyscale, which is how it gets printed.
 INK = "#1a1a1a"
@@ -209,7 +209,8 @@ def figure_noise_collapse(levels, fraction, sharpe, equal_sharpe,
     ax.plot(x, fraction, "o-", color=ACCENT, linewidth=1.5, markersize=4)
     ax.axhline(1.0, color=MUTED, linestyle=":", linewidth=1.1)
     ax.text(0, 1.0, " equal weight", fontsize=7.5, va="bottom", color=MUTED)
-    ax.set_xticks(x); ax.set_xticklabels(labels)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
     ax.set_ylim(0, 1.08)
     ax.set_xlabel("depolarising noise p\n(categorical positions, not to scale)")
     ax.set_ylabel("fraction of the way to 1/N")
@@ -220,7 +221,8 @@ def figure_noise_collapse(levels, fraction, sharpe, equal_sharpe,
     # from left to right, any legend box lands on top of the data.
     bx.text(0.02, equal_sharpe, " equal weight", fontsize=7.5, va="bottom",
             color=MUTED)
-    bx.set_xticks(x); bx.set_xticklabels(labels)
+    bx.set_xticks(x)
+    bx.set_xticklabels(labels)
     bx.set_xlabel("depolarising noise p\n(categorical positions, not to scale)")
     bx.set_ylabel("aggregate Sharpe")
 

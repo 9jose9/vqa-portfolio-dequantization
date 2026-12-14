@@ -22,9 +22,7 @@ structure. Not the circuit.
 from __future__ import annotations
 
 import argparse
-import warnings
 
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -32,8 +30,9 @@ import pandas as pd
 from vqaudit.backtest import run_years, summarise
 from vqaudit.data import load
 from vqaudit.strategies import baseline_strategy, vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 # Classes of the broad universe, by construction of the ticker.
 CLASSES = {
@@ -129,7 +128,7 @@ def main():
     # Results are saved AFTER EACH evaluation, as in `run_ansatz_sweep`. There
     # are forty-four backtests of thirty-two assets, a good half hour, and
     # writing only at the end means losing everything on any interruption.
-    path = Path(f"results/ordering_mechanism_{args.universe}.csv")
+    path = RESULTS_DIR / f"ordering_mechanism_{args.universe}.csv"
     rows, done = [], set()
     if path.exists():
         previous = pd.read_csv(path)

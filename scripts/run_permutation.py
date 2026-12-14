@@ -17,7 +17,6 @@ distinguish methods: it distinguishes orderings of the alphabet.
 from __future__ import annotations
 
 import argparse
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -25,8 +24,9 @@ import pandas as pd
 from vqaudit.backtest import run_years, summarise
 from vqaudit.data import load
 from vqaudit.strategies import baseline_strategy, vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 
 def permuted_run(prices, years, n_perm, seed=0):
@@ -58,7 +58,7 @@ def main():
     print()
 
     df = permuted_run(prices, years, args.n_perm)
-    df.to_csv(f"results/permutation_{args.universe}.csv", index=False)
+    df.to_csv(RESULTS_DIR / f"permutation_{args.universe}.csv", index=False)
 
     alpha = df.iloc[0]
     rest = df.iloc[1:]

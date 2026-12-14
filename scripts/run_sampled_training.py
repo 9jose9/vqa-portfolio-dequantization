@@ -25,9 +25,9 @@ Usage:
 from __future__ import annotations
 
 import multiprocessing
+import argparse
 import sys
 import time
-import warnings
 from pathlib import Path
 
 import numpy as np
@@ -44,8 +44,9 @@ from vqaudit.optimise import optimise  # noqa: E402
 from vqaudit.shots import (exact_readout_batch, optimise_with_shift_rule,  # noqa: E402
                            sample_readout_batch)
 from vqaudit.weights import equal_weight_fraction, expvals_to_weights  # noqa: E402
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings  # noqa: E402
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 UNIVERSES = ["sector", "broad"]
 NOISE_LEVELS = [0.0, 0.40]
@@ -87,7 +88,7 @@ def exact_weights(p: float):
 
 
 def years_of(universe: str, quick: bool) -> list[int]:
-    previous = pd.read_csv(ROOT / "results" / f"finite_shots_{universe}.csv")
+    previous = pd.read_csv(RESULTS_DIR / f"finite_shots_{universe}.csv")
     first, last = (int(a) for a in previous["years"].iloc[0].split("-"))
     years = list(range(first, last + 1))
     return years[-3:] if quick else years
@@ -118,7 +119,7 @@ def cell(task) -> dict:
 def check(task) -> float:
     """The shift rule on exact readouts must reproduce the exact reference."""
     universe, p = task
-    previous = pd.read_csv(ROOT / "results" / f"finite_shots_{universe}.csv")
+    previous = pd.read_csv(RESULTS_DIR / f"finite_shots_{universe}.csv")
     saved = previous[(previous.strategy == "exact") & np.isclose(previous.p, p)].iloc[0]
 
     def exact_shift(window):
@@ -149,7 +150,7 @@ def sweep(universe: str, iu: int, quick: bool, pool) -> tuple[pd.DataFrame, floa
 
 
 def predictions(universe: str, df: pd.DataFrame) -> None:
-    previous = pd.read_csv(ROOT / "results" / f"finite_shots_{universe}.csv")
+    previous = pd.read_csv(RESULTS_DIR / f"finite_shots_{universe}.csv")
     exact = previous[previous.strategy == "exact"].set_index("p")
     readout = (previous[previous.strategy == "sampled"]
                .groupby(["p", "shots"])[COLUMNS].mean())
@@ -180,8 +181,15 @@ def predictions(universe: str, df: pd.DataFrame) -> None:
 
 
 def main() -> None:
-    quick = "--quick" in sys.argv
-    workers = int(sys.argv[sys.argv.index("--workers") + 1]) if "--workers" in sys.argv else 1
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--quick", action="store_true",
+                    help="reduced run that writes nothing")
+    ap.add_argument("--workers", type=int, default=1,
+                    help="number of worker processes")
+    args = ap.parse_args()
+    quick = args.quick
+    workers = args.workers
     pool = multiprocessing.Pool(workers)
     for iu, universe in enumerate(UNIVERSES[:1] if quick else UNIVERSES):
         df, discrepancy = sweep(universe, iu, quick, pool)
@@ -191,7 +199,7 @@ def main() -> None:
             continue
         print(f"{universe}: shift rule on exact readouts against the exact reference, "
               f"max discrepancy {discrepancy:.2e}")
-        df.to_csv(ROOT / "results" / f"sampled_training_{universe}.csv", index=False)
+        df.to_csv(RESULTS_DIR / f"sampled_training_{universe}.csv", index=False)
         predictions(universe, df)
 
 

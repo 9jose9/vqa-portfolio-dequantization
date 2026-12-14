@@ -10,9 +10,10 @@ row as soon as one asset is missing.
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
 import pandas as pd
+
+from vqaudit.paths import DATA_DIR
 
 UNIVERSES: dict[str, list[str]] = {
     "u5": ["VOO", "VXUS", "BND", "BNDX", "GLD"],
@@ -46,7 +47,6 @@ UNIVERSES: dict[str, list[str]] = {
                "XLK", "XLP", "XLU", "XLV", "XLY"],
 }
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 # Start of each request, consistent with the first row of the snapshot whose

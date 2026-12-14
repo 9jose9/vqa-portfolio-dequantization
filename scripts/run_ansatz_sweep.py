@@ -14,9 +14,7 @@ simplex) is supported empirically as well as structurally.
 from __future__ import annotations
 
 import argparse
-import warnings
 
-from pathlib import Path
 
 import pandas as pd
 
@@ -25,8 +23,9 @@ from vqaudit.backtest import run_years, summarise
 from vqaudit.data import load
 from vqaudit.strategies import (baseline_strategy, fast_layered_vqa_strategy,
                                 vqa_strategy)
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 
 def main():
@@ -57,7 +56,7 @@ def main():
     # circuits costs on the order of an hour per configuration, and a version
     # that only wrote on completion would force all the work done to be
     # discarded if the run had to be interrupted.
-    path = Path(f"results/ansatz_sweep_{args.universe}.csv")
+    path = RESULTS_DIR / f"ansatz_sweep_{args.universe}.csv"
     done = set()
     rows = []
     if path.exists():
@@ -81,7 +80,8 @@ def main():
                                          float_format=lambda v: f"{v:9.4f}")
     )
 
-    pick = lambda prefix: df[df["strategy"].str.startswith(prefix)]["aggregate_sharpe"].max()
+    def pick(prefix):
+        return df[df["strategy"].str.startswith(prefix)]["aggregate_sharpe"].max()
     print()
     print(f"best circuit           : {pick('vqc'):.4f}")
     print(f"best classical control : {pick('control'):.4f}")

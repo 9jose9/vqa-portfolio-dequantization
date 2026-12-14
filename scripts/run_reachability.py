@@ -18,8 +18,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import warnings
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -35,8 +33,9 @@ from vqaudit.optimise import negative_sharpe
 from vqaudit.reach import (feasible_interval, is_reachable, reachable_fraction,
                            reachable_fraction_bruteforce)
 from vqaudit.weights import expvals_to_weights
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 SIZES = [3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 32]
 
@@ -137,7 +136,7 @@ def main() -> None:
     ap.add_argument("--rescue-restarts", type=int, default=250)
     args = ap.parse_args()
 
-    output = Path("results")
+    output = RESULTS_DIR
     output.mkdir(exist_ok=True)
 
     print("REACHABLE FRACTION OF THE SIMPLEX")

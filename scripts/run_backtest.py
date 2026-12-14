@@ -14,7 +14,6 @@ diversified by definition is not an extra: it is the test of the hypothesis.
 from __future__ import annotations
 
 import argparse
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -23,8 +22,9 @@ from vqaudit.backtest import run_years, summarise
 from vqaudit.data import first_complete_year, load, window_shrinkage
 from vqaudit.stats import (holm_bonferroni, paired_test, sharpe_standard_error)
 from vqaudit.strategies import baseline_strategy, vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 BASELINE_NAMES = ["equal_weight", "max_sharpe", "min_variance", "risk_parity", "inverse_vol"]
 
@@ -106,12 +106,12 @@ def main():
             se = sharpe_standard_error(monthly[name][:12])
             print(f"  {name:16s} {se:.3f}")
 
-        # The year range goes in the file name. Without it, the run that respects
-        # data availability overwrote the one starting in 2016, because both use
-        # zero cost.
+        # The year range goes in the file name, so that the run that respects
+        # data availability and the one starting in 2016 do not share a file:
+        # both use zero cost.
         df.to_csv(
-            f"results/backtest_{universe}_{int(args.cost_bps)}bps"
-            f"_{years[0]}_{years[-1]}.csv", index=False)
+            RESULTS_DIR / (f"backtest_{universe}_{int(args.cost_bps)}bps"
+                           f"_{years[0]}_{years[-1]}.csv"), index=False)
 
 
 if __name__ == "__main__":

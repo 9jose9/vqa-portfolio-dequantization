@@ -17,9 +17,7 @@ be measured.
 from __future__ import annotations
 
 import argparse
-import warnings
 
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -33,8 +31,9 @@ from vqaudit.sharpe_test import sharpe_difference_test
 from vqaudit.stats import holm_bonferroni
 from vqaudit.strategies import baseline_strategy
 from vqaudit.weights import equal_weight_fraction
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 READOUTS = {
     "vqc_L1_chain": paper_closed_form,
@@ -70,7 +69,7 @@ def main():
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 0, 1])
     args = ap.parse_args()
 
-    sweep = pd.read_csv(f"results/effort_sweep_{args.universe}.csv")
+    sweep = pd.read_csv(RESULTS_DIR / f"effort_sweep_{args.universe}.csv")
     prices = load(args.universe)
     years = list(range(first_complete_year(prices), 2025))
 
@@ -86,9 +85,9 @@ def main():
               f"restarts {int(row['restarts'])}")
     print()
 
-    path = Path(f"results/effort_stage2_{args.universe}.csv")
+    path = RESULTS_DIR / f"effort_stage2_{args.universe}.csv"
     rows, series, done = [], {}, set()
-    npz = Path(f"results/effort_stage2_series_{args.universe}.npz")
+    npz = RESULTS_DIR / f"effort_stage2_series_{args.universe}.npz"
     if path.exists() and npz.exists():
         rows = pd.read_csv(path).to_dict("records")
         series = {k: v for k, v in np.load(npz).items()}

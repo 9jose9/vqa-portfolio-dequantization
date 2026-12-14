@@ -24,9 +24,9 @@ Usage:
 """
 from __future__ import annotations
 
+import argparse
 import sys
 import time
-import warnings
 from pathlib import Path
 
 import numpy as np
@@ -43,8 +43,9 @@ from vqaudit.data import load  # noqa: E402
 from vqaudit.optimise import optimise  # noqa: E402
 from vqaudit.reach import feasible_interval  # noqa: E402
 from vqaudit.reach_optimum import reachable_optimum, simplex_optimum  # noqa: E402
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings  # noqa: E402
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 UNIVERSE = "sector"
 N_WINDOWS = 40
@@ -60,14 +61,19 @@ def _reachable_with(weights: np.ndarray, tol: float) -> bool:
 
 
 def main() -> None:
-    previous = pd.read_csv(ROOT / "results" / f"reachability_windows_{UNIVERSE}.csv")
+    previous = pd.read_csv(RESULTS_DIR / f"reachability_windows_{UNIVERSE}.csv")
     prices = load(UNIVERSE)
     n = prices.shape[1]
     vs = windows(prices, N_WINDOWS)
     assert len(vs) == len(previous), "the windows do not match those already stored"
 
     rows = []
-    quick = "--quick" in sys.argv
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--quick", action="store_true",
+                    help="reduced run that writes nothing")
+    args = ap.parse_args()
+    quick = args.quick
     for k, (label, mu, cov) in enumerate(vs):
         assert label == previous.end[k]
         if quick and k >= 2:
@@ -111,7 +117,7 @@ def main() -> None:
               f"  ({time.time() - t0:.0f} s)", flush=True)
 
     df = pd.DataFrame(rows)
-    output = ROOT / "results" / f"reachable_optimum_{UNIVERSE}.csv"
+    output = RESULTS_DIR / f"reachable_optimum_{UNIVERSE}.csv"
     if quick:
         print("--quick mode: no file is written")
         return

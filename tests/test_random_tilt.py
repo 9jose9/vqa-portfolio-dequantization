@@ -30,8 +30,9 @@ def test_zero_strength_is_exactly_equal_weight():
 
 def test_distance_grows_with_strength():
     rng = np.random.default_rng(1)
-    mean = lambda s: np.mean([distance_to_equal_weight(tilted_portfolio(12, s, rng))
-                              for _ in range(400)])
+    def mean(s):
+        return np.mean([distance_to_equal_weight(tilted_portfolio(12, s, rng))
+                                  for _ in range(400)])
     distances = [mean(s) for s in (0.2, 0.5, 1.0, 2.0)]
     assert all(np.diff(distances) > 0)
 

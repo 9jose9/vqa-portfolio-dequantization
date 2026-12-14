@@ -92,7 +92,8 @@ def optimise(
     matches that of `qml.numpy.random.seed(seed); qml.numpy.random.randn`,
     which is what the audited notebook does.
     """
-    cost = lambda t: negative_sharpe(expvals_to_weights(readout(t)), mu, cov)
+    def cost(t):
+        return negative_sharpe(expvals_to_weights(readout(t)), mu, cov)
 
     theta = np.random.RandomState(seed).randn(n_params)
     m = np.zeros(n_params)

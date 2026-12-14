@@ -12,13 +12,13 @@ It writes nothing. It needs the price data.
 from __future__ import annotations
 
 import time
-import warnings
 
 from vqaudit.data import load
 from vqaudit.strategies import vqa_strategy
 from vqaudit.strong_vqa import order_invariance_error, strong_vqa_strategy
+from vqaudit.paths import quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 
 def main():

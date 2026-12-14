@@ -1,4 +1,4 @@
-"""Two checks from revision R1 that need the monthly series.
+"""Two checks that need the monthly series of the final analysis.
 
 `run_final_analysis.py` does not save the series, only their statistics, and
 running it again rewrites `results/final_analysis_*.csv`. This script
@@ -14,8 +14,8 @@ saved.
    Output: `results/block_deflation_<count>.json`. The count is in the name so
    that a later ledger does not overwrite the threshold of an earlier one.
 
-2. **Turnover measured against the drifted portfolio.** A reviewer asks that
-   the net-return tables use realised turnover (`track_drift=True`) and not
+2. **Turnover measured against the drifted portfolio.** The net-return
+   tables should use realised turnover (`track_drift=True`) and not
    turnover measured against the previous month's target. At 10 bp the 45 arms
    are recomputed both ways: Sharpe, mean turnover, Ledoit-Wolf test against
    1/N and Holm by universe. With `track_drift=False` it must reproduce
@@ -30,15 +30,15 @@ measured, so they are computed once per window and reused across the three
 passes.
 
 Usage:
-    python scripts/run_revision_checks.py
-    python scripts/run_revision_checks.py --quick   # u5 only, writes nothing
+    python scripts/run_block_deflation_and_drift.py
+    python scripts/run_block_deflation_and_drift.py --quick   # u5 only, writes nothing
 """
 from __future__ import annotations
 
 import json
+import argparse
 import sys
 import time
-import warnings
 from pathlib import Path
 
 import pandas as pd
@@ -57,12 +57,13 @@ from vqaudit.deflation import (average_off_diagonal, critical_z,  # noqa: E402
                                pairwise_correlation_matrix)
 from vqaudit.sharpe_test import sharpe_difference_test  # noqa: E402
 from vqaudit.strategies import baseline_strategy, vqa_strategy  # noqa: E402
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings  # noqa: E402
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 UNIVERSES = ["u5", "u10", "u15", "sector", "broad"]
 SEEDS = [42, 0, 1, 2, 3]
-RHO_DEL_LOG = 0.2721
+RHO_FROM_LOG = 0.2721
 
 
 def memoised(fn):
@@ -80,9 +81,19 @@ def memoised(fn):
 
 
 def main() -> None:
-    quick = "--quick" in sys.argv
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--quick", action="store_true",
+                    help="reduced run that writes nothing")
+    ap.add_argument("--n-configs", type=int, nargs="+", default=None,
+                    help="ledger counts to deflate by, one output file each; by "
+                         "default the total of results/configuration_ledger.json. "
+                         "Earlier counts reproduce the files stored for them")
+    args = ap.parse_args()
+    quick = args.quick
     universes = ["u5"] if quick else UNIVERSES
-    n_configs = int(json.loads((ROOT / "results" / "configuration_ledger.json").read_text())["total"])
+    counts = args.n_configs or [int(json.loads(
+        (RESULTS_DIR / "configuration_ledger.json").read_text())["total"])]
 
     diff_0bps, z_0bps, rows = {}, {}, []
     for universe in universes:
@@ -129,7 +140,7 @@ def main() -> None:
     df = pd.concat(parts, ignore_index=True)
 
     # ---------------------------------------------- reproduces what was saved
-    previous10 = pd.read_csv(ROOT / "results" / "final_analysis_10bps.csv")
+    previous10 = pd.read_csv(RESULTS_DIR / "final_analysis_10bps.csv")
     previous10 = previous10[previous10.universe.isin(universes)]
     undrifted = df[(~df.track_drift.astype(bool)) & (df.strategy != "equal_weight")]
     merged = previous10.merge(undrifted, on=["universe", "strategy"], suffixes=("_prev", ""))
@@ -140,7 +151,7 @@ def main() -> None:
     print("  max |p - p_prev|:", float((merged.p_ledoit_wolf - merged.p_ledoit_wolf_prev).abs().max()))
     print("  Holm identical:", bool((merged.holm_rejects == merged.holm_rejects_prev).all()))
 
-    previous0 = pd.read_csv(ROOT / "results" / "final_analysis_0bps.csv")
+    previous0 = pd.read_csv(RESULTS_DIR / "final_analysis_0bps.csv")
     previous0 = previous0[previous0.universe.isin(universes)]
     z_prev = {f"{u}:{e}": z for u, e, z in zip(previous0.universe, previous0.strategy, previous0.z_sharpe)}
     print("REPRODUCTION of final_analysis_0bps.csv")
@@ -165,32 +176,37 @@ def main() -> None:
     if quick:
         print("--quick mode: no file is written and the blocks are not computed")
         return
-    df.to_csv(ROOT / "results" / "drift_robustness_10bps.csv", index=False)
+    df.to_csv(RESULTS_DIR / "drift_robustness_10bps.csv", index=False)
 
     # ------------------------------------------------------------ blocks
     corr, _ = pairwise_correlation_matrix(diff_0bps)
     rho = average_off_diagonal(corr)
     best = max(z_0bps, key=lambda k: z_0bps[k])
+    assert abs(rho - RHO_FROM_LOG) < 5e-4, "the mean correlation does not reproduce that of the log"
+    for n_configs in counts:
+        block_deflation(n_configs, corr, rho, best, z_0bps[best], len(diff_0bps))
+
+
+def block_deflation(n_configs, corr, rho, best, best_z, n_series) -> None:
     maxima = empirical_max_distribution(corr, n_configs, n_draws=40_000, seed=0)
     output = {
-        "series": len(diff_0bps),
+        "series": n_series,
         "configurations": n_configs,
         "mean_correlation": rho,
-        "mean_correlation_from_log": RHO_DEL_LOG,
-        "best_statistic": {"key": best, "z": z_0bps[best]},
+        "mean_correlation_from_log": RHO_FROM_LOG,
+        "best_statistic": {"key": best, "z": best_z},
         "equicorrelated_threshold_5pct": critical_z(n_configs, rho, 0.05),
         "block_threshold_5pct": empirical_critical_z(maxima, 0.05),
-        "block_deflated_p": empirical_deflated_pvalue(z_0bps[best], maxima),
+        "block_deflated_p": empirical_deflated_pvalue(best_z, maxima),
         "draws": 40_000,
         "seed": 0,
         "blocks_at_1040_from_log": 4.0981,
     }
-    (ROOT / "results" / f"block_deflation_{n_configs}.json").write_text(
+    (RESULTS_DIR / f"block_deflation_{n_configs}.json").write_text(
         json.dumps(output, indent=2))
     print()
     print("BLOCK ESTIMATOR")
     print(json.dumps(output, indent=2))
-    assert abs(rho - RHO_DEL_LOG) < 5e-4, "the mean correlation does not reproduce that of the log"
 
 
 if __name__ == "__main__":

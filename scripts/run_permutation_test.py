@@ -25,7 +25,6 @@ procedure without the same alphabet would land.
 from __future__ import annotations
 
 import argparse
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -35,8 +34,9 @@ from vqaudit.data import first_complete_year, load
 from vqaudit.sharpe_test import sharpe_difference_test
 from vqaudit.stats import paired_test, stationary_bootstrap_ci
 from vqaudit.strategies import baseline_strategy, vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 
 def monthly_series(prices, years, strategy):
@@ -79,7 +79,7 @@ def main():
 
     observed, permuted = series[0], np.array(series[1:])
     table = pd.DataFrame(summaries)
-    table.to_csv(f"results/permtest_{args.universe}.csv", index=False)
+    table.to_csv(RESULTS_DIR / f"permtest_{args.universe}.csv", index=False)
 
     # --- Question 1: is the original order special?
     obs_stat = float((observed - reference).mean())

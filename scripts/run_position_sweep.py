@@ -24,9 +24,7 @@ Neither rescues the class-grouping hypothesis, which is already falsified.
 from __future__ import annotations
 
 import argparse
-import warnings
 
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -34,8 +32,9 @@ import pandas as pd
 from vqaudit.backtest import run_years, summarise
 from vqaudit.data import load
 from vqaudit.strategies import baseline_strategy, vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 BLOCK = ["IWM", "QQQ", "SPY"]
 
@@ -75,7 +74,7 @@ def main():
     print(f"the alphabetical order places it at position {alphabetical_position}")
     print()
 
-    path = Path(f"results/position_sweep_{args.universe}.csv")
+    path = RESULTS_DIR / f"position_sweep_{args.universe}.csv"
     rows, done = [], set()
     if path.exists():
         previous = pd.read_csv(path)

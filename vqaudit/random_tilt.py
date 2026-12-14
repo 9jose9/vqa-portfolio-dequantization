@@ -40,9 +40,10 @@ def calibrate_strength(n: int, target_l1: float, seed: int = 0,
     far from 1/N, one guided by the data and the other not.
     """
     rng = np.random.default_rng(seed)
-    mean_l1 = lambda s: float(np.mean(
-        [distance_to_equal_weight(tilted_portfolio(n, s, rng)) for _ in range(n_draws)]
-    ))
+    def mean_l1(s):
+        return float(np.mean(
+            [distance_to_equal_weight(tilted_portfolio(n, s, rng)) for _ in range(n_draws)]
+        ))
 
     lo, hi = 0.0, 1.0
     while mean_l1(hi) < target_l1:

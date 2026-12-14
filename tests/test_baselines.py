@@ -31,7 +31,8 @@ def test_min_variance_beats_the_others_in_sample_variance():
     in-sample variance, the optimiser is wrong."""
     r = _returns()
     _, cov = annual_moments(r)
-    var = lambda w: w @ cov @ w
+    def var(w):
+        return w @ cov @ w
     w_min, _ = min_variance(r)
     for other in (equal_weight, max_sharpe, risk_parity, inverse_volatility):
         w, _ = other(r)
@@ -41,7 +42,8 @@ def test_min_variance_beats_the_others_in_sample_variance():
 def test_max_sharpe_beats_the_others_in_sample_sharpe():
     r = _returns()
     mu, cov = annual_moments(r)
-    sharpe = lambda w: (w @ mu) / np.sqrt(w @ cov @ w)
+    def sharpe(w):
+        return (w @ mu) / np.sqrt(w @ cov @ w)
     w_best, _ = max_sharpe(r)
     for other in (equal_weight, min_variance, risk_parity):
         w, _ = other(r)

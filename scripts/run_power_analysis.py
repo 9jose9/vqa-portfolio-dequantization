@@ -7,8 +7,6 @@ large there, it is larger still in the universes of the article.
 from __future__ import annotations
 
 import json
-import warnings
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -17,14 +15,15 @@ from vqaudit.backtest import run_years
 from vqaudit.data import first_complete_year, load
 from vqaudit.power import summarise
 from vqaudit.strategies import baseline_strategy, vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 BASELINES = ["max_sharpe", "min_variance", "risk_parity", "inverse_vol"]
 
 
 def main():
-    declaration = json.loads(Path("results/threshold_sector.json").read_text())
+    declaration = json.loads((RESULTS_DIR / "threshold_sector.json").read_text())
     thresholds = {
         "nominal": float(declaration["undeflated_threshold_z"]),
         "deflated": float(declaration["deflated_threshold_z"]),
@@ -53,7 +52,7 @@ def main():
             print(f"  {universe:9s} {name:12s} done")
 
     df = pd.DataFrame(rows)
-    df.to_csv("results/power_analysis.csv", index=False)
+    df.to_csv(RESULTS_DIR / "power_analysis.csv", index=False)
 
     print()
     print(f"{'universe':10s} {'strategy':12s} {'months':>6s} {'obs diff':>9s} "

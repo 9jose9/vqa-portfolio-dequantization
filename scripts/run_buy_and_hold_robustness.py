@@ -29,9 +29,9 @@ Usage:
 """
 from __future__ import annotations
 
+import argparse
 import sys
 import time
-import warnings
 from pathlib import Path
 
 import pandas as pd
@@ -46,8 +46,9 @@ from run_realised_turnover import UNIVERSES, arms_of_the_analysis  # noqa: E402
 from vqaudit.backtest import run_years, summarise  # noqa: E402
 from vqaudit.data import first_complete_year, load  # noqa: E402
 from vqaudit.sharpe_test import sharpe_difference_test  # noqa: E402
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings  # noqa: E402
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 COSTS = {
     0: {"cost_bps": 0.0},
@@ -56,9 +57,14 @@ COSTS = {
 
 
 def main() -> None:
-    quick = "--quick" in sys.argv
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--quick", action="store_true",
+                    help="reduced run that writes nothing")
+    args = ap.parse_args()
+    quick = args.quick
     universes = ["u5"] if quick else UNIVERSES
-    saved = pd.read_csv(ROOT / "results" / "final_analysis_10bps_realised.csv")
+    saved = pd.read_csv(RESULTS_DIR / "final_analysis_10bps_realised.csv")
     saved = saved.set_index(["universe", "strategy"])["sharpe"]
 
     rows, discrepancies = [], []
@@ -134,7 +140,7 @@ def main() -> None:
         print()
         print("(--quick: nothing written)")
         return
-    df.to_csv(ROOT / "results" / "buy_and_hold_robustness.csv", index=False)
+    df.to_csv(RESULTS_DIR / "buy_and_hold_robustness.csv", index=False)
     print()
     print("written results/buy_and_hold_robustness.csv")
 

@@ -73,7 +73,8 @@ def layered_vqa_strategy(n_layers: int, entangler: str = "chain", **kw):
     """
     def strategy(window):
         n = window.shape[1]
-        readout = lambda t: layered_expvals(t, n, n_layers, entangler)
+        def readout(t):
+            return layered_expvals(t, n, n_layers, entangler)
         return vqa_strategy(readout=readout, n_params=n * n_layers, **kw)(window)
 
     return strategy

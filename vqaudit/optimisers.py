@@ -21,7 +21,6 @@ that the only difference between arms remains the readout.
 """
 from __future__ import annotations
 
-from typing import Callable
 
 import numpy as np
 
@@ -129,8 +128,8 @@ def optimise_with(
     what keeps the comparison at equal compute; and choosing by training cost,
     never by out-of-sample result, is what keeps it honest.
     """
-    cost: Callable[[np.ndarray], float] = (
-        lambda t: negative_sharpe(expvals_to_weights(readout(t)), mu, cov))
+    def cost(t: np.ndarray) -> float:
+        return (negative_sharpe(expvals_to_weights(readout(t)), mu, cov))
 
     per_restart = max(3, budget_evals // max(1, restarts))
     best = None

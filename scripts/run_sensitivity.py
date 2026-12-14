@@ -18,8 +18,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import warnings
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -29,8 +27,9 @@ from vqaudit.data import load
 from vqaudit.sharpe_test import sharpe_difference_se, sharpe_difference_test
 from vqaudit.stats import stationary_bootstrap_ci
 from vqaudit.strategies import baseline_strategy, vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 BLOCKS = [1, 3, 6, 12, 24]
 BANDWIDTHS = [1, 3, 6, 12, None]
@@ -43,7 +42,7 @@ def main():
     args = ap.parse_args()
 
     threshold = float(json.loads(
-        Path(f"results/threshold_{args.universe}.json").read_text())["deflated_threshold_z"])
+        (RESULTS_DIR / f"threshold_{args.universe}.json").read_text())["deflated_threshold_z"])
 
     prices = load(args.universe)
     years = list(range(args.first_year, 2025))
@@ -79,7 +78,7 @@ def main():
         print(f"{label:>7s} {se:13.5f} {out['statistic']:8.3f} "
               f"{str(out['statistic'] > threshold):>14s}")
 
-    pd.DataFrame(rows).to_csv(f"results/sensitivity_{args.universe}.csv", index=False)
+    pd.DataFrame(rows).to_csv(RESULTS_DIR / f"sensitivity_{args.universe}.csv", index=False)
 
     blocks = [r for r in rows if r["parameter"] == "block"]
     bands = [r for r in rows if r["parameter"] == "hac_bandwidth"]

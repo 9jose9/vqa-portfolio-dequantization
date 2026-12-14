@@ -21,7 +21,6 @@ just as happened with the asset order.
 from __future__ import annotations
 
 import argparse
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -32,8 +31,9 @@ from vqaudit.backtest import run_years, summarise
 from vqaudit.baselines import max_sharpe as scipy_max_sharpe
 from vqaudit.data import first_complete_year, load
 from vqaudit.strategies import baseline_strategy, vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 
 def pypfopt_arm(shrink=True, geometric=True):
@@ -91,7 +91,7 @@ def main():
         print(f"  {universe} done ({years[0]}-{years[-1]})")
 
     df = pd.DataFrame(rows)
-    df.to_csv("results/benchmark_robustness.csv", index=False)
+    df.to_csv(RESULTS_DIR / "benchmark_robustness.csv", index=False)
 
     pivot = df.pivot_table(index="universe", columns="strategy",
                            values="mean_annual_return") * 100

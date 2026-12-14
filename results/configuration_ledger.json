@@ -62,19 +62,19 @@
       "n": 13
     },
     "realised_turnover": {
-      "description": "5 universes x 10 arms at 10 bp with turnover after drift, without and with carry-over between years, + 2 secondary samples x 10 arms; revision R1",
+      "description": "5 universes x 10 arms at 10 bp with turnover after drift, without and with carry-over between years, + 2 secondary samples x 10 arms",
       "n": 120
     },
     "held_return": {
-      "description": "5 universes x 10 arms x 2 cost levels with the buy-and-hold return within the month; revision R1",
+      "description": "5 universes x 10 arms x 2 cost levels with the buy-and-hold return within the month",
       "n": 100
     },
     "finite_shots": {
-      "description": "2 universes x 3 depolarising levels x 4 shot levels x 16 repetitions; revision R1",
+      "description": "2 universes x 3 depolarising levels x 4 shot levels x 16 repetitions",
       "n": 384
     },
     "sampled_training": {
-      "description": "2 universes x 2 depolarising levels x 2 shot levels x 16 repetitions, training on sampled readouts; revision R1",
+      "description": "2 universes x 2 depolarising levels x 2 shot levels x 16 repetitions, training on sampled readouts",
       "n": 128
     }
   },

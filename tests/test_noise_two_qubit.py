@@ -5,14 +5,17 @@ Also the counterexample showing non-monotonicity with one-qubit noise."""
 import itertools
 import numpy as np
 
-I = np.eye(2); X = np.array([[0, 1], [1, 0]]); Y = np.array([[0, -1j], [1j, 0]]); Z = np.diag([1, -1])
-P = [I, X, Y, Z]
+ID = np.eye(2)
+X = np.array([[0, 1], [1, 0]])
+Y = np.array([[0, -1j], [1j, 0]])
+Z = np.diag([1, -1])
+P = [ID, X, Y, Z]
 
 
 def op(n, d):
     m = np.array([[1.0]])
     for q in range(n):
-        m = np.kron(m, d.get(q, I))
+        m = np.kron(m, d.get(q, ID))
     return m
 
 
@@ -22,7 +25,8 @@ def ry(t):
 
 
 def cnot(n, c, t):
-    p0 = np.diag([1, 0]); p1 = np.diag([0, 1])
+    p0 = np.diag([1, 0])
+    p1 = np.diag([0, 1])
     return op(n, {c: p0}) + op(n, {c: p1, t: X})
 
 

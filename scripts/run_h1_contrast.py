@@ -23,9 +23,7 @@ smaller than that, it is not an advantage of the circuit.
 from __future__ import annotations
 
 import argparse
-import warnings
 
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -37,8 +35,9 @@ from vqaudit.sharpe_test import sharpe_difference_test
 from vqaudit.stats import holm_bonferroni
 from vqaudit.strategies import (baseline_strategy, fast_layered_vqa_strategy,
                                 vqa_strategy)
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 CIRCUIT = "vqc_L2_chain"
 CONTROLS = ("control_cosine", "control_tanh")
@@ -73,8 +72,8 @@ def main():
 
     # Incremental saving: there are fifteen backtests and the two-layer circuit
     # costs on the order of a quarter of an hour each.
-    csv_path = Path(f"results/h1_runs_{args.universe}.csv")
-    npz_path = Path(f"results/h1_series_{args.universe}.npz")
+    csv_path = RESULTS_DIR / f"h1_runs_{args.universe}.csv"
+    npz_path = RESULTS_DIR / f"h1_series_{args.universe}.npz"
     rows, series = [], {}
     if csv_path.exists() and npz_path.exists():
         rows = pd.read_csv(csv_path).to_dict("records")

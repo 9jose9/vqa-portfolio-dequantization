@@ -16,8 +16,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import warnings
-from pathlib import Path
 
 import numpy as np
 
@@ -25,8 +23,9 @@ from vqaudit.backtest import run_years
 from vqaudit.data import first_complete_year, load
 from vqaudit.deflation import average_correlation, critical_z, effective_trials
 from vqaudit.strategies import baseline_strategy, vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 BASELINES = ["equal_weight", "max_sharpe", "min_variance", "risk_parity", "inverse_vol"]
 SEEDS = [42, 0, 1, 2, 3]
@@ -36,6 +35,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--universe", default="sector")
     ap.add_argument("--first-year", type=int, default=None)
+    ap.add_argument("--n-configs", type=int, default=None,
+                    help="count to deflate by, the contrast included; by default "
+                         "the total of results/configuration_ledger.json plus "
+                         "one. The count of the date of a stored declaration "
+                         "reproduces it")
     args = ap.parse_args()
 
     prices = load(args.universe)
@@ -55,7 +59,8 @@ def main():
     diffs = {k: v - reference for k, v in series.items() if k != "equal_weight"}
 
     rho = average_correlation(diffs)
-    n_configs = json.loads(Path("results/configuration_ledger.json").read_text())["total"] + 1
+    n_configs = args.n_configs or json.loads(
+        (RESULTS_DIR / "configuration_ledger.json").read_text())["total"] + 1
     threshold = critical_z(n_configs, rho, 0.05)
 
     declaration = {
@@ -69,7 +74,7 @@ def main():
         "undeflated_threshold_z": 1.6449,
         "metric": "Sharpe difference against 1/N, Ledoit-Wolf statistic",
     }
-    Path(f"results/threshold_{args.universe}.json").write_text(
+    (RESULTS_DIR / f"threshold_{args.universe}.json").write_text(
         json.dumps(declaration, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print()

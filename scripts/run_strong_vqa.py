@@ -9,8 +9,6 @@ from __future__ import annotations
 import argparse
 import json
 import time
-import warnings
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -21,8 +19,9 @@ from vqaudit.sharpe_test import sharpe_difference_test
 from vqaudit.stats import paired_test, stationary_bootstrap_ci
 from vqaudit.strategies import baseline_strategy, vqa_strategy
 from vqaudit.strong_vqa import order_invariance_error, strong_vqa_strategy
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 N_ORDERS = 64          # declared
 BUDGET = 400           # declared
@@ -38,7 +37,7 @@ def main():
     args = ap.parse_args()
 
     declaration = json.loads(
-        Path(f"results/threshold_{args.universe}.json").read_text())
+        (RESULTS_DIR / f"threshold_{args.universe}.json").read_text())
     threshold = float(declaration["deflated_threshold_z"])
     print(f"declared deflated threshold: z = {threshold:.4f}")
     print(f"undeflated threshold       : z = {declaration['undeflated_threshold_z']}")
@@ -97,7 +96,7 @@ def main():
         print(f"{name:16s} {lw['difference']:+11.4f} {lw['statistic']:+8.3f} "
               f"{lw['p_bootstrap']:8.4f} {str(wins):>12s}")
 
-    pd.DataFrame(results).to_csv(f"results/strong_vqa_{args.universe}.csv", index=False)
+    pd.DataFrame(results).to_csv(RESULTS_DIR / f"strong_vqa_{args.universe}.csv", index=False)
 
     # ---------------------------------------------- what is reported regardless
     strong_diff = series["vqa_strong"] - reference

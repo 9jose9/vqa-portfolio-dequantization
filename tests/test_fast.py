@@ -70,8 +70,12 @@ def test_the_fast_optimiser_reproduces_the_slow_one(budget):
 def test_the_fast_optimiser_is_faster():
     import time
     mu, cov = _problem(n_assets=15)
-    t0 = time.perf_counter(); optimise_fast(15, mu, cov, budget=200); fast = time.perf_counter() - t0
-    t0 = time.perf_counter(); optimise(paper_closed_form, 15, mu, cov, budget=200); slow = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    optimise_fast(15, mu, cov, budget=200)
+    fast = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    optimise(paper_closed_form, 15, mu, cov, budget=200)
+    slow = time.perf_counter() - t0
     assert fast < slow, f"fast {fast:.3f}s versus slow {slow:.3f}s"
 
 

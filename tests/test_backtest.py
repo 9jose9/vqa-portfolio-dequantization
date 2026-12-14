@@ -41,7 +41,8 @@ def test_costs_reduce_returns_when_there_is_turnover():
     costs must bite."""
     prices = _prices()
     rng = np.random.default_rng(1)
-    churn = lambda w: (rng.dirichlet(np.ones(w.shape[1])), False)
+    def churn(w):
+        return (rng.dirichlet(np.ones(w.shape[1])), False)
 
     free = run_year(prices, 2018, churn, cost_bps=0.0)
     rng = np.random.default_rng(1)

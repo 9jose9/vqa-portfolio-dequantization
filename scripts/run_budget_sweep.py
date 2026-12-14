@@ -12,7 +12,6 @@ another would have to be sought. That is why it is run.
 from __future__ import annotations
 
 import argparse
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -21,8 +20,9 @@ from vqaudit.backtest import run_years, summarise
 from vqaudit.data import load
 from vqaudit.strategies import baseline_strategy, vqa_strategy
 from vqaudit.weights import equal_weight_fraction
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 
 def main():
@@ -60,7 +60,7 @@ def main():
         rows.append(record)
 
     df = pd.DataFrame(rows)
-    df.to_csv(f"results/budget_sweep_{args.universe}.csv", index=False)
+    df.to_csv(RESULTS_DIR / f"budget_sweep_{args.universe}.csv", index=False)
     print()
     print(
         df[["strategy", "mean_annual_return", "aggregate_sharpe",

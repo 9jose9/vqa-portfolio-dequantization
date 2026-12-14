@@ -1,8 +1,8 @@
 """Net-of-cost results with realised turnover as the primary measure.
 
-A reviewer asks that the net-return tables charge costs on the turnover a
-manager would actually pay, and not on the change between consecutive targets,
-which is zero for equal weight by construction. `run_revision_checks.py`
+The net-return tables should charge costs on the turnover a manager would
+actually pay, and not on the change between consecutive targets,
+which is zero for equal weight by construction. `run_block_deflation_and_drift.py`
 measured the effect as a robustness analysis. This script produces the figures
 that replace the 10 bp columns of the article.
 
@@ -46,9 +46,9 @@ Usage:
 """
 from __future__ import annotations
 
+import argparse
 import sys
 import time
-import warnings
 from pathlib import Path
 
 import numpy as np
@@ -68,8 +68,9 @@ from vqaudit.stats import (holm_bonferroni, paired_test,  # noqa: E402
                            stationary_bootstrap_ci)
 from vqaudit.strategies import baseline_strategy, vqa_strategy  # noqa: E402
 from vqaudit.weights import equal_weight_fraction  # noqa: E402
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings  # noqa: E402
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 UNIVERSES = ["u5", "u10", "u15", "sector", "broad"]
 SEEDS = [42, 0, 1, 2, 3]
@@ -105,7 +106,7 @@ def arms_of_the_analysis():
 def final_analysis(universes):
     """The 45 series at 10 bp with realised turnover, and the reproduction check."""
     rows, discrepancies = [], []
-    previous = pd.read_csv(ROOT / "results" / "drift_robustness_10bps.csv")
+    previous = pd.read_csv(RESULTS_DIR / "drift_robustness_10bps.csv")
     previous = previous[previous.track_drift.astype(bool)].set_index(["universe", "strategy"])
     arms_per_universe = {}
 
@@ -179,7 +180,7 @@ def secondary(arms_per_universe):
 
 def noise(universe):
     """The noise sweep with turnover under both measures; no cost is charged."""
-    previous = pd.read_csv(ROOT / "results" / f"noise_sweep_{universe}.csv")
+    previous = pd.read_csv(RESULTS_DIR / f"noise_sweep_{universe}.csv")
     prices = load(universe)
     years = list(range(2025 - int(previous["years"].iloc[0]), 2025))
     rows = []
@@ -214,7 +215,12 @@ def noise(universe):
 
 
 def main() -> None:
-    quick = "--quick" in sys.argv
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--quick", action="store_true",
+                    help="reduced run that writes nothing")
+    args = ap.parse_args()
+    quick = args.quick
     universes = ["u5"] if quick else UNIVERSES
 
     df, discrepancy, arms_per_universe = final_analysis(universes)
@@ -258,10 +264,10 @@ def main() -> None:
         print("(--quick: nothing written)")
         return
 
-    df.to_csv(ROOT / "results" / "final_analysis_10bps_realised.csv", index=False)
-    sec.to_csv(ROOT / "results" / "secondary_mean_return_realised.csv", index=False)
+    df.to_csv(RESULTS_DIR / "final_analysis_10bps_realised.csv", index=False)
+    sec.to_csv(RESULTS_DIR / "secondary_mean_return_realised.csv", index=False)
     for universe, table in noise_levels.items():
-        table.to_csv(ROOT / "results" / f"noise_sweep_{universe}_realised.csv", index=False)
+        table.to_csv(RESULTS_DIR / f"noise_sweep_{universe}_realised.csv", index=False)
     print()
     print("written results/final_analysis_10bps_realised.csv, "
           "results/secondary_mean_return_realised.csv and "

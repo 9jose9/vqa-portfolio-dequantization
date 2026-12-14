@@ -13,7 +13,8 @@ correlation and enters the deflation through the effective number of trials.
 from __future__ import annotations
 
 import json
-from pathlib import Path
+
+from vqaudit.paths import RESULTS_DIR
 
 GRIDS = {
     "backtest": {
@@ -99,9 +100,11 @@ GRIDS = {
                         "on the sector universe"),
         "n": 13,
     },
-    # Revision R1. The series at 10 bp were recomputed with turnover measured
+    # Added after the first submission.
+    # The series at 10 bp were recomputed with turnover measured
     # against the drifted portfolio: first as a robustness analysis
-    # (`run_revision_checks.py`, 5 universes x 10 arms) and then as the primary
+    # (`run_block_deflation_and_drift.py`, 5 universes x 10 arms) and then as the
+    # primary
     # measure with the January rebalance charged (`run_realised_turnover.py`,
     # the same 50 arms plus the two samples of the secondary result, 10 arms
     # each). They differ from series already counted only in the cost charged,
@@ -109,31 +112,33 @@ GRIDS = {
     "realised_turnover": {
         "description": ("5 universes x 10 arms at 10 bp with turnover after drift, "
                         "without and with carry-over between years, + 2 secondary "
-                        "samples x 10 arms; revision R1"),
+                        "samples x 10 arms"),
         "n": 5 * 10 * 2 + 2 * 10,
     },
-    # Revision R1. The final analysis recomputed with the return within the month
+    # Added after the first submission.
+    # The final analysis recomputed with the return within the month
     # of a portfolio that is held and not rebalanced daily
     # (`run_buy_and_hold_robustness.py`). Counted for the same reason.
     "held_return": {
         "description": ("5 universes x 10 arms x 2 cost levels with the buy-and-hold "
-                        "return within the month; revision R1"),
+                        "return within the month"),
         "n": 5 * 10 * 2,
     },
-    # Revision R1. Each backtest of the finite-shot analysis is one realisation
+    # Added after the first submission.
+    # Each backtest of the finite-shot analysis is one realisation
     # of sampling noise on a configuration already counted, not a candidate for
     # best result. It is counted all the same, as the noise sweeps are.
     "finite_shots": {
         "description": ("2 universes x 3 depolarising levels x 4 shot levels "
-                        "x 16 repetitions; revision R1"),
+                        "x 16 repetitions"),
         "n": 2 * 3 * 4 * 16,
     },
-    # Revision R1. The same remark applies to the backtests trained on sampled
-    # expectation values.
+    # Added after the first submission.
+    # The same remark applies to the
+    # backtests trained on sampled expectation values.
     "sampled_training": {
         "description": ("2 universes x 2 depolarising levels x 2 shot levels "
-                        "x 16 repetitions, training on sampled readouts; "
-                        "revision R1"),
+                        "x 16 repetitions, training on sampled readouts"),
         "n": 2 * 2 * 2 * 16,
     },
 }
@@ -155,8 +160,8 @@ def build() -> dict:
 
 if __name__ == "__main__":
     ledger = build()
-    Path("results").mkdir(exist_ok=True)
-    Path("results/configuration_ledger.json").write_text(
+    RESULTS_DIR.mkdir(exist_ok=True)
+    (RESULTS_DIR / "configuration_ledger.json").write_text(
         json.dumps(ledger, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print(f"{'family':28s} {'n':>6s}  description")

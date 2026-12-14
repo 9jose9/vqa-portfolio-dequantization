@@ -15,9 +15,7 @@ as not to confound size with order.
 from __future__ import annotations
 
 import argparse
-import warnings
 
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -26,8 +24,9 @@ from vqaudit.backtest import run_years, summarise
 from vqaudit.data import load
 from vqaudit.strategies import baseline_strategy, vqa_strategy
 from vqaudit.weights import equal_weight_fraction
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
-warnings.filterwarnings("ignore")
+quiet_third_party_warnings()
 
 SIZES = [4, 8, 12, 16, 20, 24, 28, 32]
 SEEDS = [42, 0, 1, 2, 3]          # one per draw, from the declared list
@@ -66,7 +65,7 @@ def main():
           "P2 VQA advantage DECREASES with n; P3 never exceeds 0.120")
     print()
 
-    path = Path(f"results/size_sweep_{args.universe}.csv")
+    path = RESULTS_DIR / f"size_sweep_{args.universe}.csv"
     rows, done = [], set()
     if path.exists():
         previous = pd.read_csv(path)
