@@ -1,6 +1,6 @@
 # Pre-specification of the strong VQA
 
-> Translated into English on 14 December 2026. The text below is a translation; the original Spanish text, as committed before the experiment was run (commit 81f8e78, 2026-08-25), remains in the history of this repository and is the dated record.
+> Translated into English on 14 December 2026. The text below is a translation; the original Spanish text, as committed before the experiment was run (commit ee0e2a7, 2026-08-25), remains in the history of this repository and is the dated record.
 
 **Frozen before the experiment is run.** The commit that introduces this file is
 its timestamp. The thresholds below were computed with

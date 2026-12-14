@@ -85,6 +85,12 @@ Some passages of these documents and some comments in the history refer to an
 internal results notebook (`findings.md`) that is not part of this repository;
 the article supersedes it.
 
+On 14 December 2026 the history of this repository was filtered to remove the
+drafts of the manuscript and the working notes that had been kept in a `docs/`
+directory. No commit was dropped or reordered, and the dates, authors and
+messages of the commits are unchanged, as are all code, results and protocol
+files; only the commit identifiers differ from those of earlier copies.
+
 ## Data
 
 The price series are daily closing prices from Yahoo Finance and are not

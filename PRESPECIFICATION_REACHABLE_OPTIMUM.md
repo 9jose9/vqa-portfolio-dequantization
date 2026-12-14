@@ -1,6 +1,6 @@
 # Pre-specification: the optimum over the reachable set
 
-> Translated into English on 14 December 2026. The text below is a translation; the original Spanish text, as committed before the experiment was run (commit a835289, 2026-12-03), remains in the history of this repository and is the dated record.
+> Translated into English on 14 December 2026. The text below is a translation; the original Spanish text, as committed before the experiment was run (commit 649c4e4, 2026-12-03), remains in the history of this repository and is the dated record.
 
 **Frozen before the experiment is run.** The commit that introduces this file is
 its timestamp. If this file and `results/reachable_optimum_sector.csv` enter

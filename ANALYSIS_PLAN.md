@@ -1,6 +1,6 @@
 # Analysis plan, frozen before the full battery
 
-> Translated into English on 14 December 2026. The text below is a translation; the original Spanish text, as committed before the experiments it governs (commit c7751b5, 2026-08-24; addendum and universe-size sweep in commit cc63a52, 2026-09-02; effort sweep in commit ce7d4ec, 2026-09-02), remains in the history of this repository and is the dated record.
+> Translated into English on 14 December 2026. The text below is a translation; the original Spanish text, as committed before the experiments it governs (commit c7751b5, 2026-08-24; addendum and universe-size sweep in commit 172c7ce, 2026-09-02; effort sweep in commit 6084400, 2026-09-02), remains in the history of this repository and is the dated record.
 
 This work audits a result of our own. That is exactly the situation in which it
 is easiest to fool oneself, so it is worth fixing in advance what will count as
