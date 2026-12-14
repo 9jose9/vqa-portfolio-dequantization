@@ -23,15 +23,16 @@ results/**/*.npy
 *.synctex.gz
 missfont.log
 
-# Springer Nature template, downloaded from the publisher; not a project source
-docs/springer/*.bst
-docs/springer/sn-jnl.cls
-
 # Working material that is not part of the public record
 _internal/
-docs/revision_es.html
-docs/*_es.tex
-docs/*_es.pdf
-docs/springer/*_es.tex
-docs/springer/*_es.pdf
-docs/_revision_datos.json
+
+# Manuscript sources and PDFs: kept locally, submitted through the journal
+docs/
+
+# Tool caches
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/

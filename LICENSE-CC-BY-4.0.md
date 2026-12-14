@@ -20,9 +20,5 @@ Full legal text: <https://creativecommons.org/licenses/by/4.0/legalcode>
 The source code (`vqaudit/`, `scripts/`, `tests/`) is licensed separately under
 the MIT licence; see `LICENSE`.
 
-The manuscript sources and PDFs in `docs/` are the authors' versions of an
-article under review. They are provided for reference and are **not** covered
-by either licence; the terms of the eventual publication apply to them.
-
-The Springer Nature LaTeX template required to compile `docs/springer/` is not
-distributed here and remains under its publisher's terms.
+The manuscript of the article is not distributed in this repository; the terms
+of its publication apply to it.
