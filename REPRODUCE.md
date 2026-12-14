@@ -198,12 +198,14 @@ Four remarks on these commands.
   Every call of this script also rewrites `reachability_fraction.csv`.
 - `block_deflation_1313.json` and `block_deflation_1917.json` were written by
   `run_block_deflation_and_drift.py` at earlier counts of the ledger;
-  `--n-configs 1313 1917 2045` recomputes the three. The equicorrelated
-  threshold and the mean correlation are reproduced exactly. The block
-  threshold is a Monte Carlo quantile over 40,000 draws whose simulation
-  factorises a matrix with repeated eigenvalues, so with the same seed it still
-  varies in the second decimal with the number of linear-algebra threads: a run
-  with two threads gave 4.31 where the stored file has 4.32.
+  `--n-configs 1313 1917 2045` recomputes the three, and on the machine that
+  produced them, with the default number of linear-algebra threads, the three
+  files come out identical. The equicorrelated threshold and the mean
+  correlation do not depend on the machine. The block threshold is a Monte
+  Carlo quantile over 40,000 draws whose simulation factorises a matrix with
+  repeated eigenvalues, so with the same seed it still varies in the second
+  decimal with the number of threads: a run limited to two threads gave 4.31
+  where the stored file has 4.32.
 
 ### Result files the article does not tabulate
 
