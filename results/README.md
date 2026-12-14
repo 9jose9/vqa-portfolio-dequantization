@@ -14,6 +14,20 @@ writes them. No value was changed: every file was compared with its earlier
 version, which remains in the history of the repository. The most frequent
 columns are described at the end of this page.
 
+## Periods
+
+Each backtest starts in the first year for which every asset of the universe has
+a complete five-year training window, and ends in 2024: 2018 for `u5`, `u10` and
+`u15` (84 months) and 2004 for `sector` (252 months). For `broad` that year is
+2005 (240 months), and it is the one used by the final analysis and the files
+derived from it (`final_analysis_*`, `drift_robustness_10bps.csv`,
+`buy_and_hold_robustness.csv`, `secondary_mean_return_realised.csv`,
+`block_deflation_*`). The backtests, sweeps, permutation tests and declared
+threshold of `broad` start in 2006 (228 months), as the article states. Files
+whose name carries a year range cover exactly that range; the inherited
+universes were also run from 2016, the start used by the configuration the
+article audits.
+
 ## Files and the scripts that write them
 
 | File | Written by | Content |
@@ -21,8 +35,8 @@ columns are described at the end of this page.
 | `backtest_<universe>_<cost>bps_<first>_<last>.csv` | `run_backtest.py` | Rolling backtest of five classical methods and five seeds of the circuit, at 0 and 10 bp, over the years in the file name |
 | `final_analysis_<cost>bps.csv` | `run_final_analysis.py` | Sharpe-difference tests against `1/N` on the declared metric, with Holm correction per universe |
 | `configuration_ledger.json` | `build_ledger.py` | Count of every configuration evaluated in the project, from the declared grids |
-| `block_deflation_<count>.json` | `run_revision_checks.py` | Deflated threshold at the ledger count in the file name, equicorrelated and block-structured; the article quotes the largest count |
-| `drift_robustness_10bps.csv` | `run_revision_checks.py` | The 45 series of the final analysis with turnover measured against target and against drifted weights |
+| `block_deflation_<count>.json` | `run_block_deflation_and_drift.py` | Deflated threshold at the ledger count in the file name, equicorrelated and block-structured; the article quotes the largest count |
+| `drift_robustness_10bps.csv` | `run_block_deflation_and_drift.py` | The 45 series of the final analysis with turnover measured against target and against drifted weights |
 | `final_analysis_10bps_realised.csv` | `run_realised_turnover.py` | The final analysis at 10 bp with costs charged on realised turnover; these are the 10 bp figures of the article |
 | `secondary_mean_return_realised.csv` | `run_realised_turnover.py` | Paired test on the mean monthly return, with Holm, at 0 bp and at 10 bp under both turnover measures |
 | `noise_sweep_<universe>_realised.csv` | `run_realised_turnover.py` | The noise sweep with mean turnover under both measures |
@@ -38,6 +52,7 @@ columns are described at the end of this page.
 | `permtest_<universe>.csv` | `run_permutation_test.py` | Permutation test of the asset order, 200 relabellings |
 | `ordering_mechanism_broad.csv`, `position_sweep_broad.csv` | `run_ordering_mechanism.py`, `run_position_sweep.py` | Two attempts to explain the dependence on asset order |
 | `budget_sweep_<universe>.csv` | `run_budget_sweep.py` | Result as a function of the optimiser budget |
+| `weights_<universe>_budget400.csv` | `make_figures.py` | Month-by-month weights of the circuit at a budget of 400, the configuration the budget sweep evaluates at that budget; drawn in the weight figures |
 | `random_tilt_<universe>.csv` | `run_random_tilt.py` | Control: random tilts of `1/N` calibrated to the circuit's deviation |
 | `ansatz_sweep_<universe>.csv` | `run_ansatz_sweep.py` | Depth and entangling topology, with classical controls |
 | `h1_runs_sector.csv`, `h1_series_sector.npz` | `run_h1_contrast.py` | Circuit against control across seeds, with the monthly series |
@@ -50,7 +65,7 @@ columns are described at the end of this page.
 | `reachable_optimum_sector.csv` | `run_reachable_optimum.py` | Optimum over the reachable set, specified in `PRESPECIFICATION_REACHABLE_OPTIMUM.md` |
 | `benchmark_robustness.csv` | `run_benchmark_robustness.py` | Dependence of the classical benchmark on the solver and on the return and covariance estimators |
 
-`scripts/report_revision_r1.py` only reads these files and prints the figures
+`scripts/report_from_results.py` only reads these files and prints the figures
 added in the first revision of the article. `scripts/make_figures.py` reads
 them and writes `figures/`.
 

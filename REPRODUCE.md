@@ -10,15 +10,14 @@ copied from an earlier run.
 Python 3.10.11 · Windows 11
 ```
 
-`requirements-lock.txt` pins the versions of the direct dependencies and of the
-solver back ends the results were produced with; their own dependencies are
-resolved by `pip`.
+`requirements-lock.txt` pins the version of every package installed when the
+results were produced, including the dependencies of the dependencies.
 `pyproject.toml` declares ranges so that the package can be installed elsewhere.
 
 ```bash
 pip install -r requirements-lock.txt
 pip install -e ".[dev]"
-pytest -q                      # the complete suite, 245 tests
+pytest -q                      # the complete suite, 255 tests
 pytest -q -m "not slow"        # without the tests that simulate complete circuits
 ```
 
@@ -34,19 +33,22 @@ numbers, because the vendor recomputes adjusted prices.
 This needs no data and takes seconds.
 
 ```bash
-python scripts/report_revision_r1.py     # prints figures quoted in the article from results/
-python scripts/make_figures.py --from-results   # regenerates six of the seven figures of the article from results/
+python scripts/report_from_results.py     # prints figures quoted in the article from results/
+python scripts/make_figures.py --from-results   # regenerates the seven figures of the article from results/
+pytest -q tests/test_stored_results.py   # checks figures quoted in the article against results/
 ```
 
-The seventh, `weight_blocks_sector`, shows month-by-month weights that are not
-stored: `python scripts/make_figures.py --universes sector` recomputes them and
-needs the price data. `figures/README.md` lists which figure is which.
+`figures/README.md` lists which figure is which.
 
 ## Regenerating the results
 
-Run every command from the root of the repository: the scripts read `data/` and
-write `results/` relative to it. They overwrite the stored files, so work in a
-copy if you want to compare your output with them.
+The scripts read `data/` and write `results/` at the root of the repository,
+wherever they are launched from; the commands below are written for the root.
+They overwrite the stored files, so work in a copy if you want to compare your
+output with them. The directories are located from the installed `vqaudit`
+package: in a copy, install the package from the copy (`pip install -e .`) or
+set `PYTHONPATH` to it, otherwise the scripts write into the checkout the
+package was installed from.
 
 ### The three batteries
 
@@ -91,14 +93,14 @@ python scripts/run_effort_sweep.py
 python scripts/run_effort_stage2.py
 python scripts/run_reachability.py
 python scripts/run_reachable_optimum.py
-python scripts/run_revision_checks.py
+python scripts/run_block_deflation_and_drift.py
 python scripts/run_realised_turnover.py
 python scripts/run_buy_and_hold_robustness.py
 python scripts/run_finite_shots.py
 python scripts/run_sampled_training.py --workers 4
 ```
 
-`run_reachable_optimum.py`, `run_revision_checks.py`,
+`run_reachable_optimum.py`, `run_block_deflation_and_drift.py`,
 `run_realised_turnover.py`, `run_buy_and_hold_robustness.py`,
 `run_finite_shots.py` and `run_sampled_training.py` accept `--quick`, which
 runs a reduced version in a couple of minutes at most and writes nothing.
@@ -132,7 +134,7 @@ wherever the default is not the one the article uses.
 | Table 8, depolarising noise in the sector universe | `noise_sweep_sector.csv`, `noise_sweep_sector_realised.csv` | `python scripts/run_noise_sweep.py`<br>`python scripts/run_realised_turnover.py` |
 | Table 9, finite sampling of the readout | `finite_shots_sector.csv`, `finite_shots_broad.csv` | `python scripts/run_finite_shots.py` |
 | Table 10, universe size sweep | `size_sweep_broad.csv` | `python scripts/run_size_sweep.py` |
-| Table 11, primary comparisons against `1/N` | `final_analysis_0bps.csv`, `final_analysis_10bps_realised.csv` | `python scripts/build_ledger.py`<br>`python scripts/run_final_analysis.py`<br>`python scripts/run_final_analysis.py --universes broad`<br>`python scripts/run_final_analysis.py --cost-bps 10`<br>`python scripts/run_final_analysis.py --universes broad --cost-bps 10`<br>`python scripts/run_revision_checks.py`<br>`python scripts/run_realised_turnover.py` |
+| Table 11, primary comparisons against `1/N` | `final_analysis_0bps.csv`, `final_analysis_10bps_realised.csv` | `python scripts/build_ledger.py`<br>`python scripts/run_final_analysis.py`<br>`python scripts/run_final_analysis.py --universes broad`<br>`python scripts/run_final_analysis.py --cost-bps 10`<br>`python scripts/run_final_analysis.py --universes broad --cost-bps 10`<br>`python scripts/run_block_deflation_and_drift.py`<br>`python scripts/run_realised_turnover.py` |
 | Table 12, training-cost gap against reachability | `reachability_windows_sector.csv` | `python scripts/run_reachability.py` |
 | Table 13, decomposition of the training-cost gap | `reachable_optimum_sector.csv` | `python scripts/run_reachable_optimum.py` |
 
@@ -140,7 +142,7 @@ wherever the default is not the one the article uses.
 
 | Article item | Result files | Command |
 |---|---|---|
-| Fig. 1, weights by rebalancing date in the sector universe (`figures/weight_blocks_sector.pdf`) | none: the backtest is recomputed with a budget of 400 | `python scripts/make_figures.py --universes sector` |
+| Fig. 1, weights by rebalancing date in the sector universe (`figures/weight_blocks_sector.pdf`) | `weights_sector_budget400.csv` | `python scripts/make_figures.py --universes sector` |
 | Fig. 2, annual return under 200 permutations, 15-asset universe (`figures/permutation_u15.pdf`) | `permtest_u15.csv`, `backtest_u15_0bps_2018_2024.csv` | `python scripts/make_figures.py --from-results` |
 | Fig. 3, optimiser budget, sector universe (`figures/budget_sector.pdf`) | `budget_sweep_sector.csv` | `python scripts/make_figures.py --from-results` |
 | Fig. 4, training cost of the 126 configurations per arm (`figures/effort_robustness.pdf`) | `effort_sweep_sector.csv` | `python scripts/make_figures.py --from-results` |
@@ -153,7 +155,7 @@ wherever the default is not the one the article uses.
 |---|---|---|
 | Table S1, composition of the five universes | none (the universes are defined in `vqaudit/data.py`) | — |
 | Table S2, factors of the effort sweep | none (the grid is defined in `scripts/run_effort_sweep.py`) | — |
-| Section S3, turnover measure | `final_analysis_10bps.csv`, `drift_robustness_10bps.csv`, `final_analysis_10bps_realised.csv` | `python scripts/run_final_analysis.py --cost-bps 10`<br>`python scripts/run_final_analysis.py --universes broad --cost-bps 10`<br>`python scripts/run_revision_checks.py`<br>`python scripts/run_realised_turnover.py` |
+| Section S3, turnover measure | `final_analysis_10bps.csv`, `drift_robustness_10bps.csv`, `final_analysis_10bps_realised.csv` | `python scripts/run_final_analysis.py --cost-bps 10`<br>`python scripts/run_final_analysis.py --universes broad --cost-bps 10`<br>`python scripts/run_block_deflation_and_drift.py`<br>`python scripts/run_realised_turnover.py` |
 | Section S3, return within the month | `buy_and_hold_robustness.csv` | `python scripts/run_buy_and_hold_robustness.py` |
 
 ### Figures quoted in the text without a table
@@ -161,15 +163,15 @@ wherever the default is not the one the article uses.
 | Article item | Result files | Command |
 |---|---|---|
 | Search accounting: the 2,045 entries of the ledger | `configuration_ledger.json` | `python scripts/build_ledger.py` |
-| Deflated threshold, equicorrelated and block-structured, and the effective number of trials | `block_deflation_2045.json` | `python scripts/run_revision_checks.py` |
+| Deflated threshold, equicorrelated and block-structured, and the effective number of trials | `block_deflation_2045.json` | `python scripts/run_block_deflation_and_drift.py` |
 | Effort sweep, second stage: the six paired comparisons of circuit and control | `effort_stage2_sector.csv`, `effort_stage2_series_sector.npz` | `python scripts/run_effort_stage2.py` |
 | Depth: the single-seed sweep over layers and entanglers | `ansatz_sweep_sector.csv` | `python scripts/run_ansatz_sweep.py --universe sector --first-year 2004` |
 | Depth: the five-seed contrast of the two-layer circuit against its controls, and the seed range of 0.1201 | `h1_runs_sector.csv`, `h1_series_sector.npz` | `python scripts/run_h1_contrast.py` |
 | Depolarising noise in the 32-asset universe | `noise_sweep_broad.csv`, `noise_sweep_broad_realised.csv` | `python scripts/run_noise_sweep.py --universe broad --first-year 2006`<br>`python scripts/run_realised_turnover.py` |
 | Training on sampled values | `sampled_training_sector.csv`, `sampled_training_broad.csv` | `python scripts/run_sampled_training.py --workers 4` |
-| Sensitivity to the bootstrap block length and the HAC bandwidth | `sensitivity_sector.csv` | `python scripts/run_sensitivity.py --universe sector --first-year 2004` † |
+| Sensitivity to the bootstrap block length and the HAC bandwidth | `sensitivity_sector.csv` | `python scripts/run_sensitivity.py --universe sector --first-year 2004` |
 | Secondary test on the mean monthly return | `secondary_mean_return_realised.csv` | `python scripts/run_realised_turnover.py` |
-| Strengthened variational arm against its declared threshold | `threshold_sector.json`, `strong_vqa_sector.csv` | `python scripts/declare_threshold.py`<br>`python scripts/run_strong_vqa.py` |
+| Strengthened variational arm against its declared threshold | `threshold_sector.json`, `strong_vqa_sector.csv` | `python scripts/declare_threshold.py --n-configs 725`<br>`python scripts/run_strong_vqa.py` |
 | Minimum detectable effect | `power_analysis.csv` | `python scripts/run_power_analysis.py` |
 | Order dependence: the alphabetical, grouped and interleaved orders, and the position sweep | `ordering_mechanism_broad.csv`, `position_sweep_broad.csv` | `python scripts/run_ordering_mechanism.py`<br>`python scripts/run_position_sweep.py` |
 | Order dependence: the mean l1 distance of 0.7032 between relistings | none (printed) | `python scripts/check_order_convergence.py` |
@@ -185,18 +187,23 @@ Four remarks on these commands.
   produce two files of 45 rows each. In the 32-asset universe it starts in
   2005, the first year with a complete window, whereas the backtests, sweeps and
   permutation tests of that universe start in 2006.
-- `threshold_sector.json` was declared at a count of 725 configurations (the ledger
-  at that date plus the contrast itself).
-  `declare_threshold.py` reads the current ledger, so running it today gives the
-  threshold for the current count and not the one the contrast was judged
-  against; the stored file is the record.
+- `threshold_sector.json` was declared at a count of 725 configurations (the
+  ledger at that date plus the contrast itself) and `threshold_broad.json` at
+  968. By default `declare_threshold.py` reads the current ledger; with the
+  count of the date, `--n-configs 725` and
+  `--universe broad --first-year 2006 --n-configs 968`, it reproduces the two
+  stored files exactly.
 - `run_reachability.py --universe broad --windows 30` yields twenty-nine
   windows because the first has too few complete observations and is skipped.
   Every call of this script also rewrites `reachability_fraction.csv`.
 - `block_deflation_1313.json` and `block_deflation_1917.json` were written by
-  `run_revision_checks.py` at earlier counts of the ledger, and
-  `threshold_broad.json` at a count of 968. They are kept as the record of what
-  was computed at each date and cannot be regenerated from the current ledger.
+  `run_block_deflation_and_drift.py` at earlier counts of the ledger;
+  `--n-configs 1313 1917 2045` recomputes the three. The equicorrelated
+  threshold and the mean correlation are reproduced exactly. The block
+  threshold is a Monte Carlo quantile over 40,000 draws whose simulation
+  factorises a matrix with repeated eigenvalues, so with the same seed it still
+  varies in the second decimal with the number of linear-algebra threads: a run
+  with two threads gave 4.31 where the stored file has 4.32.
 
 ### Result files the article does not tabulate
 
