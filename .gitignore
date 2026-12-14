@@ -30,4 +30,8 @@ docs/springer/sn-jnl.cls
 # Working material that is not part of the public record
 _internal/
 docs/revision_es.html
+docs/*_es.tex
+docs/*_es.pdf
+docs/springer/*_es.tex
+docs/springer/*_es.pdf
 docs/_revision_datos.json

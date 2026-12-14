@@ -1,8 +1,7 @@
 """Generate the Quantum Machine Intelligence version from the manuscript.
 
 The files in `docs/springer/` are not edited by hand. This script generates
-them from `docs/manuscript.tex` and `docs/manuscript_es.tex` and makes exactly
-these changes:
+them from `docs/manuscript.tex` and makes exactly these changes:
 
   - class `sn-jnl`, without the IEEEtran-specific lines;
   - title without a forced line break, authors and affiliation in the Springer
@@ -25,8 +24,7 @@ from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 
-DECLARACIONES = {
-    "en": r"""\section*{Declarations}
+DECLARATIONS = r"""\section*{Declarations}
 
 \textbf{Funding.} The authors declare that no funds, grants or other support
 were received during the preparation of this manuscript.
@@ -51,36 +49,7 @@ specification of the audited configuration and of the data (Section~S1), the
 design of the effort sweep (Section~S2) and the robustness of the final analysis
 to the backtest engine (Section~S3).
 
-""",
-    "es": r"""\section*{Declaraciones}
-
-\textbf{Financiación.} Los autores declaran que no han recibido fondos,
-subvenciones ni otro apoyo durante la preparación de este manuscrito.
-
-\textbf{Conflicto de intereses.} Los autores declaran no tener conflictos de
-intereses.
-
-\textbf{Disponibilidad de los datos.} Todas las series de precios proceden de
-una única extracción de un proveedor público (Yahoo Finance). Las condiciones
-del proveedor no permiten con claridad su redistribución, de modo que el
-repositorio indicado abajo aporta el código de descarga, los universos y rangos
-de fechas exactos y los resúmenes SHA-256 de la extracción, que está disponible
-previa petición al autor de correspondencia. Los conjuntos de datos derivados
-que respaldan cada tabla y figura están en el directorio \texttt{results/} del
-repositorio.
-
-\textbf{Disponibilidad del código.} El código, los datos derivados, el protocolo de
-análisis y las especificaciones escritas antes de cada experimento están en
-\url{https://github.com/9jose9/vqa-portfolio-dequantization}. Todas las tablas y
-figuras se regeneran a partir del código de análisis.
-
-\textbf{Información suplementaria.} El fichero suplementario contiene la
-especificación completa de la configuración auditada y de los datos
-(sección~S1), el diseño del barrido de esfuerzo (sección~S2) y la robustez del
-análisis final frente al motor de backtest (sección~S3).
-
-""",
-}
+"""
 
 
 def lee(ruta: Path) -> str:
@@ -92,7 +61,7 @@ def entre(texto: str, ini: str, fin: str) -> str:
     return texto[i:texto.index(fin, i)]
 
 
-def porta(origen: Path, destino: Path, idioma: str) -> None:
+def porta(origen: Path, destino: Path, declarations: str = DECLARATIONS) -> None:
     src = lee(origen)
     previo = lee(destino)
 
@@ -118,12 +87,11 @@ def porta(origen: Path, destino: Path, idioma: str) -> None:
     salida = (cabecera + "\\title{" + titulo + "}\n\n" + autores
               + "\\abstract{" + resumen + "}\n\n\\keywords{" + claves + "}\n\n"
               + "\\maketitle\n\n" + principal.rstrip() + "\n\n"
-              + DECLARACIONES[idioma]
+              + declarations
               + biblio.rstrip() + "\n\n\\end{document}\n")
     io.open(destino, "w", encoding="utf-8", newline="").write(salida.replace("\n", "\r\n"))
     print(f"{destino.name}: {len(salida.split())} words, title: {titulo}")
 
 
 if __name__ == "__main__":
-    porta(DOCS / "manuscript.tex", DOCS / "springer" / "manuscript_qmi.tex", "en")
-    porta(DOCS / "manuscript_es.tex", DOCS / "springer" / "manuscript_qmi_es.tex", "es")
+    porta(DOCS / "manuscript.tex", DOCS / "springer" / "manuscript_qmi.tex")

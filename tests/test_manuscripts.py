@@ -18,19 +18,16 @@ from pathlib import Path
 import pytest
 
 RAIZ = Path(__file__).resolve().parent.parent
-MANUSCRITOS = [
-    RAIZ / 'docs' / 'manuscript.tex',
-    RAIZ / 'docs' / 'manuscript_es.tex',
-    RAIZ / 'docs' / 'springer' / 'manuscript_qmi.tex',
-    RAIZ / 'docs' / 'springer' / 'manuscript_qmi_es.tex',
-]
+# Every manuscript source present, including translations kept locally.
+MANUSCRITOS = sorted((RAIZ / 'docs').glob('manuscript*.tex')) + sorted(
+    (RAIZ / 'docs' / 'springer').glob('manuscript_qmi*.tex'))
 
 # Remnants left when the backslash of a frequent command is lost. Only those that
 # cannot start a word in English or in Spanish are listed.
 RESTOS = ['ef{', 'abel{', 'frac{', 'imes', 'oprule', 'idrule',
           'extbf{', 'extit{', 'exttt{', 'egin{', 'nd{']
 
-EXISTENTES = [p for p in MANUSCRITOS if p.exists()]
+EXISTENTES = MANUSCRITOS
 
 
 @pytest.mark.parametrize('ruta', EXISTENTES, ids=lambda p: p.name)
