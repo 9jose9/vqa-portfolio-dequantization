@@ -17,7 +17,7 @@ def test_no_difference_is_not_detected():
     rng = np.random.default_rng(0)
     common = rng.normal(0.01, 0.04, size=200)
     out = sharpe_difference_test(common, common.copy(), n_boot=400)
-    assert out["diferencia"] == pytest.approx(0.0, abs=1e-12)
+    assert out["difference"] == pytest.approx(0.0, abs=1e-12)
     assert out["p_bootstrap"] > 0.5
 
 
@@ -27,7 +27,7 @@ def test_a_large_difference_is_detected():
     good = noise + 0.02
     bad = noise - 0.01
     out = sharpe_difference_test(good, bad, n_boot=600)
-    assert out["diferencia"] > 0
+    assert out["difference"] > 0
     assert out["p_bootstrap"] < 0.05
 
 

@@ -73,9 +73,9 @@ def test_returns_compound_geometrically_within_the_month():
 def test_summary_aggregates_over_years():
     res = run_years(_prices(), [2016, 2017, 2018], _equal)
     s = summarise(res, "equal")
-    assert s["anos"] == 3
+    assert s["years"] == 3
     assert s["fallbacks"] == 0
-    assert 0.0 <= s["anos_positivos"] <= 1.0
+    assert 0.0 <= s["positive_years"] <= 1.0
 
 
 # ------------------------------------------------------- data audit
@@ -86,8 +86,8 @@ def test_availability_reports_the_wire_order():
     prices = _prices()
     prices.iloc[:500, 2] = np.nan
     av = availability(prices)
-    assert list(av["posicion_cable"]) == [0, 1, 2, 3]
-    assert av.loc[2, "primera_cotizacion"] > av.loc[0, "primera_cotizacion"]
+    assert list(av["wire_position"]) == [0, 1, 2, 3]
+    assert av.loc[2, "first_quote"] > av.loc[0, "first_quote"]
 
 
 def test_first_complete_year_accounts_for_late_assets():
@@ -103,12 +103,12 @@ def test_window_shrinkage_detects_silent_sample_loss():
     prices = _prices(start="2010-01-01")
     prices.loc[:"2013-06-01", "A2"] = np.nan
     info = window_shrinkage(prices, 2016, window_years=5)
-    assert info["fraccion_conservada"] < 0.75
-    assert "A2" in info["activos_incompletos"]
+    assert info["fraction_kept"] < 0.75
+    assert "A2" in info["incomplete_assets"]
 
     clean = window_shrinkage(prices, 2020, window_years=5)
-    assert clean["fraccion_conservada"] > 0.99
-    assert clean["activos_incompletos"] == []
+    assert clean["fraction_kept"] > 0.99
+    assert clean["incomplete_assets"] == []
 
 
 def test_drift_makes_equal_weight_pay_turnover():
@@ -132,11 +132,11 @@ def test_drift_makes_equal_weight_pay_turnover():
         index=days, columns=list("ABCD"))
 
     fn = baseline_strategy("equal_weight")
-    sin_deriva = run_year(prices, 2021, fn, track_drift=False)
-    con_deriva = run_year(prices, 2021, fn, track_drift=True)
+    without_drift = run_year(prices, 2021, fn, track_drift=False)
+    with_drift = run_year(prices, 2021, fn, track_drift=True)
 
-    assert sin_deriva.mean_turnover == 0.0
-    assert con_deriva.mean_turnover > 0.0
+    assert without_drift.mean_turnover == 0.0
+    assert with_drift.mean_turnover > 0.0
 
 
 def test_drift_does_not_change_gross_returns():

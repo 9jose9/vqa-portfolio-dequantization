@@ -64,8 +64,8 @@ def test_vectorised_version_matches_the_scalar_one():
     rng = np.random.default_rng(123)
     for n in (3, 4, 7, 9, 15):
         w = rng.dirichlet(np.ones(n), size=2000)
-        esperado = np.array([is_reachable(x) for x in w])
-        assert (are_reachable(w) == esperado).all()
+        expected = np.array([is_reachable(x) for x in w])
+        assert (are_reachable(w) == expected).all()
 
 
 def test_wilson_does_not_claim_impossibility_with_zero_hits():
@@ -90,10 +90,10 @@ def test_an_explicit_unreachable_portfolio_exists():
 def test_the_feasible_interval_can_degenerate_to_a_point():
     """Knife-edge cases exist, which is why the tolerance is fixed."""
     rng = np.random.default_rng(11)
-    anchos = [np.subtract(*reversed(feasible_interval(rng.dirichlet(np.ones(5)))))
+    widths = [np.subtract(*reversed(feasible_interval(rng.dirichlet(np.ones(5)))))
               for _ in range(4000)]
-    anchos = [a for a in anchos if a >= 0]
-    assert min(anchos) < 5e-3
+    widths = [a for a in widths if a >= 0]
+    assert min(widths) < 5e-3
 
 
 def test_the_cap_on_the_interval_matters():

@@ -48,7 +48,7 @@ def main():
     for layers in args.layers:
         for entangler in args.entanglers:
             arms[f"vqc_L{layers}_{entangler}"] = fast_layered_vqa_strategy(layers, entangler)
-    arms["control_coseno"] = vqa_strategy(readout=classical_cosine)
+    arms["control_cosine"] = vqa_strategy(readout=classical_cosine)
     arms["control_tanh"] = vqa_strategy(readout=classical_tanh)
     arms["equal_weight"] = baseline_strategy("equal_weight")
     arms["max_sharpe"] = baseline_strategy("max_sharpe")
@@ -63,7 +63,7 @@ def main():
     if path.exists():
         previous = pd.read_csv(path)
         rows = previous.to_dict("records")
-        done = set(previous["estrategia"])
+        done = set(previous["strategy"])
         print(f"  resuming: {len(done)} configurations already done")
 
     for name, fn in arms.items():
@@ -73,15 +73,15 @@ def main():
         pd.DataFrame(rows).to_csv(path, index=False)
         print(f"  {name:22s} done and saved")
 
-    df = pd.DataFrame(rows).sort_values("sharpe_agregado", ascending=False)
+    df = pd.DataFrame(rows).sort_values("aggregate_sharpe", ascending=False)
     print()
     print(
-        df[["estrategia", "retorno_medio_anual", "sharpe_agregado",
-            "turnover_medio"]].to_string(index=False,
+        df[["strategy", "mean_annual_return", "aggregate_sharpe",
+            "mean_turnover"]].to_string(index=False,
                                          float_format=lambda v: f"{v:9.4f}")
     )
 
-    pick = lambda prefix: df[df["estrategia"].str.startswith(prefix)]["sharpe_agregado"].max()
+    pick = lambda prefix: df[df["strategy"].str.startswith(prefix)]["aggregate_sharpe"].max()
     print()
     print(f"best circuit           : {pick('vqc'):.4f}")
     print(f"best classical control : {pick('control'):.4f}")

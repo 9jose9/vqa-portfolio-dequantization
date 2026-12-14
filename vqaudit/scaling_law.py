@@ -65,11 +65,11 @@ def measure(n: int, sigma: float = 1.0, n_draws: int = 4000, seed: int = 0) -> d
     return {
         "n": n,
         "sigma": sigma,
-        "fraccion_media": float(fractions.mean()),
-        "fraccion_sd": float(fractions.std(ddof=1)),
-        "expval_ultimo_firmado": float(z.mean(axis=0)[-1]),
-        "expval_ultimo_absoluto": float(np.abs(z).mean(axis=0)[-1]),
-        "expval_ultimo_teorico": expected_expval(n, sigma),
+        "mean_fraction": float(fractions.mean()),
+        "fraction_sd": float(fractions.std(ddof=1)),
+        "last_expval_signed": float(z.mean(axis=0)[-1]),
+        "last_expval_absolute": float(np.abs(z).mean(axis=0)[-1]),
+        "last_expval_theoretical": expected_expval(n, sigma),
     }
 
 

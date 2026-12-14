@@ -53,14 +53,14 @@ def main():
 
     arms = {"vqa_seed42": vqa_strategy(), "equal_weight": baseline_strategy("equal_weight")}
     for s in args.seeds:
-        arms[f"ruido_rotando_s{s}"] = random_tilt_strategy(strength, seed=s)
-        arms[f"ruido_fijo_s{s}"] = frozen_tilt_strategy(strength, seed=s)
+        arms[f"rotating_noise_s{s}"] = random_tilt_strategy(strength, seed=s)
+        arms[f"fixed_noise_s{s}"] = frozen_tilt_strategy(strength, seed=s)
 
     rows, monthly = [], {}
     for name, fn in arms.items():
         res = run_years(prices, years, fn)
         record = summarise(res, name)
-        record["fraccion_equiponderada"] = float(np.mean(
+        record["equal_weight_share"] = float(np.mean(
             [equal_weight_fraction(w) for r in res for w in r.weights.values()]))
         rows.append(record)
         monthly[name] = np.concatenate([r.monthly_returns for r in res])
@@ -69,20 +69,20 @@ def main():
     df.to_csv(f"results/random_tilt_{args.universe}.csv", index=False)
 
     def block(prefix):
-        sub = df[df["estrategia"].str.startswith(prefix)]
-        return sub["retorno_medio_anual"], sub["sharpe_agregado"]
+        sub = df[df["strategy"].str.startswith(prefix)]
+        return sub["mean_annual_return"], sub["aggregate_sharpe"]
 
-    print(df[["estrategia", "retorno_medio_anual", "sharpe_agregado",
-              "turnover_medio", "fraccion_equiponderada"]].to_string(
+    print(df[["strategy", "mean_annual_return", "aggregate_sharpe",
+              "mean_turnover", "equal_weight_share"]].to_string(
         index=False, float_format=lambda v: f"{v:9.4f}"))
 
-    vqa_ret = float(df.loc[df["estrategia"] == "vqa_seed42", "retorno_medio_anual"].iloc[0])
-    vqa_sh = float(df.loc[df["estrategia"] == "vqa_seed42", "sharpe_agregado"].iloc[0])
-    eq_ret = float(df.loc[df["estrategia"] == "equal_weight", "retorno_medio_anual"].iloc[0])
-    eq_sh = float(df.loc[df["estrategia"] == "equal_weight", "sharpe_agregado"].iloc[0])
+    vqa_ret = float(df.loc[df["strategy"] == "vqa_seed42", "mean_annual_return"].iloc[0])
+    vqa_sh = float(df.loc[df["strategy"] == "vqa_seed42", "aggregate_sharpe"].iloc[0])
+    eq_ret = float(df.loc[df["strategy"] == "equal_weight", "mean_annual_return"].iloc[0])
+    eq_sh = float(df.loc[df["strategy"] == "equal_weight", "aggregate_sharpe"].iloc[0])
 
     print()
-    for label, prefix in [("rotating noise", "ruido_rotando"), ("fixed noise", "ruido_fijo")]:
+    for label, prefix in [("rotating noise", "rotating_noise"), ("fixed noise", "fixed_noise")]:
         ret, sh = block(prefix)
         print(f"{label}: return {ret.mean()*100:6.2f}% (sd {ret.std(ddof=1)*100:5.2f})   "
               f"Sharpe {sh.mean():.3f} (sd {sh.std(ddof=1):.3f})")
@@ -94,7 +94,7 @@ def main():
     pvals = {name: paired_test(series, monthly["equal_weight"])["p"]
              for name, series in monthly.items() if name != "equal_weight"}
     corrected = holm_bonferroni(pvals)
-    rejecting = [k for k, v in corrected.items() if v["rechaza"]]
+    rejecting = [k for k, v in corrected.items() if v["rejects"]]
     print()
     print(f"Arms that beat 1/N with Holm: {len(rejecting)} of {len(pvals)}")
     for name in rejecting:

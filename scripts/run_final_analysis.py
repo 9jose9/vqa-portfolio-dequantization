@@ -76,22 +76,22 @@ def add_holm(df, level: float = 0.05):
     reflects the correct correction for the families it contains.
     """
     families = {
-        universe: dict(zip(block["estrategia"], block["p_ledoit_wolf"]))
-        for universe, block in df.groupby("universo")
+        universe: dict(zip(block["strategy"], block["p_ledoit_wolf"]))
+        for universe, block in df.groupby("universe")
     }
     corrected = holm_by_family(families, level)
     df = df.copy()
-    df["holm_umbral"] = [corrected[u][e]["umbral"]
-                         for u, e in zip(df["universo"], df["estrategia"])]
-    df["holm_rechaza"] = [corrected[u][e]["rechaza"]
-                          for u, e in zip(df["universo"], df["estrategia"])]
+    df["holm_threshold"] = [corrected[u][e]["threshold"]
+                         for u, e in zip(df["universe"], df["strategy"])]
+    df["holm_rejects"] = [corrected[u][e]["rejects"]
+                          for u, e in zip(df["universe"], df["strategy"])]
     return df
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--level", type=float, default=0.05)
-    ap.add_argument("--universes", nargs="+", default=["u5", "u10", "u15", "sectores"])
+    ap.add_argument("--universes", nargs="+", default=["u5", "u10", "u15", "sector"])
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 0, 1, 2, 3])
     ap.add_argument("--cost-bps", type=float, default=0.0)
     ap.add_argument("--n-configs", type=int, default=None,
@@ -135,37 +135,37 @@ def main():
 
             key = f"{universe}:{name}"
             all_series[key] = pd.Series(diff, index=dated_values.index)
-            all_z[key] = lw["estadistico"]
+            all_z[key] = lw["statistic"]
             rows.append({
-                "universo": universe, "estrategia": name,
-                "dif_media_mensual": t["diferencia_media"],
-                "ic95_lo": lo, "ic95_hi": hi,
-                "ic_incluye_cero": bool(lo <= 0 <= hi),
+                "universe": universe, "strategy": name,
+                "mean_monthly_diff": t["mean_difference"],
+                "ci95_lo": lo, "ci95_hi": hi,
+                "ci_includes_zero": bool(lo <= 0 <= hi),
                 "sharpe": lw["sharpe_a"], "sharpe_1n": lw["sharpe_b"],
-                "dif_sharpe": lw["diferencia"], "z_sharpe": lw["estadistico"],
+                "sharpe_diff": lw["difference"], "z_sharpe": lw["statistic"],
                 "p_ledoit_wolf": lw["p_bootstrap"],
             })
-            print(f"{name:16s} {t['diferencia_media']*100:+10.4f} "
-                  f"[{lo*100:+8.4f},{hi*100:+8.4f}] {lw['diferencia']:+8.4f} "
+            print(f"{name:16s} {t['mean_difference']*100:+10.4f} "
+                  f"[{lo*100:+8.4f},{hi*100:+8.4f}] {lw['difference']:+8.4f} "
                   f"{lw['p_bootstrap']:7.4f}")
         print()
 
     df = pd.DataFrame(rows)
-    df["generado"] = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M")
+    df["generated"] = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M")
 
     # The result is MERGED with whatever already exists, rather than
     # overwriting it, so that running a single universe does not silently delete
-    # the others (`run_all_3.sh` invokes this script with `--universes amplio`).
+    # the others (`run_all_3.sh` invokes this script with `--universes broad`).
     # Only the rows of the universes recomputed here are replaced; the
-    # `generado` column shows when each row was produced, because a table that
+    # `generated` column shows when each row was produced, because a table that
     # accumulates across runs can mix versions of the code.
     path = Path(f"results/final_analysis_{int(args.cost_bps)}bps.csv")
     if path.exists():
         previous = pd.read_csv(path)
-        kept = previous[~previous["universo"].isin(args.universes)]
+        kept = previous[~previous["universe"].isin(args.universes)]
         if len(kept):
             print(f"keeping {len(kept)} rows of "
-                  f"{sorted(kept['universo'].unique())}")
+                  f"{sorted(kept['universe'].unique())}")
         replaced = len(previous) - len(kept)
         if replaced:
             print(f"replacing {replaced} rows of {sorted(args.universes)}")
@@ -179,18 +179,18 @@ def main():
     df = add_holm(df, level=args.level)
     df.to_csv(path, index=False)
     print(f"written {path} with {len(df)} rows, "
-          f"universes {sorted(df['universo'].unique())}")
+          f"universes {sorted(df['universe'].unique())}")
 
     print()
     print("HOLM-BONFERRONI ON THE PRIMARY METRIC (Sharpe), family = universe")
-    for universe in sorted(df["universo"].unique()):
-        block = df[df["universo"] == universe].sort_values("p_ledoit_wolf")
-        survivors = block[block["holm_rechaza"]]
+    for universe in sorted(df["universe"].unique()):
+        block = df[df["universe"] == universe].sort_values("p_ledoit_wolf")
+        survivors = block[block["holm_rejects"]]
         print(f"  {universe:9s} {len(block)} arms, "
               f"smallest p = {block['p_ledoit_wolf'].iloc[0]:.4f} "
-              f"({block['estrategia'].iloc[0]}), "
+              f"({block['strategy'].iloc[0]}), "
               f"surviving Holm: {len(survivors)}"
-              + (f" -> {sorted(survivors['estrategia'])}" if len(survivors) else ""))
+              + (f" -> {sorted(survivors['strategy'])}" if len(survivors) else ""))
 
     # ---------------------------------------------------------- deflation
     print("=" * 78)

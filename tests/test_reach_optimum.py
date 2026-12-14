@@ -11,11 +11,11 @@ from scipy.optimize import minimize
 from vqaudit.ansatz import paper_closed_form
 from vqaudit.optimise import negative_sharpe
 from vqaudit.reach import is_reachable
-from vqaudit.reach_optimum import angulos_de, optimo_alcanzable, optimo_simplex
+from vqaudit.reach_optimum import angles_of, reachable_optimum, simplex_optimum
 from vqaudit.weights import expvals_to_weights
 
 
-def _problema(n, seed):
+def _problem(n, seed):
     rng = np.random.default_rng(seed)
     a = rng.normal(size=(n, n))
     cov = a @ a.T / n + 0.05 * np.eye(n)
@@ -24,53 +24,53 @@ def _problema(n, seed):
     return mu, cov
 
 
-def _mejor_por_busqueda(mu, cov, n, reinicios=40):
-    mejor = np.inf
-    for s in range(reinicios):
+def _best_by_search(mu, cov, n, restarts=40):
+    best = np.inf
+    for s in range(restarts):
         t0 = np.random.default_rng(s).normal(size=n)
         res = minimize(lambda t: negative_sharpe(expvals_to_weights(paper_closed_form(t)), mu, cov),
                        t0, method="Nelder-Mead",
                        options={"maxiter": 20000, "fatol": 1e-13, "xatol": 1e-11})
-        mejor = min(mejor, res.fun)
-    return mejor
+        best = min(best, res.fun)
+    return best
 
 
 @pytest.mark.parametrize("n,seed", [(2, 0), (3, 1), (3, 2), (4, 3), (4, 4)])
 def test_no_search_improves_on_the_reachable_optimum(n, seed):
-    mu, cov = _problema(n, seed)
-    cert = optimo_alcanzable(mu, cov)
-    busqueda = _mejor_por_busqueda(mu, cov, n)
+    mu, cov = _problem(n, seed)
+    cert = reachable_optimum(mu, cov)
+    search = _best_by_search(mu, cov, n)
     # the search can never go below the global minimum, and with 40 restarts in
     # dimension <= 4 it finds it
-    assert busqueda >= cert.coste - 1e-6
-    assert busqueda == pytest.approx(cert.coste, abs=1e-5)
+    assert search >= cert.cost - 1e-6
+    assert search == pytest.approx(cert.cost, abs=1e-5)
 
 
 @pytest.mark.parametrize("n,seed", [(3, 5), (4, 6), (5, 7)])
 def test_the_reachable_optimum_does_not_beat_the_simplex_optimum(n, seed):
-    mu, cov = _problema(n, seed)
-    assert optimo_alcanzable(mu, cov).coste >= optimo_simplex(mu, cov).coste - 1e-7
+    mu, cov = _problem(n, seed)
+    assert reachable_optimum(mu, cov).cost >= simplex_optimum(mu, cov).cost - 1e-7
 
 
 @pytest.mark.parametrize("n,seed", [(3, 8), (4, 9), (5, 10)])
 def test_the_returned_angles_realise_the_optimum(n, seed):
-    mu, cov = _problema(n, seed)
-    cert = optimo_alcanzable(mu, cov)
+    mu, cov = _problem(n, seed)
+    cert = reachable_optimum(mu, cov)
     w = expvals_to_weights(paper_closed_form(cert.theta))
-    assert np.allclose(w, cert.pesos, atol=1e-12)
-    assert negative_sharpe(w, mu, cov) == pytest.approx(cert.coste, abs=1e-12)
+    assert np.allclose(w, cert.weights, atol=1e-12)
+    assert negative_sharpe(w, mu, cov) == pytest.approx(cert.cost, abs=1e-12)
 
 
 def test_if_the_simplex_optimum_is_a_vertex_the_two_coincide():
     n = 4
     cov = np.eye(n) * 0.04 + 0.03          # high correlation: diversifying does not pay
     mu = np.array([-0.05, 0.30, -0.02, -0.04])
-    simplex = optimo_simplex(mu, cov)
-    assert simplex.pesos.argmax() == 1 and simplex.pesos[1] > 1 - 1e-6
+    simplex = simplex_optimum(mu, cov)
+    assert simplex.weights.argmax() == 1 and simplex.weights[1] > 1 - 1e-6
     assert is_reachable(np.eye(n)[1])
-    assert optimo_alcanzable(mu, cov).coste == pytest.approx(simplex.coste, abs=1e-7)
+    assert reachable_optimum(mu, cov).cost == pytest.approx(simplex.cost, abs=1e-7)
 
 
 def test_the_angles_reconstruct_the_readout():
     z = np.array([0.9, -0.6, 0.6, 0.0, 0.0])
-    assert np.allclose(paper_closed_form(angulos_de(z)), z, atol=1e-12)
+    assert np.allclose(paper_closed_form(angles_of(z)), z, atol=1e-12)

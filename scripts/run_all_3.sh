@@ -16,18 +16,18 @@ run () {
   echo "[$(date +%H:%M:%S)] $name finished (exit code $?)"
 }
 
-run "amplio_backtest_0"  scripts/run_backtest.py --universes amplio \
+run "broad_backtest_0"  scripts/run_backtest.py --universes broad \
                          --seeds 42 0 1 2 3 --first-year 2006
-run "amplio_backtest_10" scripts/run_backtest.py --universes amplio \
+run "broad_backtest_10" scripts/run_backtest.py --universes broad \
                          --seeds 42 0 1 2 3 --first-year 2006 --cost-bps 10
-run "amplio_budget"      scripts/run_budget_sweep.py --universe amplio \
+run "broad_budget"      scripts/run_budget_sweep.py --universe broad \
                          --first-year 2006
-run "amplio_random_tilt" scripts/run_random_tilt.py --universe amplio \
+run "broad_random_tilt" scripts/run_random_tilt.py --universe broad \
                          --first-year 2006
-run "amplio_strong"      scripts/run_strong_vqa.py --universe amplio --first-year 2006
-run "amplio_permtest"    scripts/run_permutation_test.py --universe amplio \
+run "broad_strong"      scripts/run_strong_vqa.py --universe broad --first-year 2006
+run "broad_permtest"    scripts/run_permutation_test.py --universe broad \
                          --n-perm 200 --first-year 2006
 
-run "final_amplio"       scripts/run_final_analysis.py --universes amplio --cost-bps 0
+run "final_broad"       scripts/run_final_analysis.py --universes broad --cost-bps 0
 
 echo "[$(date +%H:%M:%S)] third battery complete"

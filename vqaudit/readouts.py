@@ -77,8 +77,8 @@ def readout_amplitudes(theta: np.ndarray) -> np.ndarray:
 
 
 READOUTS = {
-    "un_cuerpo": readout_single_z,
-    "con_pares": readout_with_pairwise,
+    "one_body": readout_single_z,
+    "with_pairs": readout_with_pairwise,
     "amplitudes": readout_amplitudes,
 }
 

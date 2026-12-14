@@ -49,7 +49,7 @@ def nested_subsets(tickers: list[str], sizes: list[int], seed: int):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="amplio")
+    ap.add_argument("--universe", default="broad")
     ap.add_argument("--first-year", type=int, default=2006)
     ap.add_argument("--sizes", nargs="+", type=int, default=SIZES)
     ap.add_argument("--draws", type=int, default=5)
@@ -71,7 +71,7 @@ def main():
     if path.exists():
         previous = pd.read_csv(path)
         rows = previous.to_dict("records")
-        done = set(previous["clave"])
+        done = set(previous["key"])
         print(f"resuming: {len(done)} runs already done")
 
     plan = []
@@ -93,12 +93,12 @@ def main():
             res = run_years(window, years, fn)
             record = summarise(res, arm)
             record.update({
-                "clave": key, "extraccion": draw, "n": n, "brazo": arm,
-                "semilla_vqa": seed if arm == "vqa" else np.nan,
-                "fraccion_equiponderada": float(np.mean(
+                "key": key, "draw": draw, "n": n, "arm": arm,
+                "vqa_seed": seed if arm == "vqa" else np.nan,
+                "equal_weight_share": float(np.mean(
                     [equal_weight_fraction(w) for r in res
                      for w in r.weights.values()])),
-                "activos": ",".join(subset),
+                "assets": ",".join(subset),
             })
             rows.append(record)
             pd.DataFrame(rows).to_csv(path, index=False)
@@ -111,35 +111,35 @@ def main():
 def analyse(df: pd.DataFrame, sizes: list[int]):
     from scipy import stats
 
-    vqa = df[df["brazo"] == "vqa"]
-    classical = df[df["brazo"] != "equal_weight"]
-    classical = classical[classical["brazo"] != "vqa"]
+    vqa = df[df["arm"] == "vqa"]
+    classical = df[df["arm"] != "equal_weight"]
+    classical = classical[classical["arm"] != "vqa"]
 
     print()
     print(f"{'n':>3s} {'fraction 1/N':>13s} {'Sharpe VQA':>11s} "
           f"{'best classical':>14s} {'1/N':>8s} {'VQA-classical':>12s}")
     summary = []
     for n in sizes:
-        f = vqa[vqa["n"] == n]["fraccion_equiponderada"].mean()
-        sv = vqa[vqa["n"] == n]["sharpe_agregado"].mean()
+        f = vqa[vqa["n"] == n]["equal_weight_share"].mean()
+        sv = vqa[vqa["n"] == n]["aggregate_sharpe"].mean()
         # The best classical arm is chosen WITHIN each draw and then averaged;
         # choosing it on the mean would artificially favour the VQA.
         best, eq = [], []
-        for draw in df["extraccion"].unique():
-            block = classical[(classical["n"] == n) & (classical["extraccion"] == draw)]
+        for draw in df["draw"].unique():
+            block = classical[(classical["n"] == n) & (classical["draw"] == draw)]
             if len(block):
-                best.append(block["sharpe_agregado"].max())
-            e = df[(df["n"] == n) & (df["extraccion"] == draw)
-                   & (df["brazo"] == "equal_weight")]
+                best.append(block["aggregate_sharpe"].max())
+            e = df[(df["n"] == n) & (df["draw"] == draw)
+                   & (df["arm"] == "equal_weight")]
             if len(e):
-                eq.append(float(e["sharpe_agregado"].iloc[0]))
+                eq.append(float(e["aggregate_sharpe"].iloc[0]))
         sc, se = float(np.mean(best)), float(np.mean(eq))
-        summary.append({"n": n, "fraccion": f, "vqa": sv, "clasico": sc,
+        summary.append({"n": n, "fraction": f, "vqa": sv, "clasico": sc,
                         "eq": se, "ventaja": sv - sc})
         print(f"{n:3d} {f:13.4f} {sv:11.4f} {sc:14.4f} {se:8.4f} {sv - sc:+12.4f}")
 
     s = pd.DataFrame(summary)
-    rho_f, p_f = stats.spearmanr(s["n"], s["fraccion"])
+    rho_f, p_f = stats.spearmanr(s["n"], s["fraction"])
     rho_v, p_v = stats.spearmanr(s["n"], s["ventaja"])
 
     print()
@@ -148,9 +148,9 @@ def analyse(df: pd.DataFrame, sizes: list[int]):
           f"(p = {p_f:.4f})  -> {'HOLDS' if rho_f > 0 and p_f < 0.05 else 'no'}")
     print(f"  P2  VQA advantage decreases with n    : Spearman {rho_v:+.4f} "
           f"(p = {p_v:.4f})  -> {'HOLDS' if rho_v < 0 and p_v < 0.05 else 'no'}")
-    peor = float(s["ventaja"].max())
-    print(f"  P3  advantage never exceeds 0.120     : maximum {peor:+.4f}  "
-          f"-> {'HOLDS' if peor < 0.120 else 'DOES NOT HOLD'}")
+    worst = float(s["ventaja"].max())
+    print(f"  P3  advantage never exceeds 0.120     : maximum {worst:+.4f}  "
+          f"-> {'HOLDS' if worst < 0.120 else 'DOES NOT HOLD'}")
     print()
     print(f"  sizes where the VQA beats the best classical: "
           f"{int((s['ventaja'] > 0).sum())} of {len(s)}")

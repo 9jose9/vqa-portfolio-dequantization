@@ -194,7 +194,7 @@ def pairwise_correlation_matrix(series: dict) -> "tuple[np.ndarray, list[str]]":
 
     `average_correlation` stacks the series into a matrix, which requires all of
     them to have the same number of months. As soon as universes are crossed this
-    no longer holds --u5 starts in 2018 and sectores in 2004-- and it fails with
+    no longer holds --u5 starts in 2018 and sector in 2004-- and it fails with
     a dimension `ValueError`. That failure was present from the start and meant
     that the deflation **across universes was never computed**: the CSV was
     written before the accounting block, so only the printed summary was lost.

@@ -37,7 +37,7 @@ def depol2(rho, n, a, b, p):
 
 
 
-def _simula(theta, p):
+def _simulate(theta, p):
     n = len(theta)
     psi = np.zeros(2**n)
     psi[0] = 1
@@ -58,21 +58,21 @@ def test_two_qubit_noise_exponent_is_min_k_n_minus_1():
         for p in (0.01, 0.05, 0.2):
             theta = rng.normal(size=n)
             lam = 1 - 16 * p / 15
-            esperado = np.array([lam ** min(k, n - 1) for k in range(1, n + 1)]) * np.cumprod(np.cos(theta))
-            assert np.allclose(_simula(theta, p), esperado, atol=1e-12)
+            expected = np.array([lam ** min(k, n - 1) for k in range(1, n + 1)]) * np.cumprod(np.cos(theta))
+            assert np.allclose(_simulate(theta, p), expected, atol=1e-12)
 
 
 def test_the_exponent_is_not_the_position_on_the_last_wire():
     theta = np.array([0.3, 0.7, 1.1])
     p = 0.05
     lam = 1 - 16 * p / 15
-    ingenuo = lam ** 3 * np.prod(np.cos(theta))
-    assert abs(_simula(theta, p)[-1] - ingenuo) > 1e-3
+    naive = lam ** 3 * np.prod(np.cos(theta))
+    assert abs(_simulate(theta, p)[-1] - naive) > 1e-3
 
 
 def test_the_approach_to_equal_weight_is_not_monotonic_with_fixed_angles():
     z = np.array([0.5, 0.5])
-    contraido = z * 0.8 ** np.arange(1, 3)
-    w = (1 - contraido) / 2
+    contracted = z * 0.8 ** np.arange(1, 3)
+    w = (1 - contracted) / 2
     w = w / w.sum()
     assert np.allclose(w, [0.46875, 0.53125])

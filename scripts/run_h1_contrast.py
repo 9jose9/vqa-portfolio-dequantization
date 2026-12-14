@@ -41,13 +41,13 @@ from vqaudit.strategies import (baseline_strategy, fast_layered_vqa_strategy,
 warnings.filterwarnings("ignore")
 
 CIRCUIT = "vqc_L2_chain"
-CONTROLS = ("control_coseno", "control_tanh")
+CONTROLS = ("control_cosine", "control_tanh")
 
 
 def build(arm: str, seed: int):
     if arm == CIRCUIT:
         return fast_layered_vqa_strategy(2, "chain", seed=seed)
-    if arm == "control_coseno":
+    if arm == "control_cosine":
         return vqa_strategy(readout=classical_cosine, seed=seed)
     if arm == "control_tanh":
         return vqa_strategy(readout=classical_tanh, seed=seed)
@@ -56,7 +56,7 @@ def build(arm: str, seed: int):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="sectores")
+    ap.add_argument("--universe", default="sector")
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 0, 1, 2, 3])
     ap.add_argument("--first-year", type=int, default=None)
     args = ap.parse_args()
@@ -92,12 +92,12 @@ def main():
             else build(arm, seed)
         res = run_years(prices, years, fn)
         record = summarise(res, key)
-        record["brazo"], record["semilla"] = arm, seed
+        record["arm"], record["seed"] = arm, seed
         rows.append(record)
         series[key] = np.concatenate([r.monthly_returns for r in res])
         pd.DataFrame(rows).to_csv(csv_path, index=False)
         np.savez(npz_path, **series)
-        print(f"  {key:24s} Sharpe {record['sharpe_agregado']:.4f}")
+        print(f"  {key:24s} Sharpe {record['aggregate_sharpe']:.4f}")
 
     df = pd.DataFrame(rows)
 
@@ -107,7 +107,7 @@ def main():
     print(f"{'arm':16s} {'mean':>8s} {'sd':>8s} {'min':>8s} {'max':>8s} {'range':>8s}")
     spread = {}
     for arm in (CIRCUIT, *CONTROLS):
-        block = df[df["brazo"] == arm]["sharpe_agregado"]
+        block = df[df["arm"] == arm]["aggregate_sharpe"]
         spread[arm] = float(block.max() - block.min())
         print(f"{arm:16s} {block.mean():8.4f} {block.std(ddof=1):8.4f} "
               f"{block.min():8.4f} {block.max():8.4f} {spread[arm]:8.4f}")
@@ -130,14 +130,14 @@ def main():
     wins = 0
     for name in sorted(corrected, key=lambda k: corrected[k]["p"]):
         lw, c = detail[name], corrected[name]
-        favourable = lw["diferencia"] > 0 and c["rechaza"]
+        favourable = lw["difference"] > 0 and c["rejects"]
         wins += int(favourable)
-        print(f"{name:24s} {lw['diferencia']:+11.4f} {lw['estadistico']:8.3f} "
-              f"{c['p']:8.4f} {c['umbral']:8.5f}  "
-              f"{'YES' if c['rechaza'] else 'no'}")
+        print(f"{name:24s} {lw['difference']:+11.4f} {lw['statistic']:8.3f} "
+              f"{c['p']:8.4f} {c['threshold']:8.5f}  "
+              f"{'YES' if c['rejects'] else 'no'}")
 
     # ------------------------------------------------ verdict
-    diffs = [detail[f"{c}_s{s}"]["diferencia"]
+    diffs = [detail[f"{c}_s{s}"]["difference"]
              for c in CONTROLS for s in args.seeds]
     noise_floor = max(spread.values())
 

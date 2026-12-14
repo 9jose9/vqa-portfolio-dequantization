@@ -17,17 +17,17 @@ run () {
 }
 
 # ---- Fix 5: the universe without survivorship bias, 2004-2024.
-run "sect_backtest_0"   scripts/run_backtest.py --universes sectores \
+run "sect_backtest_0"   scripts/run_backtest.py --universes sector \
                         --seeds 42 0 1 2 3 --respect-availability
-run "sect_backtest_10"  scripts/run_backtest.py --universes sectores \
+run "sect_backtest_10"  scripts/run_backtest.py --universes sector \
                         --seeds 42 0 1 2 3 --cost-bps 10 --first-year 2004
-run "sect_budget"       scripts/run_budget_sweep.py --universe sectores \
+run "sect_budget"       scripts/run_budget_sweep.py --universe sector \
                         --first-year 2004
-run "sect_random_tilt"  scripts/run_random_tilt.py --universe sectores \
+run "sect_random_tilt"  scripts/run_random_tilt.py --universe sector \
                         --first-year 2004
 
 # ---- Fix 1: formal permutation test, 200 resamples.
-run "permtest_sectores" scripts/run_permutation_test.py --universe sectores --n-perm 200
+run "permtest_sector" scripts/run_permutation_test.py --universe sector --n-perm 200
 run "permtest_u15"      scripts/run_permutation_test.py --universe u15 --n-perm 200
 
 # ---- Fixes 2, 3 and 4: corrected and deflated inference over everything.

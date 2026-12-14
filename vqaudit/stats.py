@@ -23,11 +23,11 @@ def paired_test(a: np.ndarray, b: np.ndarray) -> dict:
     t = float(d.mean() / se) if se > 0 else np.nan
     return {
         "n": n,
-        "diferencia_media": float(d.mean()),
-        "error_tipico": float(se),
+        "mean_difference": float(d.mean()),
+        "standard_error": float(se),
         "t": t,
         "p": float(2 * stats.t.sf(abs(t), n - 1)) if np.isfinite(t) else np.nan,
-        "ic95": (float(d.mean() - 1.96 * se), float(d.mean() + 1.96 * se)),
+        "ci95": (float(d.mean() - 1.96 * se), float(d.mean() + 1.96 * se)),
     }
 
 
@@ -41,7 +41,7 @@ def holm_bonferroni(pvalues: dict[str, float], level: float = 0.05) -> dict:
     for rank, (name, p) in enumerate(items):
         threshold = level / (m - rank)
         rejected_so_far = rejected_so_far and (p <= threshold)
-        out[name] = {"p": p, "umbral": threshold, "rechaza": rejected_so_far}
+        out[name] = {"p": p, "threshold": threshold, "rejects": rejected_so_far}
     return out
 
 

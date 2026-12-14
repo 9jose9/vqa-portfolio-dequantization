@@ -20,31 +20,31 @@ for n in (1040, 1313, 1917, 2045):
     print(n, 'critical 5%%: %.4f' % critical_z(n, 0.2721, 0.05), 'indep. equiv.: %.1f' % effective_trials(n, 0.2721))
 
 print('== effort sweep: distribution of the 126 configurations by arm')
-e = pd.read_csv(R + 'effort_sweep_sectores.csv')
-best_ctrl = e[e.brazo != 'vqc_L1_chain'].coste_medio.min()
+e = pd.read_csv(R + 'effort_sweep_sector.csv')
+best_ctrl = e[e.arm != 'vqc_L1_chain'].mean_cost.min()
 print('best control', best_ctrl)
-for arm, g in e.groupby('brazo'):
-    c = g.coste_medio
+for arm, g in e.groupby('arm'):
+    c = g.mean_cost
     q = c.quantile([0.25, 0.5, 0.75]).round(4).tolist()
     print(arm, len(g), 'best %.4f' % c.min(), 'quartiles', q, 'worst %.4f' % c.max(),
           '| within <=0.001 of the best control: %d' % (c <= best_ctrl + 1e-3).sum(),
           '| within <=0.01: %d' % (c <= best_ctrl + 1e-2).sum(),
           '| within <=0.05: %d' % (c <= best_ctrl + 5e-2).sum())
 print('circuit by initialisation (n, median, within <=0.01):')
-for k, g in e[e.brazo == 'vqc_L1_chain'].groupby('inicializacion'):
-    print('  ', k, len(g), round(g.coste_medio.median(), 4), (g.coste_medio <= best_ctrl + 1e-2).sum())
-for arm in ('control_coseno', 'control_tanh'):
+for k, g in e[e.arm == 'vqc_L1_chain'].groupby('initialisation'):
+    print('  ', k, len(g), round(g.mean_cost.median(), 4), (g.mean_cost <= best_ctrl + 1e-2).sum())
+for arm in ('control_cosine', 'control_tanh'):
     print(arm, 'by initialisation:')
-    for k, g in e[e.brazo == arm].groupby('inicializacion'):
-        print('  ', k, len(g), round(g.coste_medio.median(), 4), (g.coste_medio <= best_ctrl + 1e-2).sum())
+    for k, g in e[e.arm == arm].groupby('initialisation'):
+        print('  ', k, len(g), round(g.mean_cost.median(), 4), (g.mean_cost <= best_ctrl + 1e-2).sum())
 
 print('== size sweep')
-s = pd.read_csv(R + 'size_sweep_amplio.csv')
-print(s.brazo.unique(), s.extraccion.unique(), sorted(s.n.unique()))
-piv = s.pivot_table(index=['extraccion', 'n'], columns='brazo', values='sharpe_agregado')
-frac = s[s.brazo == 'vqa'].set_index(['extraccion', 'n']).fraccion_equiponderada
-clas = [c for c in piv.columns if c not in ('vqa', 'equal_weight')]
-piv['best'] = piv[clas].max(axis=1)
+s = pd.read_csv(R + 'size_sweep_broad.csv')
+print(s.arm.unique(), s.draw.unique(), sorted(s.n.unique()))
+piv = s.pivot_table(index=['draw', 'n'], columns='arm', values='aggregate_sharpe')
+frac = s[s.arm == 'vqa'].set_index(['draw', 'n']).equal_weight_share
+classical = [c for c in piv.columns if c not in ('vqa', 'equal_weight')]
+piv['best'] = piv[classical].max(axis=1)
 m = piv.groupby('n').mean()
 out = pd.DataFrame({'frac': frac.groupby('n').mean(), 'vqa': m.vqa, 'minvar': m.min_variance,
                     'best': m.best, '1n': m.equal_weight,
@@ -55,7 +55,7 @@ ns = out.index.to_numpy()
 print('Spearman of means: frac', stats.spearmanr(ns, out.frac)[0], ' vqa-mv', stats.spearmanr(ns, out['vqa-mv'])[0],
       ' vqa-best', stats.spearmanr(ns, out['vqa-best'])[0])
 print('per draw: rho(frac,n), rho(vqa-mv,n), n with vqa>mv, n with vqa>1n')
-for d in sorted(s.extraccion.unique()):
+for d in sorted(s.draw.unique()):
     p = piv.loc[d]
     f = frac.loc[d]
     print('  ', d, round(stats.spearmanr(p.index, f.loc[p.index])[0], 3),
@@ -83,39 +83,39 @@ print('dw/dtheta\n', Jw.round(6), ' expected column 1:', (n - 1) / n**2, -1 / n*
 # ---------------------------------------------------------------------------
 # Optimum over the reachable set (PRESPECIFICATION_REACHABLE_OPTIMUM.md)
 # ---------------------------------------------------------------------------
-def optimo_alcanzable():
+def reachable_optimum():
     import pandas as pd
-    d = pd.read_csv(RAIZ_R1 / 'results' / 'reachable_optimum_sectores.csv')
+    d = pd.read_csv(ROOT_R1 / 'results' / 'reachable_optimum_sector.csv')
     print()
-    print('REACHABLE OPTIMUM, sectores,', len(d), 'windows; excluded',
-          int(d.excluida_sin_retorno_positivo.sum()))
-    rep, nm, aud = d.brecha_representacion, d.brecha_busqueda_nm, d.brecha_optimizacion_auditada
+    print('REACHABLE OPTIMUM, sector,', len(d), 'windows; excluded',
+          int(d.excluded_no_positive_return.sum()))
+    rep, nm, aud = d.representation_gap, d.search_gap_nm, d.audited_optimisation_gap
     pos = d[rep > 1e-6]
-    print('  H-C max |control NM - C*|: %.2e' % (d.coste_control_nm - d.coste_simplex).abs().max())
+    print('  H-C max |control NM - C*|: %.2e' % (d.control_cost_nm - d.simplex_cost).abs().max())
     print('  representation: <=1e-6 in %d (max abs %.2e); >1e-6 in %d: median %.4f min %.2e max %.4f'
           % ((rep <= 1e-6).sum(), rep[rep <= 1e-6].abs().max(), len(pos),
-             pos.brecha_representacion.median(), pos.brecha_representacion.min(),
-             pos.brecha_representacion.max()))
+             pos.representation_gap.median(), pos.representation_gap.min(),
+             pos.representation_gap.max()))
     ok = nm.abs() <= 1e-6
     print('  H-A NM search: <=1e-6 in %d (max abs %.2e); failing:' % (ok.sum(), nm[ok].abs().max()))
     for _, f in d[~ok].iterrows():
-        print('     %s  search %.4f  representation %.4f' % (f.fin, f.brecha_busqueda_nm, f.brecha_representacion))
+        print('     %s  search %.4f  representation %.4f' % (f.end, f.search_gap_nm, f.representation_gap))
     print('  H-B audited > representation in %d of %d' %
-          ((pos.brecha_optimizacion_auditada > pos.brecha_representacion).sum(), len(pos)))
+          ((pos.audited_optimisation_gap > pos.representation_gap).sum(), len(pos)))
     print('     audited (mean of 5 seeds): median %.4f min %.4f max %.4f' % (aud.median(), aud.min(), aud.max()))
-    r = pos.brecha_optimizacion_auditada / pos.brecha_representacion
+    r = pos.audited_optimisation_gap / pos.representation_gap
     print('     ratio audited/representation: median %.1f min %.1f' % (r.median(), r.min()))
-    sem = d[[c for c in d.columns if c.startswith('coste_auditado')]]
+    sem = d[[c for c in d.columns if c.startswith('audited_cost')]]
     print('     per seed, T - R* minimum %.4f; range across seeds, median %.4f'
-          % (sem.sub(d.coste_alcanzable, axis=0).min().min(), (sem.max(axis=1) - sem.min(axis=1)).median()))
-    print('  agreement between solvers, max %.2e' % (d.coste_alcanzable - d.coste_alcanzable_osqp).abs().max())
+          % (sem.sub(d.reachable_cost, axis=0).min().min(), (sem.max(axis=1) - sem.min(axis=1)).median()))
+    print('  agreement between solvers, max %.2e' % (d.reachable_cost - d.reachable_cost_osqp).abs().max())
     print('  classification of C* by tolerance:',
-          {c.replace('alcanzable_tol_', ''): int(d[c].sum()) for c in d.columns if c.startswith('alcanzable_tol')})
+          {c.replace('reachable_tol_', ''): int(d[c].sum()) for c in d.columns if c.startswith('reachable_tol')})
     print('  assets in C* / R*, median: %.0f / %.0f; L1 between both, median %.3f'
-          % (d.activos_en_optimo_simplex.median(), d.activos_en_optimo_alcanzable.median(), d.l1_entre_optimos.median()))
+          % (d.assets_in_simplex_optimum.median(), d.assets_in_reachable_optimum.median(), d.l1_between_optima.median()))
 
 
 if __name__ == '__main__':
     from pathlib import Path
-    RAIZ_R1 = Path(__file__).resolve().parent.parent
-    optimo_alcanzable()
+    ROOT_R1 = Path(__file__).resolve().parent.parent
+    reachable_optimum()

@@ -35,7 +35,7 @@ vqaudit/      library: circuits and closed forms, weight map, classical
               baselines, optimisers, backtest engine, noise model, reachable
               set, statistical tests and deflation
 scripts/      one script per experiment; each reads data/ and writes results/
-tests/        test suite (261 tests)
+tests/        test suite (253 tests)
 results/      derived datasets behind every table and figure (see results/README.md)
 figures/      figures of the article, generated from results/
 data/         instructions and checksums for the price snapshot (see data/README.md)
@@ -60,16 +60,19 @@ figures.
 
 ## Protocol documents
 
-The analysis plan and the two pre-specifications were written before the
+The analysis plan and the four pre-specifications were written before the
 experiments they govern, and each was committed before the commit that contains
 its results. They were not deposited with an external registry, so the ordering
 can be checked against the history of this repository but has no independent
 timestamp. For that reason the article says *specified before execution* and
 does not claim a pre-registration.
 
-These three documents are in Spanish, the working language of the project, and
-are kept exactly as they were written: translating them would replace the dated
-text with a later one. Each has a short English summary of its contents below.
+Three of them (`ANALYSIS_PLAN.md`, `PRESPECIFICATION_STRONG_VQA.md` and
+`PRESPECIFICATION_REACHABLE_OPTIMUM.md`) were written in Spanish, the working
+language of the project at the time, and are given here in an English
+translation made on 14 December 2026. The translation is not the dated record:
+each file names the commit that holds the original text, which remains in the
+history of this repository.
 
 | Document | Governs |
 |---|---|

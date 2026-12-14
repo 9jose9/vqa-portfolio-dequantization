@@ -65,14 +65,14 @@ def summarise(a: np.ndarray, b: np.ndarray, thresholds: dict[str, float],
     se = sharpe_difference_se(a, b)
     observed = (a.mean() / a.std(ddof=0)) - (b.mean() / b.std(ddof=0))
     out = {
-        "meses": int(len(a)),
-        "diferencia_observada": float(observed),
-        "error_tipico": float(se),
-        "z_observado": float(observed / se) if se > 0 else np.nan,
+        "months": int(len(a)),
+        "observed_difference": float(observed),
+        "standard_error": float(se),
+        "observed_z": float(observed / se) if se > 0 else np.nan,
     }
     for name, threshold in thresholds.items():
         out[f"mde_{name}"] = (threshold + stats.norm.ppf(power)) * se
-        out[f"potencia_{name}"] = power_at(observed, se, threshold)
-        out[f"meses_para_lo_observado_{name}"] = months_required(
+        out[f"power_{name}"] = power_at(observed, se, threshold)
+        out[f"months_for_observed_{name}"] = months_required(
             abs(observed), se, len(a), threshold, power)
     return out

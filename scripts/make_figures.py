@@ -2,7 +2,7 @@
 
 The figures were originally fixed to `u15`, the universe with survivorship bias
 and the only one where the method appears to work. The conclusions of the work
-now rest on sectores and amplio, so illustrating them with u15 figures would
+now rest on sector and broad, so illustrating them with u15 figures would
 show the favourable case. The script is parametrised by universe and the three
 versions are generated, with the universe name in the file name so that none
 overwrites another.
@@ -29,18 +29,18 @@ warnings.filterwarnings("ignore")
 
 RESULTS = Path("results")
 
-# `first_complete_year` returns 2005 for amplio, but the whole battery of the
+# `first_complete_year` returns 2005 for broad, but the whole battery of the
 # broad universe was run with 2006 (that is what `run_all_3.sh` sets, and the
 # comment in `data.py` says 2006). The blocks figure recomputes the backtest
 # instead of reading it from a CSV, so without this it would draw a year that no
 # table contains.
-FIRST_YEAR = {"amplio": 2006}
+FIRST_YEAR = {"broad": 2006}
 
 
 def _first_existing(*candidates: str) -> Path:
     """The files of a single experiment do not follow a single convention.
 
-    `permutation_u15.csv` versus `permtest_sectores.csv`, and the backtests of
+    `permutation_u15.csv` versus `permtest_sector.csv`, and the backtests of
     the clean universes carry the year range in the name. Rather than renaming
     results already published (which would break the references in
     the article), it is resolved here.
@@ -73,9 +73,9 @@ def permutation(universe: str, years: list[int]):
     # 2018-2024.
     df = pd.read_csv(_first_existing(f"permtest_{universe}.csv",
                                      f"permutation_{universe}.csv"))
-    original = float(df.iloc[0]["retorno_medio_anual"])
-    rest = df.iloc[1:]["retorno_medio_anual"].to_numpy()
-    n_years = int(df.iloc[0]["anos"])
+    original = float(df.iloc[0]["mean_annual_return"])
+    rest = df.iloc[1:]["mean_annual_return"].to_numpy()
+    n_years = int(df.iloc[0]["years"])
 
     # The band between methods is taken from the backtest that covers the SAME
     # years as the permutations. For u15 there are two, of seven and of nine
@@ -83,13 +83,13 @@ def permutation(universe: str, years: list[int]):
     # distribution from another.
     back = None
     for path in sorted(RESULTS.glob(f"backtest_{universe}_0bps*.csv")):
-        candidate = pd.read_csv(path).set_index("estrategia")
-        if int(candidate["anos"].iloc[0]) == n_years:
+        candidate = pd.read_csv(path).set_index("strategy")
+        if int(candidate["years"].iloc[0]) == n_years:
             back = candidate
     if back is None:
         raise FileNotFoundError(f"backtest of {universe} with {n_years} years")
-    spread = abs(float(back.loc["equal_weight", "retorno_medio_anual"])
-                 - float(back.loc["max_sharpe", "retorno_medio_anual"]))
+    spread = abs(float(back.loc["equal_weight", "mean_annual_return"])
+                 - float(back.loc["max_sharpe", "mean_annual_return"]))
     return figure_permutation(rest, original, spread,
                               name=f"permutation_{universe}",
                               period=f"{2025 - n_years}-2024")
@@ -97,25 +97,25 @@ def permutation(universe: str, years: list[int]):
 
 def budget(universe: str, years: list[int]):
     df = pd.read_csv(RESULTS / f"budget_sweep_{universe}.csv")
-    sweep = df[df["presupuesto"].notna()].sort_values("presupuesto")
-    reference = float(df.loc[df["estrategia"] == "equal_weight",
-                             "sharpe_agregado"].iloc[0])
+    sweep = df[df["budget"].notna()].sort_values("budget")
+    reference = float(df.loc[df["strategy"] == "equal_weight",
+                             "aggregate_sharpe"].iloc[0])
     return figure_budget(
-        [int(b) for b in sweep["presupuesto"]],
-        sweep["sharpe_agregado"].to_numpy(),
-        sweep["fraccion_equiponderada"].to_numpy(),
+        [int(b) for b in sweep["budget"]],
+        sweep["aggregate_sharpe"].to_numpy(),
+        sweep["equal_weight_share"].to_numpy(),
         reference,
         name=f"budget_{universe}",
     )
 
 
 def noise(universe: str, years: list[int]):
-    df = pd.read_csv(RESULTS / f"random_tilt_{universe}.csv").set_index("estrategia")
-    noise_rows = df[df.index.str.startswith("ruido")]
+    df = pd.read_csv(RESULTS / f"random_tilt_{universe}.csv").set_index("strategy")
+    noise_rows = df[df.index.str.startswith("noise")]
     return figure_noise_control(
-        float(df.loc["vqa_seed42", "sharpe_agregado"]),
-        noise_rows["sharpe_agregado"].to_numpy(),
-        float(df.loc["equal_weight", "sharpe_agregado"]),
+        float(df.loc["vqa_seed42", "aggregate_sharpe"]),
+        noise_rows["aggregate_sharpe"].to_numpy(),
+        float(df.loc["equal_weight", "aggregate_sharpe"]),
         name=f"noise_control_{universe}",
     )
 
@@ -126,12 +126,12 @@ def noise(universe: str, years: list[int]):
 # --------------------------------------------------------------------------
 
 NOISE_NOTE = {
-    "sectores": "no longer selecting,\nyet still ABOVE\nthe benchmark",
-    "amplio": "no longer selecting,\nand INDISTINGUISHABLE\nfrom the benchmark",
+    "sector": "no longer selecting,\nyet still ABOVE\nthe benchmark",
+    "broad": "no longer selecting,\nand INDISTINGUISHABLE\nfrom the benchmark",
 }
 NOISE_TITLE = {
-    "sectores": "sector universe, 9 assets, 2004-2024",
-    "amplio": "broad universe, 32 assets, 2006-2024",
+    "sector": "sector universe, 9 assets, 2004-2024",
+    "broad": "broad universe, 32 assets, 2006-2024",
 }
 
 
@@ -139,12 +139,12 @@ def noise_collapse(universe: str):
     """The collapse towards 1/N as the noise increases. The central figure of the article."""
     df = pd.read_csv(RESULTS / f"noise_sweep_{universe}.csv")
     sweep = df[df["p"].notna()].sort_values("p")
-    reference = float(df.loc[df["estrategia"] == "equal_weight",
-                             "sharpe_agregado"].iloc[0])
+    reference = float(df.loc[df["strategy"] == "equal_weight",
+                             "aggregate_sharpe"].iloc[0])
     return figure_noise_collapse(
         list(sweep["p"]),
-        sweep["fraccion_equiponderada"].to_numpy(),
-        sweep["sharpe_agregado"].to_numpy(),
+        sweep["equal_weight_share"].to_numpy(),
+        sweep["aggregate_sharpe"].to_numpy(),
         reference,
         universe_label=NOISE_TITLE.get(universe, universe),
         note=NOISE_NOTE.get(universe),
@@ -152,30 +152,30 @@ def noise_collapse(universe: str):
     )
 
 
-def size_scaling(universe: str = "amplio"):
+def size_scaling(universe: str = "broad"):
     """The circuit lies between 1/N and minimum variance at all sizes."""
     df = pd.read_csv(RESULTS / f"size_sweep_{universe}.csv")
-    classical = df[~df["brazo"].isin(["vqa", "equal_weight"])]
+    classical = df[~df["arm"].isin(["vqa", "equal_weight"])]
     sizes = [int(n) for n in sorted(df["n"].unique())]
-    media, sd = {}, {}
-    for brazo in ("vqa", "equal_weight", "min_variance"):
-        por_n = df[df["brazo"] == brazo].groupby("n")["sharpe_agregado"]
-        media[brazo] = por_n.mean().to_numpy()
-        sd[brazo] = por_n.std(ddof=1).to_numpy()
+    mean, sd = {}, {}
+    for arm in ("vqa", "equal_weight", "min_variance"):
+        by_n = df[df["arm"] == arm].groupby("n")["aggregate_sharpe"]
+        mean[arm] = by_n.mean().to_numpy()
+        sd[arm] = by_n.std(ddof=1).to_numpy()
     # The best classical arm is chosen WITHIN each draw and then averaged;
     # choosing it on the mean would favour the circuit.
-    best = (classical.groupby(["n", "extraccion"])["sharpe_agregado"].max()
+    best = (classical.groupby(["n", "draw"])["aggregate_sharpe"].max()
             .groupby("n").mean().to_numpy())
-    return figure_size_scaling(sizes, media["vqa"], best, media["equal_weight"],
-                               min_variance=media["min_variance"], sd=sd,
-                               n_draws=int(df["extraccion"].nunique()))
+    return figure_size_scaling(sizes, mean["vqa"], best, mean["equal_weight"],
+                               min_variance=mean["min_variance"], sd=sd,
+                               n_draws=int(df["draw"].nunique()))
 
 
-def effort_robustness(universe: str = "sectores"):
+def effort_robustness(universe: str = "sector"):
     """The classical control reaches the same optimum from anywhere."""
     df = pd.read_csv(RESULTS / f"effort_sweep_{universe}.csv")
-    arms = {k: df[df["brazo"] == k]["coste_medio"].to_numpy()
-            for k in ("control_coseno", "control_tanh", "vqc_L1_chain")}
+    arms = {k: df[df["arm"] == k]["mean_cost"].to_numpy()
+            for k in ("control_cosine", "control_tanh", "vqc_L1_chain")}
     return figure_effort_robustness(
         arms, ["cosine control", "tanh control", "circuit L1 chain"])
 
@@ -183,20 +183,20 @@ def effort_robustness(universe: str = "sectores"):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--universes", nargs="+",
-                    default=["sectores", "amplio", "u15"])
+                    default=["sector", "broad", "u15"])
 
-    ap.add_argument("--from-results", "--solo-desde-resultados",
-                    dest="solo_desde_resultados", action="store_true",
+    ap.add_argument("--from-results",
+                    dest="from_results", action="store_true",
                     help="regenerate only the figures read from results/, "
                          "without recomputing any backtest")
     args = ap.parse_args()
 
-    if args.solo_desde_resultados:
+    if args.from_results:
         print(permutation("u15", []))
-        print(budget("sectores", []))
-        for u in ("sectores", "amplio"):
+        print(budget("sector", []))
+        for u in ("sector", "broad"):
             print(noise_collapse(u))
-        print(size_scaling("amplio"))
+        print(size_scaling("broad"))
         return
 
     for universe in args.universes:
@@ -215,10 +215,10 @@ def main():
                 print(f"  {name:14s} pending: missing column or row {exc}")
 
     print("=== global figures ===")
-    for name, fn, arg in [("noise sectores", noise_collapse, "sectores"),
-                          ("noise amplio", noise_collapse, "amplio"),
-                          ("size", size_scaling, "amplio"),
-                          ("effort", effort_robustness, "sectores")]:
+    for name, fn, arg in [("noise sector", noise_collapse, "sector"),
+                          ("noise broad", noise_collapse, "broad"),
+                          ("size", size_scaling, "broad"),
+                          ("effort", effort_robustness, "sector")]:
         try:
             print(f"  {name:14s} -> {fn(arg)}")
         except FileNotFoundError as exc:

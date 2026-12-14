@@ -17,69 +17,69 @@ from pathlib import Path
 
 import pytest
 
-RAIZ = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent
 # Every manuscript source present, including translations kept locally.
-MANUSCRITOS = sorted((RAIZ / 'docs').glob('manuscript*.tex')) + sorted(
-    (RAIZ / 'docs' / 'springer').glob('manuscript_qmi*.tex'))
+MANUSCRIPTS = sorted((ROOT / 'docs').glob('manuscript*.tex')) + sorted(
+    (ROOT / 'docs' / 'springer').glob('manuscript_qmi*.tex'))
 
 # Remnants left when the backslash of a frequent command is lost. Only those that
 # cannot start a word in English or in Spanish are listed.
-RESTOS = ['ef{', 'abel{', 'frac{', 'imes', 'oprule', 'idrule',
+REMNANTS = ['ef{', 'abel{', 'frac{', 'imes', 'oprule', 'idrule',
           'extbf{', 'extit{', 'exttt{', 'egin{', 'nd{']
 
-EXISTENTES = MANUSCRITOS
+EXISTING = MANUSCRIPTS
 
 
-@pytest.mark.parametrize('ruta', EXISTENTES, ids=lambda p: p.name)
-def test_no_broken_macros(ruta):
+@pytest.mark.parametrize('path', EXISTING, ids=lambda p: p.name)
+def test_no_broken_macros(path):
     """No stray command remnant after a line break or a control character."""
-    s = io.open(ruta, encoding='utf-8', newline='').read()
-    fallos = []
-    for resto in RESTOS:
-        for m in re.finditer(re.escape(resto), s):
-            anterior = s[m.start() - 1] if m.start() else ' '
-            if anterior in '\r\n\t\x0b\x0c':
+    s = io.open(path, encoding='utf-8', newline='').read()
+    failures = []
+    for rest in REMNANTS:
+        for m in re.finditer(re.escape(rest), s):
+            previous = s[m.start() - 1] if m.start() else ' '
+            if previous in '\r\n\t\x0b\x0c':
                 ctx = s[max(0, m.start() - 55):m.end() + 15]
-                fallos.append(repr(ctx))
-    assert not fallos, 'broken macro in %s:\n  %s' % (ruta.name, '\n  '.join(fallos))
+                failures.append(repr(ctx))
+    assert not failures, 'broken macro in %s:\n  %s' % (path.name, '\n  '.join(failures))
 
 
-@pytest.mark.parametrize('ruta', EXISTENTES, ids=lambda p: p.name)
-def test_no_control_characters(ruta):
+@pytest.mark.parametrize('path', EXISTING, ids=lambda p: p.name)
+def test_no_control_characters(path):
     """Neither tabs nor other control characters within lines."""
-    s = io.open(ruta, encoding='utf-8').read()
-    malas = [i for i, l in enumerate(s.split('\n'), 1)
+    s = io.open(path, encoding='utf-8').read()
+    bad = [i for i, l in enumerate(s.split('\n'), 1)
              if '\t' in l or '\x0b' in l or '\x0c' in l]
-    assert not malas, 'control characters in %s, lines %s' % (ruta.name, malas)
+    assert not bad, 'control characters in %s, lines %s' % (path.name, bad)
 
 
-@pytest.mark.parametrize('ruta', EXISTENTES, ids=lambda p: p.name)
-def test_every_table_has_small_and_no_outer_padding(ruta):
+@pytest.mark.parametrize('path', EXISTING, ids=lambda p: p.name)
+def test_every_table_has_small_and_no_outer_padding(path):
     """Tables must fit in their column.
 
     The width cannot be measured without compiling, but the two measures that make
     it possible can be required: reduced font size and no outer padding. A new
     table that skips this is a candidate to spill over.
     """
-    s = io.open(ruta, encoding='utf-8').read()
-    fallos = []
+    s = io.open(path, encoding='utf-8').read()
+    failures = []
     for m in re.finditer(r'\\begin\{table\}.*?\\end\{table\}', s, re.S):
-        bloque = m.group(0)
-        etiqueta = re.search(r'\\label\{([^}]*)\}', bloque)
-        nombre = etiqueta.group(1) if etiqueta else '(no label)'
-        if '\\small' not in bloque:
-            fallos.append('%s without \\small' % nombre)
-        for t in re.finditer(r'\\begin\{tabular\}\{([^{}]*)\}', bloque):
+        block = m.group(0)
+        label = re.search(r'\\label\{([^}]*)\}', block)
+        name = label.group(1) if label else '(no label)'
+        if '\\small' not in block:
+            failures.append('%s without \\small' % name)
+        for t in re.finditer(r'\\begin\{tabular\}\{([^{}]*)\}', block):
             if not t.group(1).startswith('@{}'):
-                fallos.append('%s without initial @{}' % nombre)
-    assert not fallos, '%s:\n  %s' % (ruta.name, '\n  '.join(fallos))
+                failures.append('%s without initial @{}' % name)
+    assert not failures, '%s:\n  %s' % (path.name, '\n  '.join(failures))
 
 
-@pytest.mark.parametrize('ruta', EXISTENTES, ids=lambda p: p.name)
-def test_no_unnumbered_standalone_tables(ruta):
+@pytest.mark.parametrize('path', EXISTING, ids=lambda p: p.name)
+def test_no_unnumbered_standalone_tables(path):
     """`center` + `tabular` outside a float is neither numbered nor bounded."""
-    s = io.open(ruta, encoding='utf-8').read()
-    sueltas = re.findall(r'\\begin\{center\}\s*\\begin\{tabular\}', s)
-    assert not sueltas, ('%s: %d table(s) in \\begin{center} without a float; use '
+    s = io.open(path, encoding='utf-8').read()
+    loose = re.findall(r'\\begin\{center\}\s*\\begin\{tabular\}', s)
+    assert not loose, ('%s: %d table(s) in \\begin{center} without a float; use '
                          '\\begin{table} so that they are numbered and bounded'
-                         % (ruta.name, len(sueltas)))
+                         % (path.name, len(loose)))

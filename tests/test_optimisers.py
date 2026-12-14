@@ -69,20 +69,20 @@ def test_restarts_split_the_budget_instead_of_multiplying_it():
     """With restarts the total spend must not grow: it is split. Multiplying it
     would be giving more compute to the arm that uses them."""
     mu, cov = _problem()
-    uno = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=4000, restarts=1)
-    ocho = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=4000, restarts=8)
-    assert ocho.n_evaluations <= uno.n_evaluations * 1.1
+    one = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=4000, restarts=1)
+    eight = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=4000, restarts=8)
+    assert eight.n_evaluations <= one.n_evaluations * 1.1
 
 
 def test_restarts_at_equal_depth_never_worsen_the_training_cost():
     """At equal depth per restart, restarting can only help: the best of several is
     chosen. This is the property that justifies the option."""
     mu, cov = _problem(seed=3)
-    uno = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=2000,
+    one = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=2000,
                         restarts=1, init="randn", seed=7)
-    ocho = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=16000,
+    eight = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=16000,
                          restarts=8, init="randn", seed=7)   # 2000 per restart
-    assert ocho.cost_history.min() <= uno.cost_history.min() + 1e-9
+    assert eight.cost_history.min() <= one.cost_history.min() + 1e-9
 
 
 def test_splitting_a_fixed_budget_across_restarts_can_make_it_worse():
@@ -95,11 +95,11 @@ def test_splitting_a_fixed_budget_across_restarts_can_make_it_worse():
     evaluations lose against a single run of eight thousand.
     """
     mu, cov = _problem(seed=3)
-    uno = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=8000,
+    one = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=8000,
                         restarts=1, init="randn", seed=7)
-    ocho = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=8000,
+    eight = optimise_with(paper_closed_form, 9, mu, cov, budget_evals=8000,
                          restarts=8, init="randn", seed=7)
-    assert ocho.cost_history.min() > uno.cost_history.min()
+    assert eight.cost_history.min() > one.cost_history.min()
 
 
 def test_the_control_gets_exactly_the_same_treatment():
@@ -109,9 +109,9 @@ def test_the_control_gets_exactly_the_same_treatment():
     mu, cov = _problem()
     kw = dict(optimiser="spsa", budget_evals=2000, stepsize=0.1,
               init="small", restarts=4, seed=1)
-    circuito = optimise_with(paper_closed_form, 9, mu, cov, **kw)
+    circuit = optimise_with(paper_closed_form, 9, mu, cov, **kw)
     control = optimise_with(classical_cosine, 9, mu, cov, **kw)
-    assert circuito.n_evaluations == control.n_evaluations
+    assert circuit.n_evaluations == control.n_evaluations
 
 
 @pytest.mark.parametrize("scheme", ["randn", "small", "uniform"])
@@ -119,8 +119,8 @@ def test_initialisations_are_reproducible_and_distinct(scheme):
     a = initial_theta(9, scheme, seed=5)
     b = initial_theta(9, scheme, seed=5)
     np.testing.assert_allclose(a, b)
-    otra = initial_theta(9, scheme, seed=6)
-    assert not np.allclose(a, otra)
+    other = initial_theta(9, scheme, seed=6)
+    assert not np.allclose(a, other)
 
 
 def test_an_unknown_optimiser_fails_loudly():

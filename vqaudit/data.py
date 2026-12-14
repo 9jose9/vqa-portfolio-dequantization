@@ -29,7 +29,7 @@ UNIVERSES: dict[str, list[str]] = {
     # a point-in-time rule, so the survival of the funds is not excluded.
     # Second, they trade without interruption since 1999, so the sample grows
     # from nine useful years to twenty-five.
-    "sectores": ["XLK", "XLF", "XLE", "XLV", "XLI", "XLP", "XLY", "XLU", "XLB"],
+    "sector": ["XLK", "XLF", "XLE", "XLV", "XLI", "XLP", "XLY", "XLU", "XLB"],
     # A large universe of index funds: iShares country ETFs (1996) plus SPDR
     # sector ETFs (1998) plus three broad indices. Thirty-two assets, all alive
     # since July 2000, with 2006 the first year with a complete window.
@@ -40,7 +40,7 @@ UNIVERSES: dict[str, list[str]] = {
     # number of assets: at n = 32 the cumulative product of cosines is worth
     # e^-16 in the tail, so almost all weights should be indistinguishable from
     # one another.
-    "amplio": ["EWA", "EWC", "EWD", "EWG", "EWH", "EWI", "EWJ", "EWK", "EWL",
+    "broad": ["EWA", "EWC", "EWD", "EWG", "EWH", "EWI", "EWJ", "EWK", "EWL",
                "EWM", "EWN", "EWO", "EWP", "EWQ", "EWS", "EWU", "EWW", "EWY",
                "EWZ", "EZU", "IWM", "QQQ", "SPY", "XLB", "XLE", "XLF", "XLI",
                "XLK", "XLP", "XLU", "XLV", "XLY"],
@@ -76,8 +76,8 @@ def availability(prices: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for position, col in enumerate(prices.columns):
         first = prices[col].first_valid_index()
-        rows.append({"posicion_cable": position, "activo": col,
-                     "primera_cotizacion": None if first is None else first.date()})
+        rows.append({"wire_position": position, "activo": col,
+                     "first_quote": None if first is None else first.date()})
     return pd.DataFrame(rows)
 
 
@@ -95,8 +95,8 @@ def window_shrinkage(prices: pd.DataFrame, year: int, window_years: int = 5) -> 
     surviving = len(win.pct_change().dropna())
     return {
         "year": year,
-        "filas_nominales": int(len(win)),
-        "filas_efectivas": int(surviving),
-        "fraccion_conservada": float(surviving / max(len(win), 1)),
-        "activos_incompletos": [c for c in win.columns if win[c].isna().any()],
+        "nominal_rows": int(len(win)),
+        "effective_rows": int(surviving),
+        "fraction_kept": float(surviving / max(len(win), 1)),
+        "incomplete_assets": [c for c in win.columns if win[c].isna().any()],
     }

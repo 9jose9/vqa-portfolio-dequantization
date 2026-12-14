@@ -38,7 +38,7 @@ warnings.filterwarnings("ignore")
 
 READOUTS = {
     "vqc_L1_chain": paper_closed_form,
-    "control_coseno": classical_cosine,
+    "control_cosine": classical_cosine,
     "control_tanh": classical_tanh,
 }
 
@@ -53,11 +53,11 @@ def tuned_strategy(readout, config: dict, seed: int = 42):
         mu, cov = annual_moments(rets.to_numpy(), shrink=False)
         out = optimise_with(
             readout, n, mu, cov,
-            optimiser=config["optimizador"],
-            budget_evals=int(config["presupuesto"]),
-            stepsize=0.01 if pd.isna(config["paso"]) else float(config["paso"]),
-            init=config["inicializacion"],
-            restarts=int(config["reinicios"]),
+            optimiser=config["optimiser"],
+            budget_evals=int(config["budget"]),
+            stepsize=0.01 if pd.isna(config["step_size"]) else float(config["step_size"]),
+            init=config["initialisation"],
+            restarts=int(config["restarts"]),
             seed=seed,
         )
         return out.weights, False
@@ -66,7 +66,7 @@ def tuned_strategy(readout, config: dict, seed: int = 42):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="sectores")
+    ap.add_argument("--universe", default="sector")
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 0, 1])
     args = ap.parse_args()
 
@@ -77,13 +77,13 @@ def main():
     chosen = {}
     print("CONFIGURATION CHOSEN BY TRAINING COST (not by result)")
     for arm in READOUTS:
-        block = sweep[sweep["brazo"] == arm]
-        row = block.loc[block["coste_medio"].idxmin()].to_dict()
+        block = sweep[sweep["arm"] == arm]
+        row = block.loc[block["mean_cost"].idxmin()].to_dict()
         chosen[arm] = row
-        print(f"  {arm:16s} cost {row['coste_medio']:+.4f}  "
-              f"{row['optimizador']}/{row['paso']}  "
-              f"budget {int(row['presupuesto'])}  init {row['inicializacion']}  "
-              f"restarts {int(row['reinicios'])}")
+        print(f"  {arm:16s} cost {row['mean_cost']:+.4f}  "
+              f"{row['optimiser']}/{row['step_size']}  "
+              f"budget {int(row['budget'])}  init {row['initialisation']}  "
+              f"restarts {int(row['restarts'])}")
     print()
 
     path = Path(f"results/effort_stage2_{args.universe}.csv")
@@ -105,24 +105,24 @@ def main():
               else tuned_strategy(READOUTS[arm], chosen[arm], seed))
         res = run_years(prices, years, fn)
         record = summarise(res, key)
-        record["brazo"], record["semilla"] = arm, seed
-        record["fraccion_equiponderada"] = float(np.mean(
+        record["arm"], record["seed"] = arm, seed
+        record["equal_weight_share"] = float(np.mean(
             [equal_weight_fraction(w) for r in res for w in r.weights.values()]))
         rows.append(record)
         series[key] = np.concatenate([r.monthly_returns for r in res])
         pd.DataFrame(rows).to_csv(path, index=False)
         np.savez(npz, **series)
-        print(f"  {key:24s} Sharpe {record['sharpe_agregado']:.4f}  "
-              f"fraction 1/N {record['fraccion_equiponderada']:.4f}")
+        print(f"  {key:24s} Sharpe {record['aggregate_sharpe']:.4f}  "
+              f"fraction 1/N {record['equal_weight_share']:.4f}")
 
     df = pd.DataFrame(rows)
     reference = series["equal_weight"]
-    eq = float(df[df["brazo"] == "equal_weight"]["sharpe_agregado"].iloc[0])
+    eq = float(df[df["arm"] == "equal_weight"]["aggregate_sharpe"].iloc[0])
 
     print()
     print(f"{'arm':16s} {'mean Sharpe':>13s} {'sd':>8s} {'vs 1/N':>9s}")
     for arm in READOUTS:
-        block = df[df["brazo"] == arm]["sharpe_agregado"]
+        block = df[df["arm"] == arm]["aggregate_sharpe"]
         print(f"{arm:16s} {block.mean():13.4f} {block.std(ddof=1):8.4f} "
               f"{block.mean() - eq:+9.4f}")
     print(f"{'equal_weight':16s} {eq:13.4f}")
@@ -130,7 +130,7 @@ def main():
     print()
     print("TEST P2: the tuned circuit against its tuned controls")
     pvals, detail = {}, {}
-    for control in ("control_coseno", "control_tanh"):
+    for control in ("control_cosine", "control_tanh"):
         for s in args.seeds:
             a, b = series[f"vqc_L1_chain_s{s}"], series[f"{control}_s{s}"]
             lw = sharpe_difference_test(a, b, n_boot=2000, block=6)
@@ -140,12 +140,12 @@ def main():
     wins = 0
     for name in sorted(corrected, key=lambda k: corrected[k]["p"]):
         lw, c = detail[name], corrected[name]
-        ok = lw["diferencia"] > 0 and c["rechaza"]
+        ok = lw["difference"] > 0 and c["rejects"]
         wins += int(ok)
-        print(f"  {name:22s} diff {lw['diferencia']:+.4f}  z {lw['estadistico']:+6.3f}"
-              f"  p {c['p']:.4f}  Holm {'YES' if c['rechaza'] else 'no'}")
+        print(f"  {name:22s} diff {lw['difference']:+.4f}  z {lw['statistic']:+6.3f}"
+              f"  p {c['p']:.4f}  Holm {'YES' if c['rejects'] else 'no'}")
 
-    diffs = [detail[k]["diferencia"] for k in detail]
+    diffs = [detail[k]["difference"] for k in detail]
     print()
     print(f"  favourable to the circuit and with Holm: {wins} of {len(pvals)}")
     print(f"  mean advantage                   : {np.mean(diffs):+.4f}")

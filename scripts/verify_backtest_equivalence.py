@@ -39,5 +39,5 @@ print(f"maximum discrepancy in weights        : {np.abs(wc-wq).max():.3e}")
 print(f"maximum discrepancy in monthly return: {np.abs(rc-rq).max():.3e}")
 print(f"cumulative return  closed form {np.prod(1+rc)-1:+.8f}")
 print(f"cumulative return  circuit     {np.prod(1+rq)-1:+.8f}")
-print(f"Sharpe  closed form {summarise(closed,'c')['sharpe_agregado']:.8f}"
-      f"   circuit {summarise(circ,'q')['sharpe_agregado']:.8f}")
+print(f"Sharpe  closed form {summarise(closed,'c')['aggregate_sharpe']:.8f}"
+      f"   circuit {summarise(circ,'q')['aggregate_sharpe']:.8f}")

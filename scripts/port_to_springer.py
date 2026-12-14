@@ -52,46 +52,46 @@ to the backtest engine (Section~S3).
 """
 
 
-def lee(ruta: Path) -> str:
-    return io.open(ruta, encoding="utf-8", newline="").read().replace("\r\n", "\n")
+def read_text(path: Path) -> str:
+    return io.open(path, encoding="utf-8", newline="").read().replace("\r\n", "\n")
 
 
-def entre(texto: str, ini: str, fin: str) -> str:
-    i = texto.index(ini) + len(ini)
-    return texto[i:texto.index(fin, i)]
+def between(text: str, start: str, stop: str) -> str:
+    i = text.index(start) + len(start)
+    return text[i:text.index(stop, i)]
 
 
-def porta(origen: Path, destino: Path, declarations: str = DECLARATIONS) -> None:
-    src = lee(origen)
-    previo = lee(destino)
+def port(source: Path, destination: Path, declarations: str = DECLARATIONS) -> None:
+    src = read_text(source)
+    previous = read_text(destination)
 
     # From the already ported file, the preamble and the author block are kept.
-    cabecera = previo[:previo.index("\\title{")]
-    autores = previo[previo.index("\\author*"):previo.index("\\abstract{")]
-    if "\\usepackage{url}" not in cabecera:
-        cabecera = cabecera.replace("\\usepackage{booktabs}\n",
+    header = previous[:previous.index("\\title{")]
+    authors = previous[previous.index("\\author*"):previous.index("\\abstract{")]
+    if "\\usepackage{url}" not in header:
+        header = header.replace("\\usepackage{booktabs}\n",
                                     "\\usepackage{booktabs}\n\\usepackage{url}\n")
 
-    titulo = " ".join(entre(src, "\\title{", "}\n").replace("\\\\", " ").split())
-    resumen = entre(src, "\\begin{abstract}\n", "\\end{abstract}").strip()
-    claves = entre(src, "\\begin{IEEEkeywords}\n", "\\end{IEEEkeywords}").strip()
+    title = " ".join(between(src, "\\title{", "}\n").replace("\\\\", " ").split())
+    summary = between(src, "\\begin{abstract}\n", "\\end{abstract}").strip()
+    keys = between(src, "\\begin{IEEEkeywords}\n", "\\end{IEEEkeywords}").strip()
 
-    cuerpo = src[src.index("\\section{"):src.index("\\end{document}")]
-    cuerpo = re.sub(r"\\IEEEPARstart\{(\w)\}\{(\w+)\}", r"\1\2", cuerpo)
-    assert "IEEE" not in cuerpo.replace("\\emph{IEEE Trans", ""), "an IEEEtran macro remains"
+    body = src[src.index("\\section{"):src.index("\\end{document}")]
+    body = re.sub(r"\\IEEEPARstart\{(\w)\}\{(\w+)\}", r"\1\2", body)
+    assert "IEEE" not in body.replace("\\emph{IEEE Trans", ""), "an IEEEtran macro remains"
 
-    assert "\\appendices" not in cuerpo, "the article is expected to have no appendices"
-    corte = cuerpo.index("\\begin{thebibliography}")
-    principal, biblio = cuerpo[:corte], cuerpo[corte:]
+    assert "\\appendices" not in body, "the article is expected to have no appendices"
+    cut = body.index("\\begin{thebibliography}")
+    main_text, bibliography = body[:cut], body[cut:]
 
-    salida = (cabecera + "\\title{" + titulo + "}\n\n" + autores
-              + "\\abstract{" + resumen + "}\n\n\\keywords{" + claves + "}\n\n"
-              + "\\maketitle\n\n" + principal.rstrip() + "\n\n"
+    output = (header + "\\title{" + title + "}\n\n" + authors
+              + "\\abstract{" + summary + "}\n\n\\keywords{" + keys + "}\n\n"
+              + "\\maketitle\n\n" + main_text.rstrip() + "\n\n"
               + declarations
-              + biblio.rstrip() + "\n\n\\end{document}\n")
-    io.open(destino, "w", encoding="utf-8", newline="").write(salida.replace("\n", "\r\n"))
-    print(f"{destino.name}: {len(salida.split())} words, title: {titulo}")
+              + bibliography.rstrip() + "\n\n\\end{document}\n")
+    io.open(destination, "w", encoding="utf-8", newline="").write(output.replace("\n", "\r\n"))
+    print(f"{destination.name}: {len(output.split())} words, title: {title}")
 
 
 if __name__ == "__main__":
-    porta(DOCS / "manuscript.tex", DOCS / "springer" / "manuscript_qmi.tex")
+    port(DOCS / "manuscript.tex", DOCS / "springer" / "manuscript_qmi.tex")

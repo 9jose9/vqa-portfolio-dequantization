@@ -43,8 +43,8 @@ def main():
     for budget in args.budgets:
         res = run_years(prices, years, vqa_strategy(budget=budget))
         record = summarise(res, f"vqa_budget{budget}")
-        record["presupuesto"] = budget
-        record["fraccion_equiponderada"] = float(
+        record["budget"] = budget
+        record["equal_weight_share"] = float(
             np.mean([equal_weight_fraction(w) for r in res for w in r.weights.values()])
         )
         rows.append(record)
@@ -53,8 +53,8 @@ def main():
     for name in ("equal_weight", "max_sharpe"):
         res = run_years(prices, years, baseline_strategy(name))
         record = summarise(res, name)
-        record["presupuesto"] = np.nan
-        record["fraccion_equiponderada"] = float(
+        record["budget"] = np.nan
+        record["equal_weight_share"] = float(
             np.mean([equal_weight_fraction(w) for r in res for w in r.weights.values()])
         )
         rows.append(record)
@@ -63,15 +63,15 @@ def main():
     df.to_csv(f"results/budget_sweep_{args.universe}.csv", index=False)
     print()
     print(
-        df[["estrategia", "retorno_medio_anual", "sharpe_agregado",
-            "turnover_medio", "fraccion_equiponderada"]].to_string(
+        df[["strategy", "mean_annual_return", "aggregate_sharpe",
+            "mean_turnover", "equal_weight_share"]].to_string(
             index=False, float_format=lambda v: f"{v:9.4f}")
     )
 
-    sweep = df[df["presupuesto"].notna()].sort_values("presupuesto")
-    budgets = list(sweep["presupuesto"])
-    frac = sweep["fraccion_equiponderada"].to_numpy()
-    sharpe = sweep["sharpe_agregado"].to_numpy()
+    sweep = df[df["budget"].notna()].sort_values("budget")
+    budgets = list(sweep["budget"])
+    frac = sweep["equal_weight_share"].to_numpy()
+    sharpe = sweep["aggregate_sharpe"].to_numpy()
 
     print()
     print("(a) as the budget increases the portfolio moves away from 1/N")

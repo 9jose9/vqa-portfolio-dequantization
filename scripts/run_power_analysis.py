@@ -26,15 +26,15 @@ BASELINES = ["max_sharpe", "min_variance", "risk_parity", "inverse_vol"]
 def main():
     declaration = json.loads(Path("results/threshold_declaration.json").read_text())
     thresholds = {
-        "nominal": float(declaration["umbral_sin_deflactar_z"]),
-        "deflactado": float(declaration["umbral_deflactado_z"]),
+        "nominal": float(declaration["undeflated_threshold_z"]),
+        "deflated": float(declaration["deflated_threshold_z"]),
     }
     print(f"thresholds: nominal {thresholds['nominal']:.4f}, "
-          f"deflated {thresholds['deflactado']:.4f}")
+          f"deflated {thresholds['deflated']:.4f}")
     print()
 
     rows = []
-    for universe in ("u15", "sectores"):
+    for universe in ("u15", "sector"):
         prices = load(universe)
         years = list(range(first_complete_year(prices), 2025))
         reference = np.concatenate([
@@ -48,7 +48,7 @@ def main():
             values = np.concatenate([r.monthly_returns
                                      for r in run_years(prices, years, fn)])
             out = summarise(values, reference, thresholds)
-            out.update({"universo": universe, "estrategia": name})
+            out.update({"universe": universe, "strategy": name})
             rows.append(out)
             print(f"  {universe:9s} {name:12s} done")
 
@@ -59,16 +59,16 @@ def main():
     print(f"{'universe':10s} {'strategy':12s} {'months':>6s} {'obs diff':>9s} "
           f"{'MDE nom':>9s} {'MDE defl':>9s} {'power':>9s}")
     for _, r in df.iterrows():
-        print(f"{r['universo']:10s} {r['estrategia']:12s} {r['meses']:6d} "
-              f"{r['diferencia_observada']:+9.4f} {r['mde_nominal']:9.4f} "
-              f"{r['mde_deflactado']:9.4f} {r['potencia_deflactado']:9.4f}")
+        print(f"{r['universe']:10s} {r['strategy']:12s} {r['months']:6d} "
+              f"{r['observed_difference']:+9.4f} {r['mde_nominal']:9.4f} "
+              f"{r['mde_deflated']:9.4f} {r['power_deflated']:9.4f}")
 
     print()
     print("Months needed to detect the OBSERVED effect, after deflation:")
     for _, r in df.iterrows():
-        needed = r["meses_para_lo_observado_deflactado"]
+        needed = r["months_for_observed_deflated"]
         if np.isfinite(needed):
-            print(f"  {r['universo']:9s} {r['estrategia']:12s} "
+            print(f"  {r['universe']:9s} {r['strategy']:12s} "
                   f"{needed:10.0f} months = {needed/12:7.0f} years")
 
 

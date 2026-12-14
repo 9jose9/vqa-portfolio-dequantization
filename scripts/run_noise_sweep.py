@@ -63,7 +63,7 @@ def noisy_readout_closed(p: float):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="sectores")
+    ap.add_argument("--universe", default="sector")
     ap.add_argument("--levels", nargs="+", type=float, default=LEVELS)
     ap.add_argument("--first-year", type=int, default=None)
     ap.add_argument("--last-year", type=int, default=2024)
@@ -83,35 +83,35 @@ def main():
         res = run_years(prices, years, vqa_strategy(readout=noisy_readout_closed(p)))
         record = summarise(res, f"vqa_p{p:g}")
         record["p"] = p
-        record["contraccion"] = depolarising_contraction(p)
-        record["fraccion_equiponderada"] = float(
+        record["contraction"] = depolarising_contraction(p)
+        record["equal_weight_share"] = float(
             np.mean([equal_weight_fraction(w) for r in res for w in r.weights.values()])
         )
         rows.append(record)
-        print(f"  p = {p:<6g} contraction {record['contraccion']:.4f}  "
-              f"fraction towards 1/N {record['fraccion_equiponderada']:.4f}  "
-              f"Sharpe {record['sharpe_agregado']:.4f}")
+        print(f"  p = {p:<6g} contraction {record['contraction']:.4f}  "
+              f"fraction towards 1/N {record['equal_weight_share']:.4f}  "
+              f"Sharpe {record['aggregate_sharpe']:.4f}")
 
     res = run_years(prices, years, baseline_strategy("equal_weight"))
     reference = summarise(res, "equal_weight")
     reference["p"] = np.nan
-    reference["contraccion"] = np.nan
-    reference["fraccion_equiponderada"] = 1.0
+    reference["contraction"] = np.nan
+    reference["equal_weight_share"] = 1.0
     rows.append(reference)
 
     df = pd.DataFrame(rows)
     df.to_csv(f"results/noise_sweep_{args.universe}.csv", index=False)
 
     print()
-    print(df[["estrategia", "retorno_medio_anual", "sharpe_agregado",
-              "turnover_medio", "fraccion_equiponderada"]].to_string(
+    print(df[["strategy", "mean_annual_return", "aggregate_sharpe",
+              "mean_turnover", "equal_weight_share"]].to_string(
         index=False, float_format=lambda v: f"{v:9.4f}"))
 
     sweep = df[df["p"].notna()].sort_values("p")
-    frac = sweep["fraccion_equiponderada"].to_numpy()
-    sharpe = sweep["sharpe_agregado"].to_numpy()
-    turnover = sweep["turnover_medio"].to_numpy()
-    sharpe_1n = float(reference["sharpe_agregado"])
+    frac = sweep["equal_weight_share"].to_numpy()
+    sharpe = sweep["aggregate_sharpe"].to_numpy()
+    turnover = sweep["mean_turnover"].to_numpy()
+    sharpe_1n = float(reference["aggregate_sharpe"])
 
     print()
     print("(a) the portfolio approaches 1/N as the noise grows")
@@ -135,9 +135,9 @@ def main():
     if len(realistic):
         print("At current hardware noise levels (p from 0.005 to 0.02):")
         for _, r in realistic.iterrows():
-            print(f"    p = {r['p']:<6g} Sharpe {r['sharpe_agregado']:.4f} "
+            print(f"    p = {r['p']:<6g} Sharpe {r['aggregate_sharpe']:.4f} "
                   f"against {sharpe_1n:.4f} for 1/N, "
-                  f"fraction towards 1/N {r['fraccion_equiponderada']:.4f}")
+                  f"fraction towards 1/N {r['equal_weight_share']:.4f}")
 
 
 if __name__ == "__main__":

@@ -22,21 +22,21 @@ def test_pairing_beats_the_unpaired_error_when_series_are_correlated():
     rng = np.random.default_rng(2)
     common = rng.normal(scale=3.0, size=200)
     a, b = common + rng.normal(size=200), common + rng.normal(size=200)
-    paired_se = paired_test(a, b)["error_tipico"]
+    paired_se = paired_test(a, b)["standard_error"]
     unpaired_se = np.sqrt(a.var(ddof=1) / 200 + b.var(ddof=1) / 200)
     assert paired_se < unpaired_se / 2
 
 
 def test_holm_is_stricter_than_no_correction_and_stops_at_the_first_failure():
     out = holm_bonferroni({"a": 0.001, "b": 0.04, "c": 0.20})
-    assert out["a"]["rechaza"]
-    assert not out["b"]["rechaza"], "0.04 exceeds 0.05/2 = 0.025"
-    assert not out["c"]["rechaza"]
+    assert out["a"]["rejects"]
+    assert not out["b"]["rejects"], "0.04 exceeds 0.05/2 = 0.025"
+    assert not out["c"]["rejects"]
 
 
 def test_holm_thresholds_decrease_with_rank():
     out = holm_bonferroni({f"h{i}": 0.01 * i for i in range(1, 5)})
-    thresholds = [out[f"h{i}"]["umbral"] for i in range(1, 5)]
+    thresholds = [out[f"h{i}"]["threshold"] for i in range(1, 5)]
     assert all(np.diff(thresholds) > 0)
 
 
@@ -77,12 +77,12 @@ def test_holm_by_family_corrects_within_each_family_only():
     universe. If it were, the declared family would not be the one applied."""
     from vqaudit.stats import holm_by_family
 
-    solo = holm_by_family({"a": {"x": 0.02, "y": 0.30}})
-    acompanado = holm_by_family({
+    alone = holm_by_family({"a": {"x": 0.02, "y": 0.30}})
+    paired = holm_by_family({
         "a": {"x": 0.02, "y": 0.30},
         "b": {"p": 0.01, "q": 0.01, "r": 0.01, "s": 0.01},
     })
-    assert solo["a"]["x"] == acompanado["a"]["x"]
+    assert alone["a"]["x"] == paired["a"]["x"]
 
 
 def test_holm_by_family_matches_holm_within_a_family():
@@ -98,4 +98,4 @@ def test_holm_by_family_is_stricter_than_the_raw_pvalue():
 
     out = holm_by_family({"u": {"a": 0.03, "b": 0.2, "c": 0.5, "d": 0.9}})["u"]
     assert out["a"]["p"] == 0.03
-    assert not out["a"]["rechaza"]
+    assert not out["a"]["rejects"]

@@ -32,16 +32,16 @@ BASELINES = ["equal_weight", "max_sharpe", "min_variance", "risk_parity", "inver
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="sectores")
+    ap.add_argument("--universe", default="sector")
     ap.add_argument("--first-year", type=int, default=None,
                     help="by default, the first with a complete window")
     args = ap.parse_args()
 
     declaration = json.loads(
         Path(f"results/threshold_{args.universe}.json").read_text())
-    threshold = float(declaration["umbral_deflactado_z"])
+    threshold = float(declaration["deflated_threshold_z"])
     print(f"declared deflated threshold: z = {threshold:.4f}")
-    print(f"undeflated threshold       : z = {declaration['umbral_sin_deflactar_z']}")
+    print(f"undeflated threshold       : z = {declaration['undeflated_threshold_z']}")
     print()
 
     prices = load(args.universe)
@@ -58,27 +58,27 @@ def main():
 
     t0 = time.time()
     res = run_years(prices, years, vqa_strategy())
-    timings["vqa_estandar"] = time.time() - t0
-    series["vqa_estandar"] = np.concatenate([r.monthly_returns for r in res])
-    print(f"  vqa_estandar done ({timings['vqa_estandar']:.1f} s)")
+    timings["vqa_standard"] = time.time() - t0
+    series["vqa_standard"] = np.concatenate([r.monthly_returns for r in res])
+    print(f"  vqa_standard done ({timings['vqa_standard']:.1f} s)")
 
     t0 = time.time()
     strong = strong_vqa_strategy(budget=BUDGET, n_orders=N_ORDERS, n_restarts=N_RESTARTS)
     res_strong = run_years(prices, years, strong)
-    timings["vqa_fuerte"] = time.time() - t0
-    series["vqa_fuerte"] = np.concatenate([r.monthly_returns for r in res_strong])
-    print(f"  vqa_fuerte done ({timings['vqa_fuerte']:.1f} s)")
+    timings["vqa_strong"] = time.time() - t0
+    series["vqa_strong"] = np.concatenate([r.monthly_returns for r in res_strong])
+    print(f"  vqa_strong done ({timings['vqa_strong']:.1f} s)")
 
     rows = []
     for name, values in series.items():
         rows.append({
-            "estrategia": name,
-            "retorno_medio_anual": float(np.mean([(1 + values[i:i + 12]).prod() - 1
+            "strategy": name,
+            "mean_annual_return": float(np.mean([(1 + values[i:i + 12]).prod() - 1
                                                   for i in range(0, len(values), 12)])),
-            "sharpe_agregado": float(values.mean() * 12 / (values.std(ddof=1) * np.sqrt(12))),
+            "aggregate_sharpe": float(values.mean() * 12 / (values.std(ddof=1) * np.sqrt(12))),
             "segundos": timings[name],
         })
-    df = pd.DataFrame(rows).sort_values("sharpe_agregado", ascending=False)
+    df = pd.DataFrame(rows).sort_values("aggregate_sharpe", ascending=False)
     print()
     print(df.to_string(index=False, float_format=lambda v: f"{v:10.4f}"))
 
@@ -92,25 +92,25 @@ def main():
         if name == "equal_weight":
             continue
         lw = sharpe_difference_test(values, reference, n_boot=3000, block=6)
-        wins = bool(lw["estadistico"] > threshold)
-        results.append({"estrategia": name, **lw, "supera_umbral": wins})
-        print(f"{name:16s} {lw['diferencia']:+11.4f} {lw['estadistico']:+8.3f} "
+        wins = bool(lw["statistic"] > threshold)
+        results.append({"strategy": name, **lw, "exceeds_threshold": wins})
+        print(f"{name:16s} {lw['difference']:+11.4f} {lw['statistic']:+8.3f} "
               f"{lw['p_bootstrap']:8.4f} {str(wins):>12s}")
 
     pd.DataFrame(results).to_csv(f"results/strong_vqa_{args.universe}.csv", index=False)
 
     # ---------------------------------------------- what is reported regardless
-    strong_diff = series["vqa_fuerte"] - reference
+    strong_diff = series["vqa_strong"] - reference
     lo, hi = stationary_bootstrap_ci(strong_diff, n_boot=4000, block=6.0)
-    t = paired_test(series["vqa_fuerte"], reference)
+    t = paired_test(series["vqa_strong"], reference)
     print()
     print("STRONG VQA, detail")
-    print(f"  mean difference        : {t['diferencia_media']*100:+.4f}%/month")
+    print(f"  mean difference        : {t['mean_difference']*100:+.4f}%/month")
     print(f"  95% CI block bootstrap : [{lo*100:+.4f}, {hi*100:+.4f}]  "
           f"includes zero: {lo <= 0 <= hi}")
-    print(f"  computational cost     : {timings['vqa_fuerte']:.0f} s against "
+    print(f"  computational cost     : {timings['vqa_strong']:.0f} s against "
           f"{timings['max_sharpe']:.0f} s for Markowitz "
-          f"({timings['vqa_fuerte']/max(timings['max_sharpe'],1e-9):.0f}x)")
+          f"({timings['vqa_strong']/max(timings['max_sharpe'],1e-9):.0f}x)")
 
     window = prices.loc[:"2021-12-31"].iloc[-1260:]
     residual = order_invariance_error(strong, window, n_trials=5)

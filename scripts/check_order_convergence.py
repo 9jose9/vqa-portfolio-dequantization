@@ -3,7 +3,7 @@ warnings.filterwarnings("ignore")
 from vqaudit.data import load
 from vqaudit.strong_vqa import strong_vqa_strategy, order_invariance_error
 
-p = load("sectores"); win = p.loc["2016-12-31":"2021-12-31"]
+p = load("sector"); win = p.loc["2016-12-31":"2021-12-31"]
 print(f"{'K orders':>10s} {'error L1':>10s} {'s/rebal':>9s}")
 for k in (8, 16, 32, 64, 128):
     t0 = time.time()

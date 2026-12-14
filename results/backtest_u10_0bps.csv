@@ -1,4 +1,4 @@
-estrategia,anos,retorno_medio_anual,sharpe_agregado,sharpe_medio_anual,turnover_medio,anos_positivos,fallbacks
+strategy,years,mean_annual_return,aggregate_sharpe,mean_annual_sharpe,mean_turnover,positive_years,fallbacks
 max_sharpe,7,0.17562354846011038,1.2647966822831707,1.6861520162644994,0.1322746543119889,0.7142857142857143,0
 equal_weight,7,0.1840751413646167,1.155737023410704,1.472549951710459,0.0,0.7142857142857143,0
 vqa_seed1,7,0.1682522196615306,1.1429871169018893,1.461050590405701,0.07767443442408613,0.7142857142857143,0

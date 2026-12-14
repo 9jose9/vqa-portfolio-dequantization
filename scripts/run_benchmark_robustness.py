@@ -67,17 +67,17 @@ def scipy_arm(shrink=True):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universes", nargs="+", default=["u5", "u10", "u15", "sectores"])
+    ap.add_argument("--universes", nargs="+", default=["u5", "u10", "u15", "sector"])
     ap.add_argument("--last-year", type=int, default=2024)
     args = ap.parse_args()
 
     arms = {
         "pypfopt_lw_geom": pypfopt_arm(shrink=True, geometric=True),
         "pypfopt_lw_arit": pypfopt_arm(shrink=True, geometric=False),
-        "pypfopt_muestral": pypfopt_arm(shrink=False, geometric=True),
+        "pypfopt_sample": pypfopt_arm(shrink=False, geometric=True),
         "scipy_lw": scipy_arm(shrink=True),
-        "scipy_muestral": scipy_arm(shrink=False),
-        "equiponderada": baseline_strategy("equal_weight"),
+        "scipy_sample": scipy_arm(shrink=False),
+        "equal_weight": baseline_strategy("equal_weight"),
         "vqa": vqa_strategy(),
     }
 
@@ -87,15 +87,15 @@ def main():
         years = list(range(first_complete_year(prices), args.last_year + 1))
         for name, fn in arms.items():
             s = summarise(run_years(prices, years, fn), name)
-            s["universo"] = universe
+            s["universe"] = universe
             rows.append(s)
         print(f"  {universe} done ({years[0]}-{years[-1]})")
 
     df = pd.DataFrame(rows)
     df.to_csv("results/benchmark_robustness.csv", index=False)
 
-    pivot = df.pivot_table(index="universo", columns="estrategia",
-                           values="retorno_medio_anual") * 100
+    pivot = df.pivot_table(index="universe", columns="strategy",
+                           values="mean_annual_return") * 100
     print()
     print("Mean annual return (%) by implementation of the classical arm")
     print(pivot.to_string(float_format=lambda v: f"{v:8.2f}"))

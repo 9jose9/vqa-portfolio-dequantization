@@ -37,8 +37,8 @@ def permuted_run(prices, years, n_perm, seed=0):
             rng.permutation(prices.columns))
         res = run_years(prices[order], years, vqa_strategy())
         s = summarise(res, "vqa")
-        s["permutacion"] = "alfabetica (la del articulo)" if k == 0 else f"aleatoria {k}"
-        s["orden"] = ",".join(order)
+        s["permutation"] = "alphabetical (as in the article)" if k == 0 else f"random {k}"
+        s["order"] = ",".join(order)
         rows.append(s)
     return pd.DataFrame(rows)
 
@@ -62,11 +62,11 @@ def main():
 
     alpha = df.iloc[0]
     rest = df.iloc[1:]
-    for metric, label in [("retorno_medio_anual", "mean annual return"),
-                          ("sharpe_agregado", "Aggregate Sharpe"),
-                          ("turnover_medio", "mean turnover")]:
+    for metric, label in [("mean_annual_return", "mean annual return"),
+                          ("aggregate_sharpe", "Aggregate Sharpe"),
+                          ("mean_turnover", "mean turnover")]:
         v = rest[metric]
-        scale = 100 if "retorno" in metric else 1
+        scale = 100 if "return" in metric else 1
         print(f"{label}")
         print(f"  article order      : {alpha[metric]*scale:8.3f}")
         print(f"  permutations       : mean {v.mean()*scale:8.3f}   sd {v.std(ddof=1)*scale:7.3f}"
@@ -78,12 +78,12 @@ def main():
     ref = {}
     for name in ("equal_weight", "max_sharpe"):
         ref[name] = summarise(run_years(prices, years, baseline_strategy(name)), name)
-    spread = abs(ref["equal_weight"]["retorno_medio_anual"]
-                 - ref["max_sharpe"]["retorno_medio_anual"])
+    spread = abs(ref["equal_weight"]["mean_annual_return"]
+                 - ref["max_sharpe"]["mean_annual_return"])
     print(f"For context, the difference in mean return between 1/N and Markowitz "
           f"is {spread*100:.3f} points.")
     print(f"The range opened up by permuting the ticker order is "
-          f"{(rest['retorno_medio_anual'].max()-rest['retorno_medio_anual'].min())*100:.3f} points.")
+          f"{(rest['mean_annual_return'].max()-rest['mean_annual_return'].min())*100:.3f} points.")
 
 
 if __name__ == "__main__":

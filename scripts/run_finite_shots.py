@@ -33,8 +33,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-RAIZ = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 
 from vqaudit.backtest import run_years, summarise  # noqa: E402
 from vqaudit.baselines import annual_moments  # noqa: E402
@@ -47,152 +47,152 @@ from vqaudit.weights import equal_weight_fraction, expvals_to_weights  # noqa: E
 
 warnings.filterwarnings("ignore")
 
-UNIVERSOS = ["sectores", "amplio"]
-RUIDOS = [0.0, 0.05, 0.40]
-DISPAROS = [256, 1024, 4096, 16384]
-REPETICIONES = 16
-SEMILLA_BASE = 2026
+UNIVERSES = ["sector", "broad"]
+NOISE_LEVELS = [0.0, 0.05, 0.40]
+SHOTS = [256, 1024, 4096, 16384]
+REPETITIONS = 16
+SEED_BASE = 2026
 
 
-def angulos_por_ventana(p: float):
+def angles_per_window(p: float):
     """Angles of the audited configuration, trained on the exact readout at
     depolarising level `p`. Cached per window."""
     cache = {}
 
-    def angulos(window):
-        clave = (window.index[0], window.index[-1], len(window))
-        if clave not in cache:
+    def angles(window):
+        key = (window.index[0], window.index[-1], len(window))
+        if key not in cache:
             rets = window.pct_change().dropna()
             mu, cov = annual_moments(rets.to_numpy(), shrink=False)
-            cache[clave] = optimise(lambda t: contracted_closed_form(t, p), window.shape[1],
+            cache[key] = optimise(lambda t: contracted_closed_form(t, p), window.shape[1],
                                     mu, cov, budget=100, stepsize=0.01, seed=42).theta
-        return cache[clave]
+        return cache[key]
 
-    return angulos
+    return angles
 
 
-def medir(precios, anos, pesos_fn):
+def measure(prices, years, weights_fn):
     """One backtest: Sharpe, closeness to 1/N and realised turnover."""
-    res = run_years(precios, anos, pesos_fn, track_drift=True, carry_over=True)
+    res = run_years(prices, years, weights_fn, track_drift=True, carry_over=True)
     return {
-        "sharpe_agregado": summarise(res, "")["sharpe_agregado"],
-        "fraccion_equiponderada": float(np.mean(
+        "aggregate_sharpe": summarise(res, "")["aggregate_sharpe"],
+        "equal_weight_share": float(np.mean(
             [equal_weight_fraction(w) for r in res for w in r.weights.values()])),
-        "turnover_realizado": float(np.concatenate([r.turnovers for r in res])[1:].mean()),
+        "realised_turnover": float(np.concatenate([r.turnovers for r in res])[1:].mean()),
     }
 
 
-def barrer(universo: str, iu: int, rapido: bool) -> tuple[pd.DataFrame, float]:
-    previo = pd.read_csv(RAIZ / "results" / f"noise_sweep_{universo}.csv")
-    precios = load(universo)
-    anos = list(range(2025 - int(previo["anos"].iloc[0]), 2025))
-    if rapido:
-        anos = anos[-3:]
-    repeticiones = 2 if rapido else REPETICIONES
+def sweep(universe: str, iu: int, quick: bool) -> tuple[pd.DataFrame, float]:
+    previous = pd.read_csv(ROOT / "results" / f"noise_sweep_{universe}.csv")
+    prices = load(universe)
+    years = list(range(2025 - int(previous["years"].iloc[0]), 2025))
+    if quick:
+        years = years[-3:]
+    repetitions = 2 if quick else REPETITIONS
 
-    filas = [{"estrategia": "equal_weight", "p": np.nan, "disparos": np.nan,
-              "repeticion": np.nan, "l1_a_exacto": np.nan,
-              **medir(precios, anos, baseline_strategy("equal_weight"))}]
-    discrepancia = 0.0
-    for ip, p in enumerate(RUIDOS):
+    rows = [{"strategy": "equal_weight", "p": np.nan, "shots": np.nan,
+              "repetition": np.nan, "l1_to_exact": np.nan,
+              **measure(prices, years, baseline_strategy("equal_weight"))}]
+    discrepancy = 0.0
+    for ip, p in enumerate(NOISE_LEVELS):
         t0 = time.time()
-        angulos = angulos_por_ventana(p)
+        angles = angles_per_window(p)
 
-        def exacto(window, p=p, angulos=angulos):
-            return expvals_to_weights(contracted_closed_form(angulos(window), p)), False
+        def exact(window, p=p, angles=angles):
+            return expvals_to_weights(contracted_closed_form(angles(window), p)), False
 
-        fila = {"estrategia": "exacto", "p": p, "disparos": np.nan, "repeticion": np.nan,
-                "l1_a_exacto": 0.0, **medir(precios, anos, exacto)}
-        filas.append(fila)
-        if not rapido:
-            guardado = previo[np.isclose(previo["p"], p)].iloc[0]
-            discrepancia = max(
-                discrepancia,
-                abs(fila["sharpe_agregado"] - guardado["sharpe_agregado"]),
-                abs(fila["fraccion_equiponderada"] - guardado["fraccion_equiponderada"]))
+        row = {"strategy": "exact", "p": p, "shots": np.nan, "repetition": np.nan,
+                "l1_to_exact": 0.0, **measure(prices, years, exact)}
+        rows.append(row)
+        if not quick:
+            saved = previous[np.isclose(previous["p"], p)].iloc[0]
+            discrepancy = max(
+                discrepancy,
+                abs(row["aggregate_sharpe"] - saved["aggregate_sharpe"]),
+                abs(row["equal_weight_share"] - saved["equal_weight_share"]))
 
-        for disparos in DISPAROS:
-            for r in range(repeticiones):
-                rng = np.random.default_rng([SEMILLA_BASE, iu, ip, disparos, r])
-                distancias = []
+        for shots in SHOTS:
+            for r in range(repetitions):
+                rng = np.random.default_rng([SEED_BASE, iu, ip, shots, r])
+                distances = []
 
-                def muestreado(window, p=p, angulos=angulos, rng=rng, distancias=distancias,
-                               disparos=disparos):
-                    theta = angulos(window)
-                    w = expvals_to_weights(sample_readout(theta, disparos, rng, p))
-                    w_exacto = expvals_to_weights(contracted_closed_form(theta, p))
-                    distancias.append(float(np.abs(w - w_exacto).sum()))
+                def sampled(window, p=p, angles=angles, rng=rng, distances=distances,
+                               shots=shots):
+                    theta = angles(window)
+                    w = expvals_to_weights(sample_readout(theta, shots, rng, p))
+                    w_exact = expvals_to_weights(contracted_closed_form(theta, p))
+                    distances.append(float(np.abs(w - w_exact).sum()))
                     return w, False
 
-                medida = medir(precios, anos, muestreado)
-                filas.append({"estrategia": "muestreado", "p": p, "disparos": disparos,
-                              "repeticion": r, "l1_a_exacto": float(np.mean(distancias)),
-                              **medida})
-        print(f"{universo}: p = {p:g} done, {time.time() - t0:.0f} s", flush=True)
+                measured = measure(prices, years, sampled)
+                rows.append({"strategy": "sampled", "p": p, "shots": shots,
+                              "repetition": r, "l1_to_exact": float(np.mean(distances)),
+                              **measured})
+        print(f"{universe}: p = {p:g} done, {time.time() - t0:.0f} s", flush=True)
 
-    df = pd.DataFrame(filas)
-    df.insert(1, "anos", f"{anos[0]}-{anos[-1]}")
-    return df, discrepancia
-
-
-def resumir(df: pd.DataFrame) -> pd.DataFrame:
-    m = df[df.estrategia == "muestreado"]
-    columnas = ["fraccion_equiponderada", "turnover_realizado", "sharpe_agregado", "l1_a_exacto"]
-    media = m.groupby(["p", "disparos"])[columnas].mean()
-    desv = m.groupby(["p", "disparos"])[columnas[:3]].std(ddof=1).add_suffix("_sd")
-    return media.join(desv)
+    df = pd.DataFrame(rows)
+    df.insert(1, "years", f"{years[0]}-{years[-1]}")
+    return df, discrepancy
 
 
-def predicciones(df: pd.DataFrame) -> None:
-    ex = df[df.estrategia == "exacto"].set_index("p")
-    ew = df[df.estrategia == "equal_weight"].iloc[0]
-    r = resumir(df)
-    frac0 = r.loc[0.0, "fraccion_equiponderada"]
-    frac4 = r.loc[0.40, "fraccion_equiponderada"]
+def summary_table(df: pd.DataFrame) -> pd.DataFrame:
+    m = df[df.strategy == "sampled"]
+    columns = ["equal_weight_share", "realised_turnover", "aggregate_sharpe", "l1_to_exact"]
+    mean = m.groupby(["p", "shots"])[columns].mean()
+    dev = m.groupby(["p", "shots"])[columns[:3]].std(ddof=1).add_suffix("_sd")
+    return mean.join(dev)
+
+
+def predictions(df: pd.DataFrame) -> None:
+    ex = df[df.strategy == "exact"].set_index("p")
+    ew = df[df.strategy == "equal_weight"].iloc[0]
+    r = summary_table(df)
+    frac0 = r.loc[0.0, "equal_weight_share"]
+    frac4 = r.loc[0.40, "equal_weight_share"]
     print(f"  1. p = 0: closeness never above exact + 0.005: "
-          f"{bool((frac0 <= ex.loc[0.0, 'fraccion_equiponderada'] + 0.005).all())} "
-          f"(exact {ex.loc[0.0, 'fraccion_equiponderada']:.4f}; "
+          f"{bool((frac0 <= ex.loc[0.0, 'equal_weight_share'] + 0.005).all())} "
+          f"(exact {ex.loc[0.0, 'equal_weight_share']:.4f}; "
           f"sampled {' '.join(f'{v:.4f}' for v in frac0)})")
     print(f"  2. p = 0.40: closeness below exact at every level: "
-          f"{bool((frac4 < ex.loc[0.40, 'fraccion_equiponderada']).all())}; "
+          f"{bool((frac4 < ex.loc[0.40, 'equal_weight_share']).all())}; "
           f"increasing with shots: {bool(np.all(np.diff(frac4.to_numpy()) > 0))} "
-          f"(exact {ex.loc[0.40, 'fraccion_equiponderada']:.4f}; "
+          f"(exact {ex.loc[0.40, 'equal_weight_share']:.4f}; "
           f"sampled {' '.join(f'{v:.4f}' for v in frac4)})")
-    cae = {p: bool(np.all(np.diff(r.loc[p, "turnover_realizado"].to_numpy()) < 0))
-           for p in RUIDOS}
-    t4 = r.loc[0.40, "turnover_realizado"]
-    print(f"  3. turnover falls with shots at each noise level: {cae}; "
-          f"at p = 0.40 above equal weight ({ew.turnover_realizado:.4f}) at every level: "
-          f"{bool((t4 > ew.turnover_realizado).all())} "
+    falls = {p: bool(np.all(np.diff(r.loc[p, "realised_turnover"].to_numpy()) < 0))
+           for p in NOISE_LEVELS}
+    t4 = r.loc[0.40, "realised_turnover"]
+    print(f"  3. turnover falls with shots at each noise level: {falls}; "
+          f"at p = 0.40 above equal weight ({ew.realised_turnover:.4f}) at every level: "
+          f"{bool((t4 > ew.realised_turnover).all())} "
           f"(sampled {' '.join(f'{v:.4f}' for v in t4)})")
-    dentro = {}
-    for p in RUIDOS:
-        d = (r.loc[p, "sharpe_agregado"].loc[[4096, 16384]] - ex.loc[p, "sharpe_agregado"]).abs()
-        dentro[p] = (bool((d < 0.02).all()), round(float(d.max()), 4))
-    print(f"  4. Sharpe within 0.02 of exact at 4,096 and 16,384 shots: {dentro}")
+    inside = {}
+    for p in NOISE_LEVELS:
+        d = (r.loc[p, "aggregate_sharpe"].loc[[4096, 16384]] - ex.loc[p, "aggregate_sharpe"]).abs()
+        inside[p] = (bool((d < 0.02).all()), round(float(d.max()), 4))
+    print(f"  4. Sharpe within 0.02 of exact at 4,096 and 16,384 shots: {inside}")
 
 
 def main() -> None:
-    rapido = "--quick" in sys.argv
-    for iu, universo in enumerate(UNIVERSOS):
-        if rapido and universo != "sectores":
+    quick = "--quick" in sys.argv
+    for iu, universe in enumerate(UNIVERSES):
+        if quick and universe != "sector":
             continue
-        df, discrepancia = barrer(universo, iu, rapido)
+        df, discrepancy = sweep(universe, iu, quick)
         print()
-        print(f"UNIVERSE {universo}, {df['anos'].iloc[0]}")
-        if not rapido:
-            print(f"  reproduction of noise_sweep_{universo}.csv with exact expectation "
-                  f"values: max discrepancy {discrepancia:.2e}")
-        print(df[df.estrategia != "muestreado"].drop(columns=["disparos", "repeticion"])
+        print(f"UNIVERSE {universe}, {df['years'].iloc[0]}")
+        if not quick:
+            print(f"  reproduction of noise_sweep_{universe}.csv with exact expectation "
+                  f"values: max discrepancy {discrepancy:.2e}")
+        print(df[df.strategy != "sampled"].drop(columns=["shots", "repetition"])
               .to_string(index=False, float_format=lambda v: f"{v:.4f}"))
-        print(resumir(df).to_string(float_format=lambda v: f"{v:.4f}"))
-        if rapido:
+        print(summary_table(df).to_string(float_format=lambda v: f"{v:.4f}"))
+        if quick:
             print("(--quick: nothing written, predictions not judged)")
             continue
         print("PREDICTIONS")
-        predicciones(df)
-        df.to_csv(RAIZ / "results" / f"finite_shots_{universo}.csv", index=False)
-        print(f"written results/finite_shots_{universo}.csv")
+        predictions(df)
+        df.to_csv(ROOT / "results" / f"finite_shots_{universe}.csv", index=False)
+        print(f"written results/finite_shots_{universe}.csv")
         print()
 
 

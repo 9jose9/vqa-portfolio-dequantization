@@ -54,9 +54,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-RAIZ = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ))
-sys.path.insert(0, str(RAIZ / "scripts"))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 
 from run_final_analysis import BASELINES, add_holm, dated  # noqa: E402
 from run_noise_sweep import LEVELS, noisy_readout_closed  # noqa: E402
@@ -71,197 +71,197 @@ from vqaudit.weights import equal_weight_fraction  # noqa: E402
 
 warnings.filterwarnings("ignore")
 
-UNIVERSOS = ["u5", "u10", "u15", "sectores", "amplio"]
-SEMILLAS = [42, 0, 1, 2, 3]
+UNIVERSES = ["u5", "u10", "u15", "sector", "broad"]
+SEEDS = [42, 0, 1, 2, 3]
 REALISED = {"cost_bps": 10.0, "track_drift": True, "carry_over": True}
 # Samples of the secondary result: universe -> first year. The last is 2024.
-SECUNDARIO = {"amplio": 2006, "u15": 2016}
+SECONDARY = {"broad": 2006, "u15": 2016}
 
 
-def memoizada(fn):
+def memoised(fn):
     """Cache the weights per window; the window determines them."""
     cache = {}
 
-    def envuelta(window):
-        clave = (window.index[0], window.index[-1], len(window))
-        if clave not in cache:
-            cache[clave] = fn(window)
-        return cache[clave]
+    def wrapped(window):
+        key = (window.index[0], window.index[-1], len(window))
+        if key not in cache:
+            cache[key] = fn(window)
+        return cache[key]
 
-    return envuelta
+    return wrapped
 
 
-def turnover_realizado(results) -> float:
+def realised_turnover(results) -> float:
     """Mean turnover over every rebalance except the first of the backtest."""
     return float(np.concatenate([r.turnovers for r in results])[1:].mean())
 
 
-def brazos_del_analisis():
-    brazos = {n: memoizada(baseline_strategy(n)) for n in BASELINES}
-    brazos.update({f"vqa_seed{s}": memoizada(vqa_strategy(seed=s)) for s in SEMILLAS})
-    return brazos
+def arms_of_the_analysis():
+    arms = {n: memoised(baseline_strategy(n)) for n in BASELINES}
+    arms.update({f"vqa_seed{s}": memoised(vqa_strategy(seed=s)) for s in SEEDS})
+    return arms
 
 
-def analisis_final(universos):
+def final_analysis(universes):
     """The 45 series at 10 bp with realised turnover, and the reproduction check."""
-    filas, discrepancias = [], []
-    previo = pd.read_csv(RAIZ / "results" / "drift_robustness_10bps.csv")
-    previo = previo[previo.track_drift.astype(bool)].set_index(["universo", "estrategia"])
-    brazos_por_universo = {}
+    rows, discrepancies = [], []
+    previous = pd.read_csv(ROOT / "results" / "drift_robustness_10bps.csv")
+    previous = previous[previous.track_drift.astype(bool)].set_index(["universe", "strategy"])
+    arms_per_universe = {}
 
-    for universo in universos:
+    for universe in universes:
         t0 = time.time()
-        precios = load(universo)
-        anos = list(range(first_complete_year(precios), 2025))
-        brazos = brazos_del_analisis()
-        brazos_por_universo[universo] = (precios, brazos)
+        prices = load(universe)
+        years = list(range(first_complete_year(prices), 2025))
+        arms = arms_of_the_analysis()
+        arms_per_universe[universe] = (prices, arms)
 
         # Reproduction of the stored robustness analysis: drift without carry-over.
-        for n, f in brazos.items():
-            r = run_years(precios, anos, f, cost_bps=10.0, track_drift=True)
-            discrepancias.append(abs(summarise(r, n)["sharpe_agregado"]
-                                     - previo.loc[(universo, n), "sharpe"]))
+        for n, f in arms.items():
+            r = run_years(prices, years, f, cost_bps=10.0, track_drift=True)
+            discrepancies.append(abs(summarise(r, n)["aggregate_sharpe"]
+                                     - previous.loc[(universe, n), "sharpe"]))
 
-        objetivo = {n: run_years(precios, anos, f, cost_bps=10.0) for n, f in brazos.items()}
-        real = {n: run_years(precios, anos, f, **REALISED) for n, f in brazos.items()}
+        target = {n: run_years(prices, years, f, cost_bps=10.0) for n, f in arms.items()}
+        real = {n: run_years(prices, years, f, **REALISED) for n, f in arms.items()}
         ref = dated(real["equal_weight"]).to_numpy()
         for n, r in real.items():
-            valores = dated(r).to_numpy()
-            fila = {"universo": universo, "estrategia": n, "meses": len(valores),
-                    "sharpe": summarise(r, n)["sharpe_agregado"],
-                    "turnover_objetivo": summarise(objetivo[n], n)["turnover_medio"],
-                    "turnover_realizado": turnover_realizado(r)}
+            values = dated(r).to_numpy()
+            row = {"universe": universe, "strategy": n, "months": len(values),
+                    "sharpe": summarise(r, n)["aggregate_sharpe"],
+                    "target_turnover": summarise(target[n], n)["mean_turnover"],
+                    "realised_turnover": realised_turnover(r)}
             if n != "equal_weight":
-                lo, hi = stationary_bootstrap_ci(valores - ref, n_boot=3000, block=6.0)
-                lw = sharpe_difference_test(valores, ref, n_boot=1500, block=6)
-                t = paired_test(valores, ref)
-                fila.update(dif_media_mensual=t["diferencia_media"], ic95_lo=lo, ic95_hi=hi,
-                            t_media=t["t"], p_media=t["p"],
-                            sharpe_1n=lw["sharpe_b"], dif_sharpe=lw["diferencia"],
-                            z_sharpe=lw["estadistico"], p_ledoit_wolf=lw["p_bootstrap"])
-            filas.append(fila)
-        print(f"{universo}: {precios.shape[1]} assets, {anos[0]}-{anos[-1]}, "
+                lo, hi = stationary_bootstrap_ci(values - ref, n_boot=3000, block=6.0)
+                lw = sharpe_difference_test(values, ref, n_boot=1500, block=6)
+                t = paired_test(values, ref)
+                row.update(mean_monthly_diff=t["mean_difference"], ci95_lo=lo, ci95_hi=hi,
+                            t_mean=t["t"], p_mean=t["p"],
+                            sharpe_1n=lw["sharpe_b"], sharpe_diff=lw["difference"],
+                            z_sharpe=lw["statistic"], p_ledoit_wolf=lw["p_bootstrap"])
+            rows.append(row)
+        print(f"{universe}: {prices.shape[1]} assets, {years[0]}-{years[-1]}, "
               f"{time.time() - t0:.0f} s", flush=True)
 
-    df = pd.DataFrame(filas)
-    con_test = add_holm(df[df.estrategia != "equal_weight"])
-    df = pd.concat([con_test, df[df.estrategia == "equal_weight"]], ignore_index=True)
-    return df, max(discrepancias), brazos_por_universo
+    df = pd.DataFrame(rows)
+    with_test = add_holm(df[df.strategy != "equal_weight"])
+    df = pd.concat([with_test, df[df.strategy == "equal_weight"]], ignore_index=True)
+    return df, max(discrepancies), arms_per_universe
 
 
-def secundario(brazos_por_universo):
+def secondary(arms_per_universe):
     """Paired test on the mean monthly return, with Holm, under three cost settings."""
-    medidas = {
+    measurements = {
         "0bp": {"cost_bps": 0.0},
-        "10bp_objetivo": {"cost_bps": 10.0},
-        "10bp_realizado": REALISED,
+        "10bp_target": {"cost_bps": 10.0},
+        "10bp_realised": REALISED,
     }
-    filas = []
-    for universo, primero in SECUNDARIO.items():
-        if universo not in brazos_por_universo:
+    rows = []
+    for universe, first in SECONDARY.items():
+        if universe not in arms_per_universe:
             continue
-        precios, brazos = brazos_por_universo[universo]
-        anos = list(range(primero, 2025))
-        for medida, kw in medidas.items():
-            series = {n: np.concatenate([r.monthly_returns for r in run_years(precios, anos, f, **kw)])
-                      for n, f in brazos.items()}
+        prices, arms = arms_per_universe[universe]
+        years = list(range(first, 2025))
+        for measured, kw in measurements.items():
+            series = {n: np.concatenate([r.monthly_returns for r in run_years(prices, years, f, **kw)])
+                      for n, f in arms.items()}
             ref = series["equal_weight"]
-            detalle = {n: paired_test(s, ref) for n, s in series.items() if n != "equal_weight"}
-            holm = holm_bonferroni({n: t["p"] for n, t in detalle.items()})
-            for n, t in detalle.items():
-                filas.append({"universo": universo, "anos": f"{anos[0]}-{anos[-1]}",
-                              "meses": t["n"], "medida": medida, "estrategia": n,
-                              "dif_media_mensual": t["diferencia_media"], "t": t["t"],
-                              "p": t["p"], "holm_umbral": holm[n]["umbral"],
-                              "holm_rechaza": holm[n]["rechaza"]})
-    return pd.DataFrame(filas)
+            detail = {n: paired_test(s, ref) for n, s in series.items() if n != "equal_weight"}
+            holm = holm_bonferroni({n: t["p"] for n, t in detail.items()})
+            for n, t in detail.items():
+                rows.append({"universe": universe, "years": f"{years[0]}-{years[-1]}",
+                              "months": t["n"], "measured": measured, "strategy": n,
+                              "mean_monthly_diff": t["mean_difference"], "t": t["t"],
+                              "p": t["p"], "holm_threshold": holm[n]["threshold"],
+                              "holm_rejects": holm[n]["rejects"]})
+    return pd.DataFrame(rows)
 
 
-def ruido(universo):
+def noise(universe):
     """The noise sweep with turnover under both measures; no cost is charged."""
-    previo = pd.read_csv(RAIZ / "results" / f"noise_sweep_{universo}.csv")
-    precios = load(universo)
-    anos = list(range(2025 - int(previo["anos"].iloc[0]), 2025))
-    filas = []
+    previous = pd.read_csv(ROOT / "results" / f"noise_sweep_{universe}.csv")
+    prices = load(universe)
+    years = list(range(2025 - int(previous["years"].iloc[0]), 2025))
+    rows = []
     for p in LEVELS:
-        f = memoizada(vqa_strategy(readout=noisy_readout_closed(p)))
-        res = run_years(precios, anos, f)
-        real = run_years(precios, anos, f, track_drift=True, carry_over=True)
-        filas.append({
-            "estrategia": f"vqa_p{p:g}", "p": p,
-            "sharpe_agregado": summarise(res, "")["sharpe_agregado"],
-            "fraccion_equiponderada": float(np.mean(
+        f = memoised(vqa_strategy(readout=noisy_readout_closed(p)))
+        res = run_years(prices, years, f)
+        real = run_years(prices, years, f, track_drift=True, carry_over=True)
+        rows.append({
+            "strategy": f"vqa_p{p:g}", "p": p,
+            "aggregate_sharpe": summarise(res, "")["aggregate_sharpe"],
+            "equal_weight_share": float(np.mean(
                 [equal_weight_fraction(w) for r in res for w in r.weights.values()])),
-            "turnover_objetivo": summarise(res, "")["turnover_medio"],
-            "turnover_realizado": turnover_realizado(real),
+            "target_turnover": summarise(res, "")["mean_turnover"],
+            "realised_turnover": realised_turnover(real),
         })
     f = baseline_strategy("equal_weight")
-    res = run_years(precios, anos, f)
-    real = run_years(precios, anos, f, track_drift=True, carry_over=True)
-    filas.append({"estrategia": "equal_weight", "p": np.nan,
-                  "sharpe_agregado": summarise(res, "")["sharpe_agregado"],
-                  "fraccion_equiponderada": 1.0,
-                  "turnover_objetivo": summarise(res, "")["turnover_medio"],
-                  "turnover_realizado": turnover_realizado(real)})
-    df = pd.DataFrame(filas)
-    df.insert(1, "anos", f"{anos[0]}-{anos[-1]}")
-    discrepancia = max(
-        np.abs(df["sharpe_agregado"].to_numpy() - previo["sharpe_agregado"].to_numpy()).max(),
-        np.abs(df["fraccion_equiponderada"].to_numpy()
-               - previo["fraccion_equiponderada"].to_numpy()).max(),
-        np.abs(df["turnover_objetivo"].to_numpy() - previo["turnover_medio"].to_numpy()).max())
-    return df, discrepancia
+    res = run_years(prices, years, f)
+    real = run_years(prices, years, f, track_drift=True, carry_over=True)
+    rows.append({"strategy": "equal_weight", "p": np.nan,
+                  "aggregate_sharpe": summarise(res, "")["aggregate_sharpe"],
+                  "equal_weight_share": 1.0,
+                  "target_turnover": summarise(res, "")["mean_turnover"],
+                  "realised_turnover": realised_turnover(real)})
+    df = pd.DataFrame(rows)
+    df.insert(1, "years", f"{years[0]}-{years[-1]}")
+    discrepancy = max(
+        np.abs(df["aggregate_sharpe"].to_numpy() - previous["aggregate_sharpe"].to_numpy()).max(),
+        np.abs(df["equal_weight_share"].to_numpy()
+               - previous["equal_weight_share"].to_numpy()).max(),
+        np.abs(df["target_turnover"].to_numpy() - previous["mean_turnover"].to_numpy()).max())
+    return df, discrepancy
 
 
 def main() -> None:
-    rapido = "--quick" in sys.argv
-    universos = ["u5"] if rapido else UNIVERSOS
+    quick = "--quick" in sys.argv
+    universes = ["u5"] if quick else UNIVERSES
 
-    df, discrepancia, brazos_por_universo = analisis_final(universos)
+    df, discrepancy, arms_per_universe = final_analysis(universes)
     print()
     print("REPRODUCTION of drift_robustness_10bps.csv (drift, no carry-over)")
-    print(f"  max |Sharpe - stored|: {discrepancia:.2e}")
+    print(f"  max |Sharpe - stored|: {discrepancy:.2e}")
 
     print()
     print("FINAL ANALYSIS AT 10 bp, REALISED TURNOVER")
-    con_test = df[df.estrategia != "equal_weight"]
-    for universo in universos:
-        bloque = con_test[con_test.universo == universo].sort_values("p_ledoit_wolf")
-        cuanticos = bloque[bloque.estrategia.str.startswith("vqa")]
-        clasicos = bloque[~bloque.estrategia.str.startswith("vqa")]
-        ew = df[(df.universo == universo) & (df.estrategia == "equal_weight")].iloc[0]
-        print(f"  {universo:9s} rejections {int(bloque.holm_rechaza.sum())} "
-              f"{sorted(bloque[bloque.holm_rechaza].estrategia)} | "
-              f"smallest quantum p {cuanticos.p_ledoit_wolf.min():.4f} | "
-              f"smallest classical p {clasicos.p_ledoit_wolf.iloc[0]:.4f} "
-              f"({clasicos.estrategia.iloc[0]}) | "
-              f"1/N turnover {ew.turnover_realizado:.4f}")
+    with_test = df[df.strategy != "equal_weight"]
+    for universe in universes:
+        block = with_test[with_test.universe == universe].sort_values("p_ledoit_wolf")
+        quantum = block[block.strategy.str.startswith("vqa")]
+        classical = block[~block.strategy.str.startswith("vqa")]
+        ew = df[(df.universe == universe) & (df.strategy == "equal_weight")].iloc[0]
+        print(f"  {universe:9s} rejections {int(block.holm_rejects.sum())} "
+              f"{sorted(block[block.holm_rejects].strategy)} | "
+              f"smallest quantum p {quantum.p_ledoit_wolf.min():.4f} | "
+              f"smallest classical p {classical.p_ledoit_wolf.iloc[0]:.4f} "
+              f"({classical.strategy.iloc[0]}) | "
+              f"1/N turnover {ew.realised_turnover:.4f}")
 
-    sec = secundario(brazos_por_universo)
+    sec = secondary(arms_per_universe)
     if len(sec):
         print()
         print("SECONDARY: paired test on the mean monthly return, arms that reject under Holm")
-        print(sec[sec.holm_rechaza].to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+        print(sec[sec.holm_rejects].to_string(index=False, float_format=lambda v: f"{v:.4f}"))
         print("  seed 42 of each sample:")
-        print(sec[sec.estrategia == "vqa_seed42"].to_string(
+        print(sec[sec.strategy == "vqa_seed42"].to_string(
             index=False, float_format=lambda v: f"{v:.4f}"))
 
-    ruidos = {}
-    for universo in ([] if rapido else ["sectores", "amplio"]):
-        ruidos[universo], d = ruido(universo)
+    noise_levels = {}
+    for universe in ([] if quick else ["sector", "broad"]):
+        noise_levels[universe], d = noise(universe)
         print()
-        print(f"NOISE SWEEP, {universo}: max discrepancy with the stored file {d:.2e}")
-        print(ruidos[universo].to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+        print(f"NOISE SWEEP, {universe}: max discrepancy with the stored file {d:.2e}")
+        print(noise_levels[universe].to_string(index=False, float_format=lambda v: f"{v:.4f}"))
 
-    if rapido:
+    if quick:
         print()
         print("(--quick: nothing written)")
         return
 
-    df.to_csv(RAIZ / "results" / "final_analysis_10bps_realised.csv", index=False)
-    sec.to_csv(RAIZ / "results" / "secondary_mean_return_realised.csv", index=False)
-    for universo, tabla in ruidos.items():
-        tabla.to_csv(RAIZ / "results" / f"noise_sweep_{universo}_realised.csv", index=False)
+    df.to_csv(ROOT / "results" / "final_analysis_10bps_realised.csv", index=False)
+    sec.to_csv(ROOT / "results" / "secondary_mean_return_realised.csv", index=False)
+    for universe, table in noise_levels.items():
+        table.to_csv(ROOT / "results" / f"noise_sweep_{universe}_realised.csv", index=False)
     print()
     print("written results/final_analysis_10bps_realised.csv, "
           "results/secondary_mean_return_realised.csv and "

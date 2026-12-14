@@ -12,8 +12,8 @@ whether a copy matches the one behind the published results.
 | `prices_u5.csv` | five-asset | 5 | 2004-11-18 | 2024-12-30 |
 | `prices_u10.csv` | ten-asset | 10 | 2000-01-03 | 2024-12-30 |
 | `prices_u15.csv` | fifteen-asset | 15 | 2000-01-03 | 2024-12-30 |
-| `prices_sectores.csv` | sector | 9 | 1999-01-04 | 2024-12-30 |
-| `prices_amplio.csv` | 32-asset | 32 | 1995-01-03 | 2024-12-30 |
+| `prices_sector.csv` | sector | 9 | 1999-01-04 | 2024-12-30 |
+| `prices_broad.csv` | 32-asset | 32 | 1995-01-03 | 2024-12-30 |
 
 All five were retrieved through the `yfinance` library on 24 and 25 August 2026,
 with `auto_adjust=True` (prices adjusted for splits and dividends). The ticker
@@ -47,8 +47,8 @@ and do not require the prices to be inspected or re-analysed.
 ## Known properties of the universes
 
 The three universes `u5`, `u10` and `u15` are inherited from the configuration
-the article audits and carry survivorship and selection bias. `sectores` and
-`amplio` contain only index funds; they exclude selection on individual
+the article audits and carry survivorship and selection bias. `sector` and
+`broad` contain only index funds; they exclude selection on individual
 companies, but they were not built by a point-in-time rule and do not exclude
 the survival of the funds themselves. The article discusses this in its data
 and limitations sections.

@@ -51,8 +51,8 @@ def test_measuring_more_observables_does_not_help():
     portfolios that the one-body one does not, because the destination is the same."""
     rng = _rng(3)
     target = rng.dirichlet(np.full(5, 0.3))
-    single = reaches(target, READOUTS["un_cuerpo"], n_restarts=20, n_steps=200)
-    paired = reaches(target, READOUTS["con_pares"], n_restarts=20, n_steps=200)
+    single = reaches(target, READOUTS["one_body"], n_restarts=20, n_steps=200)
+    paired = reaches(target, READOUTS["with_pairs"], n_restarts=20, n_steps=200)
     assert min(single, paired) > 1e-6, "neither should reach it exactly"
 
 

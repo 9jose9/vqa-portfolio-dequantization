@@ -93,9 +93,9 @@ def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
     # a fraction of ylim, as an earlier version did, put it on top of the bars:
     # ylim is set by the tallest bar, so 0.86 of that limit falls inside the data
     # whenever a tall bar is nearby.
-    techo = counts.max()
-    ax.set_ylim(0, techo * 1.42)
-    banda = techo * 1.12
+    ceiling = counts.max()
+    ax.set_ylim(0, ceiling * 1.42)
+    band = ceiling * 1.12
 
     # The label is centred on the median, which falls to the left of the
     # histogram, so without margin its left end overlaps the Y-axis ticks.
@@ -104,18 +104,18 @@ def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
     ax.set_xlim(x0 - 0.16 * (x1 - x0), x1)
 
     centre = float(np.median(perm_returns)) * 100
-    ax.annotate("", xy=(centre - method_spread * 50, banda),
-                xytext=(centre + method_spread * 50, banda),
+    ax.annotate("", xy=(centre - method_spread * 50, band),
+                xytext=(centre + method_spread * 50, band),
                 arrowprops=dict(arrowstyle="<->", color=INK, linewidth=1.1))
-    ax.text(centre, banda + techo * 0.06,
+    ax.text(centre, band + ceiling * 0.06,
             f"1/N vs. mean-variance: {method_spread*100:.1f} points",
             ha="center", va="bottom", fontsize=8)
 
     # The figure must say how many permutations it has and over what period:
     # they go on the axis, not only in the caption.
-    donde = f", {period}" if period else ""
+    when = f", {period}" if period else ""
     ax.set_xlabel(f"mean annual return (%)\n{len(perm_returns)} random "
-                  f"permutations of the asset order{donde}")
+                  f"permutations of the asset order{when}")
     ax.set_ylabel("permutations")
     ax.legend(frameon=False, fontsize=8, loc="upper right")
     return _save(fig, name)
@@ -156,11 +156,11 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
         # the equal-weight line cross, over the data. Headroom is opened above and
         # the label hangs from it, next to the vertical line.
         lo, hi = min(min(sharpe), reference_sharpe), max(sharpe)
-        margen = (hi - lo) or 1.0
-        ax.set_ylim(lo - 0.10 * margen, hi + 0.22 * margen)
+        margin = (hi - lo) or 1.0
+        ax.set_ylim(lo - 0.10 * margin, hi + 0.22 * margin)
         i = list(budgets).index(paper_budget)
         ax.axvline(i, color=INK, linewidth=0.8, alpha=0.35)
-        ax.text(i + 0.12, hi + 0.17 * margen, "audited configuration",
+        ax.text(i + 0.12, hi + 0.17 * margin, "audited configuration",
                 fontsize=7.5, va="top", ha="left", color=INK)
 
     handles = ax.get_legend_handles_labels()[0] + twin.get_legend_handles_labels()[0]
@@ -250,21 +250,21 @@ def figure_size_scaling(sizes, vqa, best_classical, equal, name="size_scaling",
     sd = sd or {}
     top = min_variance if min_variance is not None else best_classical
 
-    def serie(y, clave, fmt, color, etiqueta, **kw):
-        if clave in sd:
-            ax.errorbar(x, y, yerr=sd[clave], fmt=fmt, color=color, capsize=2,
-                        elinewidth=0.8, label=etiqueta, **kw)
+    def series(y, key, fmt, color, label, **kw):
+        if key in sd:
+            ax.errorbar(x, y, yerr=sd[key], fmt=fmt, color=color, capsize=2,
+                        elinewidth=0.8, label=label, **kw)
         else:
-            ax.plot(x, y, fmt, color=color, label=etiqueta, **kw)
+            ax.plot(x, y, fmt, color=color, label=label, **kw)
 
     ax.fill_between(x, equal, vqa, color=LIGHT, alpha=0.45)
     ax.fill_between(x, vqa, top, color=ACCENT, alpha=0.12)
-    serie(top, "min_variance", "s-", INK, "minimum variance", linewidth=1.4, markersize=4)
+    series(top, "min_variance", "s-", INK, "minimum variance", linewidth=1.4, markersize=4)
     if min_variance is not None:
         ax.plot(x, best_classical, "x", color=INK, markersize=5,
                 label="best classical per draw")
-    serie(vqa, "vqa", "o-", ACCENT, "circuit", linewidth=1.5, markersize=4)
-    serie(equal, "equal_weight", "^:", MUTED, "equal weight", linewidth=1.2, markersize=4)
+    series(vqa, "vqa", "o-", ACCENT, "circuit", linewidth=1.5, markersize=4)
+    series(equal, "equal_weight", "^:", MUTED, "equal weight", linewidth=1.2, markersize=4)
 
     ax.set_xlabel("number of assets")
     draws = f"mean and s.d. over {n_draws} draws" if n_draws else "mean over draws"

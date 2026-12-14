@@ -116,12 +116,12 @@ def sharpe_difference_test(
         return {
             "sharpe_a": float(a.mean() / (a.std(ddof=0) + 1e-300)),
             "sharpe_b": float(b.mean() / (b.std(ddof=0) + 1e-300)),
-            "diferencia": observed,
-            "error_tipico": 0.0,
-            "estadistico": np.nan,
+            "difference": observed,
+            "standard_error": 0.0,
+            "statistic": np.nan,
             "p_bootstrap": 1.0 if abs(observed) < 1e-12 else np.nan,
-            "n_remuestreos_validos": 0,
-            "degenerado": True,
+            "n_valid_resamples": 0,
+            "degenerate": True,
         }
 
     statistic = observed / se
@@ -144,10 +144,10 @@ def sharpe_difference_test(
     return {
         "sharpe_a": float(a.mean() / a.std(ddof=0)),
         "sharpe_b": float(b.mean() / b.std(ddof=0)),
-        "diferencia": observed,
-        "error_tipico": se,
-        "estadistico": float(statistic),
+        "difference": observed,
+        "standard_error": se,
+        "statistic": float(statistic),
         "p_bootstrap": float((extreme + 1) / (valid + 1)) if valid else np.nan,
-        "n_remuestreos_validos": valid,
-        "degenerado": False,
+        "n_valid_resamples": valid,
+        "degenerate": False,
     }

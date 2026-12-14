@@ -34,7 +34,7 @@ SEEDS = [42, 0, 1, 2, 3]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="sectores")
+    ap.add_argument("--universe", default="sector")
     ap.add_argument("--first-year", type=int, default=None)
     args = ap.parse_args()
 
@@ -59,15 +59,15 @@ def main():
     threshold = critical_z(n_configs, rho, 0.05)
 
     declaration = {
-        "universo": args.universe,
-        "anos": [years[0], years[-1]],
-        "meses": int(len(reference)),
-        "correlacion_media": rho,
-        "configuraciones": n_configs,
-        "equivalente_independiente": effective_trials(n_configs, rho),
-        "umbral_deflactado_z": threshold,
-        "umbral_sin_deflactar_z": 1.6449,
-        "metrica": "diferencia de Sharpe frente a 1/N, estadistico de Ledoit-Wolf",
+        "universe": args.universe,
+        "years": [years[0], years[-1]],
+        "months": int(len(reference)),
+        "mean_correlation": rho,
+        "configurations": n_configs,
+        "independent_equivalent": effective_trials(n_configs, rho),
+        "deflated_threshold_z": threshold,
+        "undeflated_threshold_z": 1.6449,
+        "metric": "difference de Sharpe frente a 1/N, statistic de Ledoit-Wolf",
     }
     Path(f"results/threshold_{args.universe}.json").write_text(
         json.dumps(declaration, indent=2, ensure_ascii=False), encoding="utf-8")

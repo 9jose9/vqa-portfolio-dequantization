@@ -38,7 +38,7 @@ warnings.filterwarnings("ignore")
 # Classes of the broad universe, by construction of the ticker.
 CLASSES = {
     "pais": lambda t: t.startswith("EW") or t == "EZU",
-    "amplio": lambda t: t in ("IWM", "QQQ", "SPY"),
+    "broad": lambda t: t in ("IWM", "QQQ", "SPY"),
     "sector": lambda t: t.startswith("XL"),
 }
 
@@ -51,7 +51,7 @@ def classify(tickers):
                 out[t] = name
                 break
         else:
-            out[t] = "otro"
+            out[t] = "other"
     return out
 
 
@@ -85,7 +85,7 @@ def interleaved_order(tickers, seed=0):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="amplio")
+    ap.add_argument("--universe", default="broad")
     ap.add_argument("--first-year", type=int, default=2006)
     ap.add_argument("--n-random", type=int, default=40)
     args = ap.parse_args()
@@ -112,17 +112,17 @@ def main():
                              label)
         res = run_years(prices[order], years, vqa_strategy())
         record = summarise(res, label)
-        record["orden"] = ",".join(order)
+        record["order"] = ",".join(order)
         return record
 
     # The whole plan is built BEFORE evaluating anything, and in a single pass of
-    # the generator, so that `aleatorio_k` designates the same order whether or
+    # the generator, so that `random_k` designates the same order whether or
     # not the run is resumed. If the permutations were drawn inside the loop,
     # skipping those already done would shift the generator and the labels would
     # no longer correspond.
     rng = np.random.default_rng(7)
-    plan = [(tickers, "alfabetico"), (grouped, "agrupado"), (inter, "intercalado")]
-    plan += [(list(rng.permutation(tickers)), f"aleatorio_{k}")
+    plan = [(tickers, "alphabetical"), (grouped, "grouped"), (inter, "interleaved")]
+    plan += [(list(rng.permutation(tickers)), f"random_{k}")
              for k in range(args.n_random)]
     plan.append((tickers, "equal_weight"))
 
@@ -134,7 +134,7 @@ def main():
     if path.exists():
         previous = pd.read_csv(path)
         rows = previous.to_dict("records")
-        done = set(previous["estrategia"])
+        done = set(previous["strategy"])
         print(f"resuming: {len(done)} of {len(plan)} orders already evaluated")
 
     for order, label in plan:
@@ -145,23 +145,23 @@ def main():
 
     df = pd.DataFrame(rows)
 
-    fixed = df[df["estrategia"].isin(
-        ["alfabetico", "agrupado", "intercalado", "equal_weight"])]
-    rand = df[df["estrategia"].str.startswith("aleatorio")]
+    fixed = df[df["strategy"].isin(
+        ["alphabetical", "grouped", "interleaved", "equal_weight"])]
+    rand = df[df["strategy"].str.startswith("random")]
 
     print(f"{'order':14s} {'return':>9s} {'Sharpe':>9s}")
     for _, r in fixed.iterrows():
-        print(f"{r['estrategia']:14s} {r['retorno_medio_anual']*100:9.2f} "
-              f"{r['sharpe_agregado']:9.4f}")
-    print(f"{'random':14s} {rand['retorno_medio_anual'].mean()*100:9.2f} "
-          f"{rand['sharpe_agregado'].mean():9.4f}   "
-          f"(sd {rand['sharpe_agregado'].std(ddof=1):.4f}, n={len(rand)})")
+        print(f"{r['strategy']:14s} {r['mean_annual_return']*100:9.2f} "
+              f"{r['aggregate_sharpe']:9.4f}")
+    print(f"{'random':14s} {rand['mean_annual_return'].mean()*100:9.2f} "
+          f"{rand['aggregate_sharpe'].mean():9.4f}   "
+          f"(sd {rand['aggregate_sharpe'].std(ddof=1):.4f}, n={len(rand)})")
 
     print()
     order_ok = (
-        float(fixed.loc[fixed["estrategia"] == "agrupado", "sharpe_agregado"].iloc[0])
-        > rand["sharpe_agregado"].mean()
-        > float(fixed.loc[fixed["estrategia"] == "intercalado", "sharpe_agregado"].iloc[0])
+        float(fixed.loc[fixed["strategy"] == "grouped", "aggregate_sharpe"].iloc[0])
+        > rand["aggregate_sharpe"].mean()
+        > float(fixed.loc[fixed["strategy"] == "interleaved", "aggregate_sharpe"].iloc[0])
     )
     print(f"prediction grouped > random > interleaved: {order_ok}")
 

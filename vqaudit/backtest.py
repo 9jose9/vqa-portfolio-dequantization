@@ -143,12 +143,12 @@ def run_years(prices, years, weight_fn, carry_over: bool = False, **kw) -> list[
 def summarise(results: list[YearResult], label: str) -> dict:
     monthly = np.concatenate([r.monthly_returns for r in results])
     return {
-        "estrategia": label,
-        "anos": len(results),
-        "retorno_medio_anual": float(np.mean([r.total_return for r in results])),
-        "sharpe_agregado": float(monthly.mean() * 12 / (monthly.std(ddof=1) * np.sqrt(12) + 1e-12)),
-        "sharpe_medio_anual": float(np.mean([r.sharpe for r in results])),
-        "turnover_medio": float(np.mean([r.mean_turnover for r in results])),
-        "anos_positivos": float(np.mean([r.total_return > 0 for r in results])),
+        "strategy": label,
+        "years": len(results),
+        "mean_annual_return": float(np.mean([r.total_return for r in results])),
+        "aggregate_sharpe": float(monthly.mean() * 12 / (monthly.std(ddof=1) * np.sqrt(12) + 1e-12)),
+        "mean_annual_sharpe": float(np.mean([r.sharpe for r in results])),
+        "mean_turnover": float(np.mean([r.mean_turnover for r in results])),
+        "positive_years": float(np.mean([r.total_return > 0 for r in results])),
         "fallbacks": int(sum(r.fallbacks for r in results)),
     }

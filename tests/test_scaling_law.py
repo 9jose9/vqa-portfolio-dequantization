@@ -42,7 +42,7 @@ def test_saturation_length_is_where_it_falls_to_one_over_e():
 
 def test_the_equal_weight_bias_grows_with_the_number_of_assets():
     """The main prediction: more assets, closer to 1/N."""
-    fractions = [m["fraccion_media"] for m in curve(range(3, 31, 3), n_draws=3000)]
+    fractions = [m["mean_fraction"] for m in curve(range(3, 31, 3), n_draws=3000)]
     assert np.all(np.diff(fractions) > 0), f"should increase: {fractions}"
     assert fractions[-1] > fractions[0] + 0.2
 
@@ -50,8 +50,8 @@ def test_the_equal_weight_bias_grows_with_the_number_of_assets():
 def test_a_wider_initialisation_saturates_sooner():
     """sigma governs the scale. With large sigma the product decays sooner and the
     portfolio looks MORE like 1/N for the same n."""
-    narrow = measure(12, sigma=0.5, n_draws=3000)["fraccion_media"]
-    wide = measure(12, sigma=2.0, n_draws=3000)["fraccion_media"]
+    narrow = measure(12, sigma=0.5, n_draws=3000)["mean_fraction"]
+    wide = measure(12, sigma=2.0, n_draws=3000)["mean_fraction"]
     assert wide > narrow
 
 
@@ -59,11 +59,11 @@ def test_the_measured_tail_matches_the_closed_form_prediction():
     """Simulation and derivation must agree, or one of them is wrong."""
     for n in (4, 8, 12):
         m = measure(n, sigma=1.0, n_draws=20_000)
-        assert m["expval_ultimo_firmado"] == pytest.approx(
-            m["expval_ultimo_teorico"], abs=0.02
+        assert m["last_expval_signed"] == pytest.approx(
+            m["last_expval_theoretical"], abs=0.02
         ), f"n={n}"
         # The absolute mean is larger: the cosine changes sign.
-        assert m["expval_ultimo_absoluto"] > m["expval_ultimo_teorico"]
+        assert m["last_expval_absolute"] > m["last_expval_theoretical"]
 
 
 def test_the_bias_is_smallest_at_the_small_end():
@@ -73,6 +73,6 @@ def test_the_bias_is_smallest_at_the_small_end():
     The ordering is tested rather than a fixed threshold, because the absolute level
     depends on the map's normalisation, and an invented number would prove nothing.
     """
-    small = measure(2, n_draws=6000)["fraccion_media"]
-    large = measure(30, n_draws=6000)["fraccion_media"]
+    small = measure(2, n_draws=6000)["mean_fraction"]
+    large = measure(30, n_draws=6000)["mean_fraction"]
     assert small < large - 0.15, f"n=2 gives {small:.3f}, n=30 gives {large:.3f}"

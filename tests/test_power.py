@@ -90,8 +90,8 @@ def test_the_minimum_detectable_effect_is_recovered_by_simulation():
         # Resampling here would multiply the cost by a hundred without changing
         # what is measured.
         out = sharpe_difference_test(a, b, n_boot=1, seed=k)
-        ses.append(out["error_tipico"])
-        if out["estadistico"] > 1.645:
+        ses.append(out["standard_error"])
+        if out["statistic"] > 1.645:
             detections += 1
 
     assert np.mean(ses) == pytest.approx(se_reference, rel=0.10), (
@@ -113,7 +113,7 @@ def test_months_required_scales_quadratically_with_the_inverse_effect():
 
 def test_summary_reports_both_thresholds():
     a, b = _pair(edge=0.0006)
-    out = summarise(a, b, {"nominal": 1.645, "deflactado": 3.310})
-    assert out["mde_deflactado"] > out["mde_nominal"]
-    assert out["potencia_deflactado"] < out["potencia_nominal"]
-    assert out["meses"] == 252
+    out = summarise(a, b, {"nominal": 1.645, "deflated": 3.310})
+    assert out["mde_deflated"] > out["mde_nominal"]
+    assert out["power_deflated"] < out["power_nominal"]
+    assert out["months"] == 252

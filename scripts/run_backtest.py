@@ -70,16 +70,16 @@ def main():
         if not args.respect_availability:
             for y in years[:3]:
                 info = window_shrinkage(prices, y)
-                if info["fraccion_conservada"] < 0.99:
+                if info["fraction_kept"] < 0.99:
                     print(f"  warning {y}: the window keeps "
-                          f"{100*info['fraccion_conservada']:.0f}% of its rows; "
-                          f"incomplete {info['activos_incompletos']}")
+                          f"{100*info['fraction_kept']:.0f}% of its rows; "
+                          f"incomplete {info['incomplete_assets']}")
 
         df, monthly, _ = run_universe(universe, years, args.seeds, args.cost_bps)
-        df = df.sort_values("sharpe_agregado", ascending=False)
+        df = df.sort_values("aggregate_sharpe", ascending=False)
         print()
-        print(df[["estrategia", "retorno_medio_anual", "sharpe_agregado",
-                  "turnover_medio", "anos_positivos"]].to_string(
+        print(df[["strategy", "mean_annual_return", "aggregate_sharpe",
+                  "mean_turnover", "positive_years"]].to_string(
             index=False, float_format=lambda v: f"{v:9.4f}"))
 
         # Paired test of each arm against 1/N, with Holm correction.
@@ -97,9 +97,9 @@ def main():
         print("Paired test against 1/N (monthly), with Holm-Bonferroni:")
         for name in sorted(corrected, key=lambda k: corrected[k]["p"]):
             t, c = detail[name], corrected[name]
-            print(f"  {name:16s} diff {t['diferencia_media']*100:+7.3f}%/month  "
-                  f"t {t['t']:+6.2f}  p {t['p']:.4f}  threshold {c['umbral']:.4f}  "
-                  f"{'REJECTS' if c['rechaza'] else 'no'}")
+            print(f"  {name:16s} diff {t['mean_difference']*100:+7.3f}%/month  "
+                  f"t {t['t']:+6.2f}  p {t['p']:.4f}  threshold {c['threshold']:.4f}  "
+                  f"{'REJECTS' if c['rejects'] else 'no'}")
 
         print()
         print("Standard error of the annual Sharpe (Lo 2002), twelve observations per year:")

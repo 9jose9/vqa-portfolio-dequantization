@@ -34,7 +34,7 @@ warnings.filterwarnings("ignore")
 
 ARMS = {
     "vqc_L1_chain": paper_closed_form,
-    "control_coseno": classical_cosine,
+    "control_cosine": classical_cosine,
     "control_tanh": classical_tanh,
 }
 
@@ -68,7 +68,7 @@ def windows(prices, n_windows: int, window_years: int = 5):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="sectores")
+    ap.add_argument("--universe", default="sector")
     ap.add_argument("--n-windows", type=int, default=12)
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -90,7 +90,7 @@ def main():
     if path.exists():
         previous = pd.read_csv(path)
         rows = previous.to_dict("records")
-        done = set(previous["clave"])
+        done = set(previous["key"])
         print(f"resuming: {len(done)} configurations already done")
 
     for i, (arm, (method, step), budget, init, restarts) in enumerate(grid):
@@ -106,11 +106,11 @@ def main():
             costs.append(float(out.cost_history.min()))
             evals.append(out.n_evaluations)
         rows.append({
-            "clave": key, "brazo": arm, "optimizador": method, "paso": step,
-            "presupuesto": budget, "inicializacion": init, "reinicios": restarts,
-            "coste_medio": float(np.mean(costs)),
-            "coste_sd": float(np.std(costs, ddof=1)),
-            "evaluaciones_medias": float(np.mean(evals)),
+            "key": key, "arm": arm, "optimiser": method, "step_size": step,
+            "budget": budget, "initialisation": init, "restarts": restarts,
+            "mean_cost": float(np.mean(costs)),
+            "cost_sd": float(np.std(costs, ddof=1)),
+            "mean_evaluations": float(np.mean(evals)),
         })
         pd.DataFrame(rows).to_csv(path, index=False)
         if (i + 1) % 20 == 0:
@@ -125,26 +125,26 @@ def analyse(df: pd.DataFrame):
     print("(the cost is -Sharpe in the window, so LOWER is better)")
     print()
     best = {}
-    for arm, block in df.groupby("brazo"):
-        row = block.loc[block["coste_medio"].idxmin()]
+    for arm, block in df.groupby("arm"):
+        row = block.loc[block["mean_cost"].idxmin()]
         best[arm] = row
-        print(f"{arm:16s} cost {row['coste_medio']:+.4f}  "
-              f"{row['optimizador']}/{row['paso']}  "
-              f"budget {int(row['presupuesto'])}  "
-              f"init {row['inicializacion']}  restarts {int(row['reinicios'])}")
+        print(f"{arm:16s} cost {row['mean_cost']:+.4f}  "
+              f"{row['optimiser']}/{row['step_size']}  "
+              f"budget {int(row['budget'])}  "
+              f"init {row['initialisation']}  restarts {int(row['restarts'])}")
 
     circuit = best.get("vqc_L1_chain")
     controls = [best[a] for a in best if a.startswith("control")]
     if circuit is None or not controls:
         return
-    best_control = min(controls, key=lambda r: r["coste_medio"])
+    best_control = min(controls, key=lambda r: r["mean_cost"])
 
     print()
     print("TEST OF P1 (trainability)")
-    delta = float(circuit["coste_medio"] - best_control["coste_medio"])
-    print(f"  best circuit   : {circuit['coste_medio']:+.6f}")
-    print(f"  best control   : {best_control['coste_medio']:+.6f} "
-          f"({best_control['brazo']})")
+    delta = float(circuit["mean_cost"] - best_control["mean_cost"])
+    print(f"  best circuit   : {circuit['mean_cost']:+.6f}")
+    print(f"  best control   : {best_control['mean_cost']:+.6f} "
+          f"({best_control['arm']})")
     print(f"  difference     : {delta:+.6f}  "
           f"({'the circuit fits BETTER' if delta < 0 else 'the control fits better or equally'})")
     print()
@@ -152,14 +152,14 @@ def analyse(df: pd.DataFrame):
 
     print()
     print("Where the improvement comes from, if any: cost of the arm by optimiser")
-    pivot = df.pivot_table(index="optimizador", columns="brazo",
-                           values="coste_medio", aggfunc="min")
+    pivot = df.pivot_table(index="optimiser", columns="arm",
+                           values="mean_cost", aggfunc="min")
     print(pivot.to_string(float_format=lambda v: f"{v:+.4f}"))
 
     print()
     print("And the effect of the warm start at 1/N, all else equal")
-    warm = df.pivot_table(index="inicializacion", columns="brazo",
-                          values="coste_medio", aggfunc="min")
+    warm = df.pivot_table(index="initialisation", columns="arm",
+                          values="mean_cost", aggfunc="min")
     print(warm.to_string(float_format=lambda v: f"{v:+.4f}"))
 
 

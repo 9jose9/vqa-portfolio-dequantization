@@ -102,14 +102,14 @@ def test_pairwise_correlation_handles_series_of_different_length():
     from vqaudit.deflation import pairwise_correlation_matrix
 
     rng = np.random.default_rng(0)
-    largo = pd.date_range("2004-01-01", periods=252, freq="MS")
-    corto = pd.date_range("2018-01-01", periods=84, freq="MS")
-    base = pd.Series(rng.normal(size=252), index=largo)
+    long = pd.date_range("2004-01-01", periods=252, freq="MS")
+    short = pd.date_range("2018-01-01", periods=84, freq="MS")
+    base = pd.Series(rng.normal(size=252), index=long)
 
     corr, names = pairwise_correlation_matrix({
-        "sectores:a": base,
-        "sectores:b": base + pd.Series(rng.normal(0, 0.1, 252), index=largo),
-        "u5:a": pd.Series(rng.normal(size=84), index=corto),
+        "sector:a": base,
+        "sector:b": base + pd.Series(rng.normal(0, 0.1, 252), index=long),
+        "u5:a": pd.Series(rng.normal(size=84), index=short),
     })
     assert corr.shape == (3, 3)
     assert np.allclose(np.diag(corr), 1.0)

@@ -71,7 +71,7 @@ def main():
         order = columns if k == 0 else list(rng.permutation(columns))
         res = run_years(prices[order], years, vqa_strategy())
         s = summarise(res, "vqa")
-        s["permutacion"] = "original" if k == 0 else k
+        s["permutation"] = "original" if k == 0 else k
         summaries.append(s)
         series.append(np.concatenate([r.monthly_returns for r in res]))
         if k % 25 == 0:
@@ -100,15 +100,15 @@ def main():
 
     print()
     print("QUESTION 2  does the order-marginalised method beat 1/N?")
-    print(f"  mean difference         : {t['diferencia_media']*100:+.4f}%/month")
+    print(f"  mean difference         : {t['mean_difference']*100:+.4f}%/month")
     print(f"  95% CI block bootstrap  : [{lo*100:+.4f}, {hi*100:+.4f}]  "
           f"includes zero: {lo <= 0 <= hi}")
     print(f"  marginalised Sharpe     : {lw['sharpe_a']:.4f}  against 1/N {lw['sharpe_b']:.4f}")
     print(f"  Ledoit-Wolf p           : {lw['p_bootstrap']:.4f}")
 
     # --- Reproducibility
-    returns = table.iloc[1:]["retorno_medio_anual"].to_numpy()
-    original = float(table.iloc[0]["retorno_medio_anual"])
+    returns = table.iloc[1:]["mean_annual_return"].to_numpy()
+    original = float(table.iloc[0]["mean_annual_return"])
     print()
     print("REPRODUCIBILITY  what someone not using the same order obtains")
     print(f"  published with the original order: {original*100:.2f}%")

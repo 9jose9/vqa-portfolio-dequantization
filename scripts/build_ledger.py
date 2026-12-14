@@ -17,36 +17,36 @@ from pathlib import Path
 
 GRIDS = {
     "backtest": {
-        "descripcion": "4 universos x 10 brazos x 2 niveles de coste x 2 rangos de anos",
+        "description": "4 universes x 10 arms x 2 cost levels x 2 ranges of years",
         "n": 4 * 10 * 2 * 2,
     },
-    "permutacion_exploratoria": {
-        "descripcion": "30 permutaciones x 3 universos",
+    "exploratory_permutation": {
+        "description": "30 permutations x 3 universes",
         "n": 30 * 3,
     },
-    "permutacion_contraste": {
-        "descripcion": "200 permutaciones x 2 universos",
+    "permutation_test": {
+        "description": "200 permutations x 2 universes",
         "n": 200 * 2,
     },
-    "presupuesto": {
-        "descripcion": "5 presupuestos x 3 universos",
+    "budget": {
+        "description": "5 budgets x 3 universes",
         "n": 5 * 3,
     },
-    "ruido_control": {
-        "descripcion": "16 realizaciones de ruido x 3 universos",
+    "noise_control": {
+        "description": "16 noise realisations x 3 universes",
         "n": 16 * 3,
     },
     "ansatz": {
-        "descripcion": "3 capas x 3 entrelazadores + 2 controles clasicos",
+        "description": "3 layers x 3 entanglers + 2 classical controls",
         "n": 3 * 3 + 2,
     },
-    "vqa_fuerte": {
-        "descripcion": "1 configuracion pre-especificada x 2 universos",
+    "vqa_strong": {
+        "description": "1 pre-specified configuration x 2 universes",
         "n": 2,
     },
-    "universo_amplio": {
-        "descripcion": ("32 activos: 10 brazos x 2 costes, 5 presupuestos, "
-                        "16 ruidos, 200 permutaciones"),
+    "broad_universe": {
+        "description": ("32 assets: 10 arms x 2 costs, 5 budgets, "
+                        "16 noise realisations, 200 permutations"),
         "n": 10 * 2 + 5 + 16 + 200,
     },
     # Later than the declaration of the threshold for the broad universe, and
@@ -55,9 +55,9 @@ GRIDS = {
     # advantage: it is the safe direction. The tests already published with the
     # earlier threshold remain valid because none of them exceeded it, and with
     # more configurations they would exceed it even less.
-    "mecanismo_del_orden": {
-        "descripcion": ("3 ordenes construidos + 40 aleatorios + 1/N sobre "
-                        "amplio; posterior al umbral declarado"),
+    "ordering_mechanism": {
+        "description": ("3 constructed orders + 40 random + 1/N on the 32-asset "
+                        "universe; later than the declared threshold"),
         "n": 3 + 40 + 1,
     },
     # The noise sweep is NOT a search for a winning configuration: each level is
@@ -65,16 +65,16 @@ GRIDS = {
     # candidate for best result. It is counted all the same, because the ledger
     # criterion is "every evaluation that produced a series comparable with
     # 1/N" and not "every evaluation that aimed to win".
-    "ruido_hardware": {
-        "descripcion": "8 niveles de despolarizacion x 2 universos",
+    "hardware_noise": {
+        "description": "8 depolarising levels x 2 universes",
         "n": 8 * 2,
     },
-    "mecanismo_posicional": {
-        "descripcion": "11 posiciones del bloque IWM/QQQ/SPY sobre amplio",
+    "positional_mechanism": {
+        "description": "11 positions of the IWM/QQQ/SPY block on the 32-asset universe",
         "n": 11,
     },
-    "h1_semillas": {
-        "descripcion": "3 brazos x 5 semillas sobre sectores, menos las 3 ya contadas en el barrido",
+    "h1_seeds": {
+        "description": "3 arms x 5 seeds on the sector universe, minus the 3 already counted in the sweep",
         "n": 12,
     },
     # All 240 arms are counted, not the 40 quantum ones anticipated by the
@@ -82,21 +82,21 @@ GRIDS = {
     # a series comparable with 1/N", and the earlier families count their
     # classical arms in the same way. Over-counting raises the threshold, which
     # is the safe direction.
-    "barrido_tamano": {
-        "descripcion": "8 tamanos x 5 extracciones anidadas x 6 brazos sobre amplio",
+    "size_sweep": {
+        "description": "8 sizes x 5 nested draws x 6 arms on the 32-asset universe",
         "n": 8 * 5 * 6,
     },
     # STAGE 1 of the effort sweep is NOT counted: its 378 configurations measure
     # TRAINING cost and produce no return series comparable with 1/N. It is
     # model selection, not a family of out-of-sample tests. Stage 2 is counted,
     # since it does run a backtest.
-    "esfuerzo_etapa2": {
-        "descripcion": "3 brazos afinados x 3 semillas + 1/N sobre sectores",
+    "effort_stage2": {
+        "description": "3 tuned arms x 3 seeds + 1/N on the sector universe",
         "n": 10,
     },
-    "ansatz_sectores": {
-        "descripcion": ("3 capas x 3 entrelazadores + 2 controles + 2 clasicos "
-                        "sobre el universo limpio"),
+    "ansatz_sector": {
+        "description": ("3 layers x 3 entanglers + 2 controls + 2 classical arms "
+                        "on the sector universe"),
         "n": 13,
     },
     # Revision R1. The series at 10 bp were recomputed with turnover measured
@@ -106,34 +106,34 @@ GRIDS = {
     # the same 50 arms plus the two samples of the secondary result, 10 arms
     # each). They differ from series already counted only in the cost charged,
     # but each is a return series comparable with 1/N, so all 120 are counted.
-    "rotacion_realizada": {
-        "descripcion": ("5 universos x 10 brazos a 10 pb con rotacion tras la deriva, "
-                        "sin y con arrastre entre anos, + 2 muestras secundarias x 10 "
-                        "brazos; revision R1"),
+    "realised_turnover": {
+        "description": ("5 universes x 10 arms at 10 bp with turnover after drift, "
+                        "without and with carry-over between years, + 2 secondary "
+                        "samples x 10 arms; revision R1"),
         "n": 5 * 10 * 2 + 2 * 10,
     },
     # Revision R1. The final analysis recomputed with the return within the month
     # of a portfolio that is held and not rebalanced daily
     # (`run_buy_and_hold_robustness.py`). Counted for the same reason.
-    "retorno_mantenido": {
-        "descripcion": ("5 universos x 10 brazos x 2 niveles de coste con el retorno "
-                        "mensual de comprar y mantener; revision R1"),
+    "held_return": {
+        "description": ("5 universes x 10 arms x 2 cost levels with the buy-and-hold "
+                        "return within the month; revision R1"),
         "n": 5 * 10 * 2,
     },
     # Revision R1. Each backtest of the finite-shot analysis is one realisation
     # of sampling noise on a configuration already counted, not a candidate for
     # best result. It is counted all the same, as the noise sweeps are.
-    "disparos_finitos": {
-        "descripcion": ("2 universos x 3 niveles de despolarizacion x 4 niveles de "
-                        "disparos x 16 repeticiones; revision R1"),
+    "finite_shots": {
+        "description": ("2 universes x 3 depolarising levels x 4 shot levels "
+                        "x 16 repetitions; revision R1"),
         "n": 2 * 3 * 4 * 16,
     },
     # Revision R1. The same remark applies to the backtests trained on sampled
     # expectation values.
-    "entrenamiento_muestreado": {
-        "descripcion": ("2 universos x 2 niveles de despolarizacion x 2 niveles de "
-                        "disparos x 16 repeticiones, entrenando con lecturas "
-                        "muestreadas; revision R1"),
+    "sampled_training": {
+        "description": ("2 universes x 2 depolarising levels x 2 shot levels "
+                        "x 16 repetitions, training on sampled readouts; "
+                        "revision R1"),
         "n": 2 * 2 * 2 * 16,
     },
 }
@@ -143,12 +143,12 @@ def build() -> dict:
     total = sum(g["n"] for g in GRIDS.values())
     return {
         "total": total,
-        "detalle": GRIDS,
-        "nota": (
-            "Recuento conservador de configuraciones evaluadas sobre los mismos "
-            "meses. La redundancia entre ellas no se descuenta aqui: se estima "
-            "como correlacion media y entra en la deflacion via el numero "
-            "efectivo de pruebas."
+        "detail": GRIDS,
+        "note": (
+            "Conservative count of the configurations evaluated on the same "
+            "months. The redundancy among them is not discounted here: it is "
+            "estimated as a mean correlation and enters the deflation through "
+            "the effective number of trials."
         ),
     }
 
@@ -160,6 +160,6 @@ if __name__ == "__main__":
         json.dumps(ledger, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print(f"{'family':28s} {'n':>6s}  description")
-    for name, grid in ledger["detalle"].items():
-        print(f"{name:28s} {grid['n']:6d}  {grid['descripcion']}")
+    for name, grid in ledger["detail"].items():
+        print(f"{name:28s} {grid['n']:6d}  {grid['description']}")
     print(f"{'TOTAL':28s} {ledger['total']:6d}")

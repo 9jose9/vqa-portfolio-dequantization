@@ -3,7 +3,7 @@
 Pre-specified in PRESPECIFICATION_REACHABLE_OPTIMUM.md. Do not run before that
 file is in a commit: its commit is the timestamp.
 
-For each of the forty windows of `results/reachability_windows_sectores.csv`
+For each of the forty windows of `results/reachability_windows_sector.csv`
 (same construction, same moment estimator) it computes:
 
   C*  optimal cost over the whole simplex, by a convex program;
@@ -32,110 +32,110 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-RAIZ = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ))
-sys.path.insert(0, str(RAIZ / "scripts"))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 
-from run_reachability import ventanas  # noqa: E402
+from run_reachability import windows  # noqa: E402
 
 from vqaudit.ansatz import paper_closed_form  # noqa: E402
 from vqaudit.data import load  # noqa: E402
 from vqaudit.optimise import optimise  # noqa: E402
 from vqaudit.reach import feasible_interval  # noqa: E402
-from vqaudit.reach_optimum import optimo_alcanzable, optimo_simplex  # noqa: E402
+from vqaudit.reach_optimum import reachable_optimum, simplex_optimum  # noqa: E402
 
 warnings.filterwarnings("ignore")
 
-UNIVERSO = "sectores"
-N_VENTANAS = 40
-SEMILLAS = (42, 0, 1, 2, 3)
-TOLERANCIAS = (1e-12, 1e-9, 1e-6, 1e-3)
-IGUALDAD = 1e-6          # two costs are considered equal below this
+UNIVERSE = "sector"
+N_WINDOWS = 40
+SEEDS = (42, 0, 1, 2, 3)
+TOLERANCES = (1e-12, 1e-9, 1e-6, 1e-3)
+EQUALITY = 1e-6          # two costs are considered equal below this
 
 
-def _alcanzable_con(pesos: np.ndarray, tol: float) -> bool:
+def _reachable_with(weights: np.ndarray, tol: float) -> bool:
     """`is_reachable` with the classification tolerance as a parameter."""
-    lo, hi = feasible_interval(pesos)
+    lo, hi = feasible_interval(weights)
     return bool(lo <= hi + tol)
 
 
 def main() -> None:
-    previo = pd.read_csv(RAIZ / "results" / f"reachability_windows_{UNIVERSO}.csv")
-    precios = load(UNIVERSO)
-    n = precios.shape[1]
-    vs = ventanas(precios, N_VENTANAS)
-    assert len(vs) == len(previo), "the windows do not match those already stored"
+    previous = pd.read_csv(ROOT / "results" / f"reachability_windows_{UNIVERSE}.csv")
+    prices = load(UNIVERSE)
+    n = prices.shape[1]
+    vs = windows(prices, N_WINDOWS)
+    assert len(vs) == len(previous), "the windows do not match those already stored"
 
-    filas = []
-    rapido = "--quick" in sys.argv
-    for k, (etiqueta, mu, cov) in enumerate(vs):
-        assert etiqueta == previo.fin[k]
-        if rapido and k >= 2:
+    rows = []
+    quick = "--quick" in sys.argv
+    for k, (label, mu, cov) in enumerate(vs):
+        assert label == previous.end[k]
+        if quick and k >= 2:
             break
         t0 = time.time()
-        fila = {"ventana": k, "fin": etiqueta,
-                "coste_control_nm": previo.coste_control[k],
-                "coste_circuito_nm": previo.coste_circuito[k]}
+        row = {"window": k, "end": label,
+                "control_cost_nm": previous.control_cost[k],
+                "circuit_cost_nm": previous.circuit_cost[k]}
         if mu.max() <= 0:
-            fila["excluida_sin_retorno_positivo"] = True
-            filas.append(fila)
+            row["excluded_no_positive_return"] = True
+            rows.append(row)
             continue
-        fila["excluida_sin_retorno_positivo"] = False
+        row["excluded_no_positive_return"] = False
 
-        simplex = optimo_simplex(mu, cov)
-        alcanz = optimo_alcanzable(mu, cov)
-        otro = optimo_alcanzable(mu, cov, solver="OSQP")
-        fila["coste_simplex"] = simplex.coste
-        fila["coste_alcanzable"] = alcanz.coste
-        fila["coste_alcanzable_osqp"] = otro.coste
-        fila["piezas_factibles"] = alcanz.piezas_factibles
-        fila["patron"] = "".join("+" if s > 0 else "-" for s in alcanz.patron)
-        fila["activos_en_optimo_alcanzable"] = int((alcanz.pesos > 1e-6).sum())
-        fila["activos_en_optimo_simplex"] = int((simplex.pesos > 1e-6).sum())
-        fila["l1_entre_optimos"] = float(np.abs(alcanz.pesos - simplex.pesos).sum())
+        simplex = simplex_optimum(mu, cov)
+        reachable_opt = reachable_optimum(mu, cov)
+        other = reachable_optimum(mu, cov, solver="OSQP")
+        row["simplex_cost"] = simplex.cost
+        row["reachable_cost"] = reachable_opt.cost
+        row["reachable_cost_osqp"] = other.cost
+        row["feasible_pieces"] = reachable_opt.feasible_pieces
+        row["pattern"] = "".join("+" if s > 0 else "-" for s in reachable_opt.pattern)
+        row["assets_in_reachable_optimum"] = int((reachable_opt.weights > 1e-6).sum())
+        row["assets_in_simplex_optimum"] = int((simplex.weights > 1e-6).sum())
+        row["l1_between_optima"] = float(np.abs(reachable_opt.weights - simplex.weights).sum())
 
-        auditados = [optimise(paper_closed_form, n, mu, cov, budget=100,
-                              stepsize=0.01, seed=s).final_cost for s in SEMILLAS]
-        for s, c in zip(SEMILLAS, auditados):
-            fila[f"coste_auditado_s{s}"] = c
+        audited = [optimise(paper_closed_form, n, mu, cov, budget=100,
+                              stepsize=0.01, seed=s).final_cost for s in SEEDS]
+        for s, c in zip(SEEDS, audited):
+            row[f"audited_cost_s{s}"] = c
 
-        fila["brecha_representacion"] = alcanz.coste - simplex.coste
-        fila["brecha_busqueda_nm"] = previo.coste_circuito[k] - alcanz.coste
-        fila["brecha_optimizacion_auditada"] = float(np.mean(auditados)) - alcanz.coste
-        for tol in TOLERANCIAS:
-            fila[f"alcanzable_tol_{tol:g}"] = _alcanzable_con(simplex.pesos, tol)
-        filas.append(fila)
-        print(f"  window {k:2d} {etiqueta}  repr {fila['brecha_representacion']:+.6f}"
-              f"  NM search {fila['brecha_busqueda_nm']:+.2e}"
-              f"  audited optim {fila['brecha_optimizacion_auditada']:+.6f}"
+        row["representation_gap"] = reachable_opt.cost - simplex.cost
+        row["search_gap_nm"] = previous.circuit_cost[k] - reachable_opt.cost
+        row["audited_optimisation_gap"] = float(np.mean(audited)) - reachable_opt.cost
+        for tol in TOLERANCES:
+            row[f"reachable_tol_{tol:g}"] = _reachable_with(simplex.weights, tol)
+        rows.append(row)
+        print(f"  window {k:2d} {label}  repr {row['representation_gap']:+.6f}"
+              f"  NM search {row['search_gap_nm']:+.2e}"
+              f"  audited optim {row['audited_optimisation_gap']:+.6f}"
               f"  ({time.time() - t0:.0f} s)", flush=True)
 
-    df = pd.DataFrame(filas)
-    salida = RAIZ / "results" / f"reachable_optimum_{UNIVERSO}.csv"
-    if rapido:
+    df = pd.DataFrame(rows)
+    output = ROOT / "results" / f"reachable_optimum_{UNIVERSE}.csv"
+    if quick:
         print("--quick mode: no file is written")
         return
-    df.to_csv(salida, index=False)
-    ok = df[~df.excluida_sin_retorno_positivo]
+    df.to_csv(output, index=False)
+    ok = df[~df.excluded_no_positive_return]
 
     print()
-    print(f"written {salida}; windows analysed {len(ok)} of {len(df)}")
+    print(f"written {output}; windows analysed {len(ok)} of {len(df)}")
     print("H-A  the search finds the reachable optimum (|T_NM - R*| <= 1e-6):",
-          int((ok.brecha_busqueda_nm.abs() <= IGUALDAD).sum()), "of", len(ok),
-          " max", float(ok.brecha_busqueda_nm.abs().max()))
-    fuera = ok[ok.brecha_representacion > IGUALDAD]
+          int((ok.search_gap_nm.abs() <= EQUALITY).sum()), "of", len(ok),
+          " max", float(ok.search_gap_nm.abs().max()))
+    outside = ok[ok.representation_gap > EQUALITY]
     print("H-B  with the audited configuration, optimisation > representation:",
-          int((fuera.brecha_optimizacion_auditada > fuera.brecha_representacion).sum()),
-          "of", len(fuera), "windows with a positive representation gap")
-    print("     medians: representation", float(ok.brecha_representacion.median()),
-          " audited optimisation", float(ok.brecha_optimizacion_auditada.median()))
+          int((outside.audited_optimisation_gap > outside.representation_gap).sum()),
+          "of", len(outside), "windows with a positive representation gap")
+    print("     medians: representation", float(ok.representation_gap.median()),
+          " audited optimisation", float(ok.audited_optimisation_gap.median()))
     print("     agreement between solvers, max:",
-          float((ok.coste_alcanzable - ok.coste_alcanzable_osqp).abs().max()))
+          float((ok.reachable_cost - ok.reachable_cost_osqp).abs().max()))
     print("     bounds respected (R* >= C*, T >= R*):",
-          bool((ok.brecha_representacion >= -IGUALDAD).all()),
-          bool((ok.brecha_busqueda_nm >= -IGUALDAD).all()))
-    for tol in TOLERANCIAS:
-        print(f"     reachable with tolerance {tol:g}:", int(ok[f"alcanzable_tol_{tol:g}"].sum()))
+          bool((ok.representation_gap >= -EQUALITY).all()),
+          bool((ok.search_gap_nm >= -EQUALITY).all()))
+    for tol in TOLERANCES:
+        print(f"     reachable with tolerance {tol:g}:", int(ok[f"reachable_tol_{tol:g}"].sum()))
 
 
 if __name__ == "__main__":

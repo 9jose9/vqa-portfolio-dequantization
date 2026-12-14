@@ -1,82 +1,82 @@
 {
   "total": 2045,
-  "detalle": {
+  "detail": {
     "backtest": {
-      "descripcion": "4 universos x 10 brazos x 2 niveles de coste x 2 rangos de anos",
+      "description": "4 universes x 10 arms x 2 cost levels x 2 ranges of years",
       "n": 160
     },
-    "permutacion_exploratoria": {
-      "descripcion": "30 permutaciones x 3 universos",
+    "exploratory_permutation": {
+      "description": "30 permutations x 3 universes",
       "n": 90
     },
-    "permutacion_contraste": {
-      "descripcion": "200 permutaciones x 2 universos",
+    "permutation_test": {
+      "description": "200 permutations x 2 universes",
       "n": 400
     },
-    "presupuesto": {
-      "descripcion": "5 presupuestos x 3 universos",
+    "budget": {
+      "description": "5 budgets x 3 universes",
       "n": 15
     },
-    "ruido_control": {
-      "descripcion": "16 realizaciones de ruido x 3 universos",
+    "noise_control": {
+      "description": "16 noise realisations x 3 universes",
       "n": 48
     },
     "ansatz": {
-      "descripcion": "3 capas x 3 entrelazadores + 2 controles clasicos",
+      "description": "3 layers x 3 entanglers + 2 classical controls",
       "n": 11
     },
-    "vqa_fuerte": {
-      "descripcion": "1 configuracion pre-especificada x 2 universos",
+    "vqa_strong": {
+      "description": "1 pre-specified configuration x 2 universes",
       "n": 2
     },
-    "universo_amplio": {
-      "descripcion": "32 activos: 10 brazos x 2 costes, 5 presupuestos, 16 ruidos, 200 permutaciones",
+    "broad_universe": {
+      "description": "32 assets: 10 arms x 2 costs, 5 budgets, 16 noise realisations, 200 permutations",
       "n": 241
     },
-    "mecanismo_del_orden": {
-      "descripcion": "3 ordenes construidos + 40 aleatorios + 1/N sobre amplio; posterior al umbral declarado",
+    "ordering_mechanism": {
+      "description": "3 constructed orders + 40 random + 1/N on the 32-asset universe; later than the declared threshold",
       "n": 44
     },
-    "ruido_hardware": {
-      "descripcion": "8 niveles de despolarizacion x 2 universos",
+    "hardware_noise": {
+      "description": "8 depolarising levels x 2 universes",
       "n": 16
     },
-    "mecanismo_posicional": {
-      "descripcion": "11 posiciones del bloque IWM/QQQ/SPY sobre amplio",
+    "positional_mechanism": {
+      "description": "11 positions of the IWM/QQQ/SPY block on the 32-asset universe",
       "n": 11
     },
-    "h1_semillas": {
-      "descripcion": "3 brazos x 5 semillas sobre sectores, menos las 3 ya contadas en el barrido",
+    "h1_seeds": {
+      "description": "3 arms x 5 seeds on the sector universe, minus the 3 already counted in the sweep",
       "n": 12
     },
-    "barrido_tamano": {
-      "descripcion": "8 tamanos x 5 extracciones anidadas x 6 brazos sobre amplio",
+    "size_sweep": {
+      "description": "8 sizes x 5 nested draws x 6 arms on the 32-asset universe",
       "n": 240
     },
-    "esfuerzo_etapa2": {
-      "descripcion": "3 brazos afinados x 3 semillas + 1/N sobre sectores",
+    "effort_stage2": {
+      "description": "3 tuned arms x 3 seeds + 1/N on the sector universe",
       "n": 10
     },
-    "ansatz_sectores": {
-      "descripcion": "3 capas x 3 entrelazadores + 2 controles + 2 clasicos sobre el universo limpio",
+    "ansatz_sector": {
+      "description": "3 layers x 3 entanglers + 2 controls + 2 classical arms on the sector universe",
       "n": 13
     },
-    "rotacion_realizada": {
-      "descripcion": "5 universos x 10 brazos a 10 pb con rotacion tras la deriva, sin y con arrastre entre anos, + 2 muestras secundarias x 10 brazos; revision R1",
+    "realised_turnover": {
+      "description": "5 universes x 10 arms at 10 bp with turnover after drift, without and with carry-over between years, + 2 secondary samples x 10 arms; revision R1",
       "n": 120
     },
-    "retorno_mantenido": {
-      "descripcion": "5 universos x 10 brazos x 2 niveles de coste con el retorno mensual de comprar y mantener; revision R1",
+    "held_return": {
+      "description": "5 universes x 10 arms x 2 cost levels with the buy-and-hold return within the month; revision R1",
       "n": 100
     },
-    "disparos_finitos": {
-      "descripcion": "2 universos x 3 niveles de despolarizacion x 4 niveles de disparos x 16 repeticiones; revision R1",
+    "finite_shots": {
+      "description": "2 universes x 3 depolarising levels x 4 shot levels x 16 repetitions; revision R1",
       "n": 384
     },
-    "entrenamiento_muestreado": {
-      "descripcion": "2 universos x 2 niveles de despolarizacion x 2 niveles de disparos x 16 repeticiones, entrenando con lecturas muestreadas; revision R1",
+    "sampled_training": {
+      "description": "2 universes x 2 depolarising levels x 2 shot levels x 16 repetitions, training on sampled readouts; revision R1",
       "n": 128
     }
   },
-  "nota": "Recuento conservador de configuraciones evaluadas sobre los mismos meses. La redundancia entre ellas no se descuenta aqui: se estima como correlacion media y entra en la deflacion via el numero efectivo de pruebas."
+  "note": "Conservative count of the configurations evaluated on the same months. The redundancy among them is not discounted here: it is estimated as a mean correlation and enters the deflation through the effective number of trials."
 }

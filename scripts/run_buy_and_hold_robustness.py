@@ -36,12 +36,12 @@ from pathlib import Path
 
 import pandas as pd
 
-RAIZ = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ))
-sys.path.insert(0, str(RAIZ / "scripts"))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 
 from run_final_analysis import add_holm, dated  # noqa: E402
-from run_realised_turnover import UNIVERSOS, brazos_del_analisis  # noqa: E402
+from run_realised_turnover import UNIVERSES, arms_of_the_analysis  # noqa: E402
 
 from vqaudit.backtest import run_years, summarise  # noqa: E402
 from vqaudit.data import first_complete_year, load  # noqa: E402
@@ -49,92 +49,92 @@ from vqaudit.sharpe_test import sharpe_difference_test  # noqa: E402
 
 warnings.filterwarnings("ignore")
 
-COSTES = {
+COSTS = {
     0: {"cost_bps": 0.0},
     10: {"cost_bps": 10.0, "track_drift": True, "carry_over": True},
 }
 
 
 def main() -> None:
-    rapido = "--quick" in sys.argv
-    universos = ["u5"] if rapido else UNIVERSOS
-    guardado = pd.read_csv(RAIZ / "results" / "final_analysis_10bps_realised.csv")
-    guardado = guardado.set_index(["universo", "estrategia"])["sharpe"]
+    quick = "--quick" in sys.argv
+    universes = ["u5"] if quick else UNIVERSES
+    saved = pd.read_csv(ROOT / "results" / "final_analysis_10bps_realised.csv")
+    saved = saved.set_index(["universe", "strategy"])["sharpe"]
 
-    filas, discrepancias = [], []
-    for universo in universos:
+    rows, discrepancies = [], []
+    for universe in universes:
         t0 = time.time()
-        precios = load(universo)
-        anos = list(range(first_complete_year(precios), 2025))
-        brazos = brazos_del_analisis()
-        for coste, kw in COSTES.items():
-            for mantener in (False, True):
-                res = {n: run_years(precios, anos, f, buy_and_hold=mantener, **kw)
-                       for n, f in brazos.items()}
+        prices = load(universe)
+        years = list(range(first_complete_year(prices), 2025))
+        arms = arms_of_the_analysis()
+        for cost, kw in COSTS.items():
+            for keep in (False, True):
+                res = {n: run_years(prices, years, f, buy_and_hold=keep, **kw)
+                       for n, f in arms.items()}
                 ref = dated(res["equal_weight"]).to_numpy()
                 for n, r in res.items():
-                    sharpe = summarise(r, n)["sharpe_agregado"]
-                    if coste == 10 and not mantener:
-                        discrepancias.append(abs(sharpe - guardado[(universo, n)]))
-                    fila = {"universo": universo, "estrategia": n, "coste_bps": coste,
-                            "buy_and_hold": mantener, "sharpe": sharpe}
+                    sharpe = summarise(r, n)["aggregate_sharpe"]
+                    if cost == 10 and not keep:
+                        discrepancies.append(abs(sharpe - saved[(universe, n)]))
+                    row = {"universe": universe, "strategy": n, "cost_bps": cost,
+                            "buy_and_hold": keep, "sharpe": sharpe}
                     if n != "equal_weight":
                         lw = sharpe_difference_test(dated(r).to_numpy(), ref,
                                                     n_boot=1500, block=6)
-                        fila.update(dif_sharpe=lw["diferencia"], z_sharpe=lw["estadistico"],
+                        row.update(sharpe_diff=lw["difference"], z_sharpe=lw["statistic"],
                                     p_ledoit_wolf=lw["p_bootstrap"])
-                    filas.append(fila)
-        print(f"{universo}: {precios.shape[1]} assets, {anos[0]}-{anos[-1]}, "
+                    rows.append(row)
+        print(f"{universe}: {prices.shape[1]} assets, {years[0]}-{years[-1]}, "
               f"{time.time() - t0:.0f} s", flush=True)
 
-    df = pd.DataFrame(filas)
-    partes = []
-    for (_, _), bloque in df.groupby(["coste_bps", "buy_and_hold"]):
-        partes.append(add_holm(bloque[bloque.estrategia != "equal_weight"]))
-        partes.append(bloque[bloque.estrategia == "equal_weight"])
-    df = pd.concat(partes, ignore_index=True)
+    df = pd.DataFrame(rows)
+    parts = []
+    for (_, _), block in df.groupby(["cost_bps", "buy_and_hold"]):
+        parts.append(add_holm(block[block.strategy != "equal_weight"]))
+        parts.append(block[block.strategy == "equal_weight"])
+    df = pd.concat(parts, ignore_index=True)
 
     print()
     print("REPRODUCTION of final_analysis_10bps_realised.csv (inherited return, 10 bp)")
-    print(f"  max |Sharpe - stored|: {max(discrepancias):.2e}")
+    print(f"  max |Sharpe - stored|: {max(discrepancies):.2e}")
 
-    clave = ["universo", "estrategia", "coste_bps"]
-    a = df[~df.buy_and_hold.astype(bool)].set_index(clave)
-    b = df[df.buy_and_hold.astype(bool)].set_index(clave)
+    key = ["universe", "strategy", "cost_bps"]
+    a = df[~df.buy_and_hold.astype(bool)].set_index(key)
+    b = df[df.buy_and_hold.astype(bool)].set_index(key)
     print()
     print("EQUAL WEIGHT: annualised Sharpe, inherited against buy and hold")
     ew = pd.DataFrame({"inherited": a.sharpe, "buy_and_hold": b.sharpe}).xs(
-        "equal_weight", level="estrategia")
+        "equal_weight", level="strategy")
     print(ew.to_string(float_format=lambda v: f"{v:.4f}"))
 
-    con = a.index[a.p_ledoit_wolf.notna()]
+    tested = a.index[a.p_ledoit_wolf.notna()]
     print()
-    for coste in COSTES:
-        idx = [i for i in con if i[2] == coste]
+    for cost in COSTS:
+        idx = [i for i in tested if i[2] == cost]
         dz = (b.z_sharpe[idx] - a.z_sharpe[idx])
         dp = (b.p_ledoit_wolf[idx] - a.p_ledoit_wolf[idx])
-        dd = (b.dif_sharpe[idx] - a.dif_sharpe[idx]) * 12 ** 0.5
-        ra = sorted((i[0], i[1]) for i in idx if a.holm_rechaza[i])
-        rb = sorted((i[0], i[1]) for i in idx if b.holm_rechaza[i])
-        cuant = [i for i in idx if i[1].startswith("vqa")]
-        print(f"{coste} bp")
+        dd = (b.sharpe_diff[idx] - a.sharpe_diff[idx]) * 12 ** 0.5
+        ra = sorted((i[0], i[1]) for i in idx if a.holm_rejects[i])
+        rb = sorted((i[0], i[1]) for i in idx if b.holm_rejects[i])
+        quant = [i for i in idx if i[1].startswith("vqa")]
+        print(f"{cost} bp")
         print(f"  Holm rejections, inherited   : {ra}")
         print(f"  Holm rejections, buy and hold: {rb}")
         print(f"  largest statistic            : {a.z_sharpe[idx].max():.4f} -> "
               f"{b.z_sharpe[idx].max():.4f} ({b.z_sharpe[idx].idxmax()[:2]})")
-        print(f"  smallest quantum p           : {a.p_ledoit_wolf[cuant].min():.4f} -> "
-              f"{b.p_ledoit_wolf[cuant].min():.4f}")
+        print(f"  smallest quantum p           : {a.p_ledoit_wolf[quant].min():.4f} -> "
+              f"{b.p_ledoit_wolf[quant].min():.4f}")
         print(f"  max |change| in annualised Sharpe difference: {dd.abs().max():.4f} "
               f"{dd.abs().idxmax()[:2]}")
         print(f"  max |change| in z: {dz.abs().max():.4f}; in p: {dp.abs().max():.4f} "
               f"{dp.abs().idxmax()[:2]} ({a.p_ledoit_wolf[dp.abs().idxmax()]:.4f} -> "
               f"{b.p_ledoit_wolf[dp.abs().idxmax()]:.4f})")
 
-    if rapido:
+    if quick:
         print()
         print("(--quick: nothing written)")
         return
-    df.to_csv(RAIZ / "results" / "buy_and_hold_robustness.csv", index=False)
+    df.to_csv(ROOT / "results" / "buy_and_hold_robustness.csv", index=False)
     print()
     print("written results/buy_and_hold_robustness.csv")
 

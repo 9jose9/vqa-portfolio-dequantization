@@ -38,12 +38,12 @@ BANDWIDTHS = [1, 3, 6, 12, None]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="amplio")
+    ap.add_argument("--universe", default="broad")
     ap.add_argument("--first-year", type=int, default=2006)
     args = ap.parse_args()
 
     threshold = float(json.loads(
-        Path(f"results/threshold_{args.universe}.json").read_text())["umbral_deflactado_z"])
+        Path(f"results/threshold_{args.universe}.json").read_text())["deflated_threshold_z"])
 
     prices = load(args.universe)
     years = list(range(args.first_year, 2025))
@@ -61,8 +61,8 @@ def main():
     rows = []
     for block in BLOCKS:
         lo, hi = stationary_bootstrap_ci(diff, n_boot=4000, block=float(block), seed=0)
-        rows.append({"parametro": "bloque", "valor": block, "lo": lo, "hi": hi,
-                     "incluye_cero": bool(lo <= 0 <= hi)})
+        rows.append({"parameter": "block", "value": block, "lo": lo, "hi": hi,
+                     "includes_zero": bool(lo <= 0 <= hi)})
         print(f"{block:7d} {lo*100:14.4f} {hi*100:14.4f} {str(lo <= 0 <= hi):>10s}")
 
     print()
@@ -73,21 +73,21 @@ def main():
         out = sharpe_difference_test(values, reference, n_boot=1500,
                                      bandwidth=bandwidth)
         label = "T^(1/3)" if bandwidth is None else str(bandwidth)
-        rows.append({"parametro": "banda_hac", "valor": label,
-                     "error_tipico": se, "z": out["estadistico"],
-                     "supera": bool(out["estadistico"] > threshold)})
-        print(f"{label:>7s} {se:13.5f} {out['estadistico']:8.3f} "
-              f"{str(out['estadistico'] > threshold):>14s}")
+        rows.append({"parameter": "hac_bandwidth", "value": label,
+                     "standard_error": se, "z": out["statistic"],
+                     "exceeds": bool(out["statistic"] > threshold)})
+        print(f"{label:>7s} {se:13.5f} {out['statistic']:8.3f} "
+              f"{str(out['statistic'] > threshold):>14s}")
 
     pd.DataFrame(rows).to_csv(f"results/sensitivity_{args.universe}.csv", index=False)
 
-    blocks = [r for r in rows if r["parametro"] == "bloque"]
-    bands = [r for r in rows if r["parametro"] == "banda_hac"]
+    blocks = [r for r in rows if r["parameter"] == "block"]
+    bands = [r for r in rows if r["parameter"] == "hac_bandwidth"]
     print()
     print(f"the interval conclusion changes with the block   : "
-          f"{len({r['incluye_cero'] for r in blocks}) > 1}")
+          f"{len({r['includes_zero'] for r in blocks}) > 1}")
     print(f"the test conclusion changes with the bandwidth  : "
-          f"{len({r['supera'] for r in bands}) > 1}")
+          f"{len({r['exceeds'] for r in bands}) > 1}")
 
 
 if __name__ == "__main__":
