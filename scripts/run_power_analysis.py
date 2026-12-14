@@ -24,7 +24,7 @@ BASELINES = ["max_sharpe", "min_variance", "risk_parity", "inverse_vol"]
 
 
 def main():
-    declaration = json.loads(Path("results/threshold_declaration.json").read_text())
+    declaration = json.loads(Path("results/threshold_sector.json").read_text())
     thresholds = {
         "nominal": float(declaration["undeflated_threshold_z"]),
         "deflated": float(declaration["deflated_threshold_z"]),

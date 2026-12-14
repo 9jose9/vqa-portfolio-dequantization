@@ -67,7 +67,7 @@ def main():
         "independent_equivalent": effective_trials(n_configs, rho),
         "deflated_threshold_z": threshold,
         "undeflated_threshold_z": 1.6449,
-        "metric": "difference de Sharpe frente a 1/N, statistic de Ledoit-Wolf",
+        "metric": "Sharpe difference against 1/N, Ledoit-Wolf statistic",
     }
     Path(f"results/threshold_{args.universe}.json").write_text(
         json.dumps(declaration, indent=2, ensure_ascii=False), encoding="utf-8")

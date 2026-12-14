@@ -1,8 +1,9 @@
 # Results
 
 Every number in the article comes from a file in this directory. The files are
-written by the scripts listed below and are never edited by hand. A new analysis
-writes a new file; it does not overwrite an existing one.
+written by the scripts listed below and are never edited by hand. Running a
+script again overwrites its own files, so regenerate in a copy of the
+repository if you want to compare with the stored ones.
 
 Universe names used in file names: `u5`, `u10`, `u15` (the three inherited
 universes), `sector` (nine sector funds) and `broad` (thirty-two country,
@@ -17,7 +18,7 @@ columns are described at the end of this page.
 
 | File | Written by | Content |
 |---|---|---|
-| `backtest_<universe>_<cost>bps[_<years>].csv` | `run_backtest.py` | Rolling backtest of five classical methods and five seeds of the circuit, at 0 and 10 bp |
+| `backtest_<universe>_<cost>bps_<first>_<last>.csv` | `run_backtest.py` | Rolling backtest of five classical methods and five seeds of the circuit, at 0 and 10 bp, over the years in the file name |
 | `final_analysis_<cost>bps.csv` | `run_final_analysis.py` | Sharpe-difference tests against `1/N` on the declared metric, with Holm correction per universe |
 | `configuration_ledger.json` | `build_ledger.py` | Count of every configuration evaluated in the project, from the declared grids |
 | `block_deflation_<count>.json` | `run_revision_checks.py` | Deflated threshold at the ledger count in the file name, equicorrelated and block-structured; the article quotes the largest count |
@@ -28,7 +29,8 @@ columns are described at the end of this page.
 | `buy_and_hold_robustness.csv` | `run_buy_and_hold_robustness.py` | The final analysis with the return within the month computed for a portfolio held without daily rebalancing, next to the inherited computation |
 | `finite_shots_<universe>.csv` | `run_finite_shots.py` | The analysis specified in `PRESPECIFICATION_FINITE_SHOTS.md`: backtests with the readout estimated from a finite number of shots, at three depolarising levels |
 | `sampled_training_<universe>.csv` | `run_sampled_training.py` | The analysis specified in `PRESPECIFICATION_SAMPLED_TRAINING.md`: backtests with the angles trained on sampled values by the parameter-shift rule and read from fresh shots, at two depolarising levels and two shot counts |
-| `threshold_<universe>.json`, `threshold_declaration.json` | `declare_threshold.py`, `run_power_analysis.py` | Thresholds declared before the contrasts they judge |
+| `threshold_<universe>.json` | `declare_threshold.py` | Thresholds declared before the contrasts they judge |
+| `threshold_declaration.json` | `declare_threshold.py`, as first committed | The declaration named in `PRESPECIFICATION_STRONG_VQA.md`. The script wrote it under this name before it took a `--universe` argument; it is identical to `threshold_sector.json` and is kept because the pre-specification cites it |
 | `strong_vqa_<universe>.csv` | `run_strong_vqa.py` | The contrast specified in `PRESPECIFICATION_STRONG_VQA.md` |
 | `power_analysis.csv` | `run_power_analysis.py` | Minimum detectable effect on the sector universe |
 | `sensitivity_<universe>.csv` | `run_sensitivity.py` | Sensitivity to the bootstrap block length and the HAC bandwidth |

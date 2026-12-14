@@ -10,5 +10,5 @@
   "independent_equivalent": 23.5,
   "deflated_threshold_z": 3.3104495225943733,
   "undeflated_threshold_z": 1.6449,
-  "metric": "difference de Sharpe frente a 1/N, statistic de Ledoit-Wolf"
+  "metric": "Sharpe difference against 1/N, Ledoit-Wolf statistic"
 }

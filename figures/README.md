@@ -1,0 +1,21 @@
+# Figures
+
+Written by `scripts/make_figures.py`, each as PDF and PNG. The article prints
+seven of them; the others are the same figure for another universe and are kept
+so that the choice of universe shown can be checked.
+
+| File | In the article | Read from |
+|---|---|---|
+| `weight_blocks_sector` | yes | a backtest recomputed by the script (needs the price data) |
+| `permutation_u15` | yes | `results/permtest_u15.csv`, `results/backtest_u15_0bps_2018_2024.csv` |
+| `budget_sector` | yes | `results/budget_sweep_sector.csv` |
+| `noise_collapse_sector`, `noise_collapse_broad` | yes | `results/noise_sweep_<universe>.csv` |
+| `size_scaling` | yes | `results/size_sweep_broad.csv` |
+| `effort_robustness` | yes | `results/effort_sweep_sector.csv` |
+| `weight_blocks_broad`, `weight_blocks_u15` | no | a backtest recomputed by the script |
+| `permutation_sector`, `permutation_broad` | no | `results/permtest_<universe>.csv` and the backtest of the same years |
+| `budget_broad`, `budget_u15` | no | `results/budget_sweep_<universe>.csv` |
+| `noise_control_sector`, `noise_control_broad`, `noise_control_u15` | no | `results/random_tilt_<universe>.csv` |
+
+`python scripts/make_figures.py --from-results` regenerates the six article
+figures that are read from `results/` without recomputing anything.

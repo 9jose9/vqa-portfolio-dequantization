@@ -14,7 +14,6 @@ import warnings
 
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from vqaudit.backtest import run_years
@@ -197,6 +196,7 @@ def main():
         for u in ("sector", "broad"):
             print(noise_collapse(u))
         print(size_scaling("broad"))
+        print(effort_robustness("sector"))
         return
 
     for universe in args.universes:
