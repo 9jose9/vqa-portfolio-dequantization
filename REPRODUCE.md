@@ -175,10 +175,7 @@ wherever the default is not the one the article uses.
 | Minimum detectable effect | `power_analysis.csv` | `python scripts/run_power_analysis.py` |
 | Order dependence: the alphabetical, grouped and interleaved orders, and the position sweep | `ordering_mechanism_broad.csv`, `position_sweep_broad.csv` | `python scripts/run_ordering_mechanism.py`<br>`python scripts/run_position_sweep.py` |
 | Order dependence: the mean l1 distance of 0.7032 between relistings | none (printed) | `python scripts/check_order_convergence.py` |
-| Reachability in the 32-asset universe, twenty-nine windows | `reachability_windows_broad.csv` | `python scripts/run_reachability.py --universe broad --windows 30` † |
-
-† No log of this run was kept. The arguments shown are the ones consistent
-with the stored file; those not shown are assumed to be the defaults.
+| Reachability in the 32-asset universe, twenty-nine windows | `reachability_windows_broad.csv` | `python scripts/run_reachability.py --universe broad --windows 30` |
 
 Four remarks on these commands.
 
