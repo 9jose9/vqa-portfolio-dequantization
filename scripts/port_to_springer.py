@@ -10,8 +10,9 @@ these changes:
     they live);
   - `abstract` and `IEEEkeywords` as `\\abstract{}` and `\\keywords{}`;
   - `\\IEEEPARstart{R}{eports}` as running text;
-  - `\\appendices` as an `appendices` environment;
-  - the declarations section before the appendices and the bibliography.
+  - the declarations section before the bibliography.
+
+The article has no appendices: what they held is in `docs/supplementary.tex`.
 
 Usage:
     python scripts/port_to_springer.py
@@ -45,6 +46,11 @@ specifications written before each experiment are at
 \url{https://github.com/9jose9/vqa-portfolio-dequantization}. Every table and
 figure regenerates from the analysis code.
 
+\textbf{Supplementary information.} The supplementary file contains the complete
+specification of the audited configuration and of the data (Section~S1), the
+design of the effort sweep (Section~S2) and the robustness of the final analysis
+to the backtest engine (Section~S3).
+
 """,
     "es": r"""\section*{Declaraciones}
 
@@ -67,6 +73,11 @@ repositorio.
 análisis y las especificaciones escritas antes de cada experimento están en
 \url{https://github.com/9jose9/vqa-portfolio-dequantization}. Todas las tablas y
 figuras se regeneran a partir del código de análisis.
+
+\textbf{Información suplementaria.} El fichero suplementario contiene la
+especificación completa de la configuración auditada y de los datos
+(sección~S1), el diseño del barrido de esfuerzo (sección~S2) y la robustez del
+análisis final frente al motor de backtest (sección~S3).
 
 """,
 }
@@ -100,15 +111,14 @@ def porta(origen: Path, destino: Path, idioma: str) -> None:
     cuerpo = re.sub(r"\\IEEEPARstart\{(\w)\}\{(\w+)\}", r"\1\2", cuerpo)
     assert "IEEE" not in cuerpo.replace("\\emph{IEEE Trans", ""), "an IEEEtran macro remains"
 
-    principal, resto = cuerpo.split("\\appendices\n")
-    apendices, biblio = resto[:resto.index("\\begin{thebibliography}")], \
-        resto[resto.index("\\begin{thebibliography}"):]
+    assert "\\appendices" not in cuerpo, "the article is expected to have no appendices"
+    corte = cuerpo.index("\\begin{thebibliography}")
+    principal, biblio = cuerpo[:corte], cuerpo[corte:]
 
     salida = (cabecera + "\\title{" + titulo + "}\n\n" + autores
               + "\\abstract{" + resumen + "}\n\n\\keywords{" + claves + "}\n\n"
               + "\\maketitle\n\n" + principal.rstrip() + "\n\n"
               + DECLARACIONES[idioma]
-              + "\\begin{appendices}\n" + apendices.rstrip() + "\n\n\\end{appendices}\n\n"
               + biblio.rstrip() + "\n\n\\end{document}\n")
     io.open(destino, "w", encoding="utf-8", newline="").write(salida.replace("\n", "\r\n"))
     print(f"{destino.name}: {len(salida.split())} words, title: {titulo}")

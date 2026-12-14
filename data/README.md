@@ -17,7 +17,7 @@ whether a copy matches the one behind the published results.
 
 All five were retrieved through the `yfinance` library on 24 and 25 August 2026,
 with `auto_adjust=True` (prices adjusted for splits and dividends). The ticker
-lists are in `vqaudit/data.py` (`UNIVERSES`) and in the appendix of the article.
+lists are in `vqaudit/data.py` (`UNIVERSES`) and in the supplementary file of the article.
 Each file has a `Date` column followed by one column per ticker, in the
 alphabetical order in which the vendor returns them. That order matters: it is
 the order in which assets are assigned to qubits.
