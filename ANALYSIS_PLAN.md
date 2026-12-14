@@ -1,304 +1,319 @@
-# Plan de análisis, congelado antes de la batería completa
+# Analysis plan, frozen before the full battery
 
-Este trabajo audita un resultado propio. Esa es exactamente la situación en la
-que es más fácil engañarse, así que conviene fijar de antemano qué contará como
-evidencia y qué no. El commit que introduce este fichero es su marca temporal.
+> Translated into English on 14 December 2026. The text below is a translation; the original Spanish text, as committed before the experiments it governs (commit c7751b5, 2026-08-24; addendum and universe-size sweep in commit cc63a52, 2026-09-02; effort sweep in commit ce7d4ec, 2026-09-02), remains in the history of this repository and is the dated record.
 
-No es un pre-registro en sentido estricto —parte de la evidencia ya está
-recogida y se declara cuál— sino un compromiso sobre el análisis restante.
+This work audits a result of our own. That is exactly the situation in which it
+is easiest to fool oneself, so it is worth fixing in advance what will count as
+evidence and what will not. The commit that introduces this file is its
+timestamp.
 
-## 1. Lo que ya estaba medido antes de escribir esto
+It is not a pre-registration in the strict sense —part of the evidence has
+already been collected, and which part is declared— but a commitment about the
+remaining analysis.
 
-Se declara explícitamente para que no se confunda con predicción:
+## 1. What had already been measured before writing this
 
-- La identidad `⟨Z_k⟩ = ∏_{i≤k} cos θ_i`, verificada contra el simulador de
-  estados hasta quince qubits.
-- Que la cartera resultante recorre entre el 78% y el 85% del camino hacia 1/N
-  en los tres universos.
-- Que en el backtest 2016–2024 el VQA no supera a 1/N en Sharpe agregado en
-  ninguno de los tres universos.
-- Que 2022 da −6,68% para el VQA y −6,51% para 1/N.
+It is declared explicitly so that it is not mistaken for prediction:
 
-Estos hallazgos **motivan** el trabajo. No se vuelven a contar como si fueran
-confirmaciones independientes.
+- The identity `⟨Z_k⟩ = ∏_{i≤k} cos θ_i`, verified against the state-vector
+  simulator up to fifteen qubits.
+- That the resulting portfolio covers between 78% and 85% of the way to 1/N in
+  the three universes.
+- That in the 2016–2024 backtest the VQA does not beat 1/N in aggregate Sharpe
+  in any of the three universes.
+- That 2022 gives −6.68% for the VQA and −6.51% for 1/N.
 
-## 2. Hipótesis, declaradas antes de correr la batería
+These findings **motivate** the work. They are not counted again as if they
+were independent confirmations.
 
-**H1 (estructural).** Ningún circuito con lectura por qubit superará a un
-control clásico con el mismo optimizador, el mismo presupuesto y el mismo número
-de parámetros, más allá de lo esperable por azar. Se contrasta en
+## 2. Hypotheses, declared before running the battery
+
+**H1 (structural).** No circuit with per-qubit readout will beat a classical
+control with the same optimiser, the same budget and the same number of
+parameters, beyond what is to be expected by chance. It is tested in
 `run_ansatz_sweep`.
 
-**H2 (mecanismo).** La proximidad a 1/N proviene de que la optimización se
-detiene antes del óptimo. Predicción: al aumentar el presupuesto, la fracción
-equiponderada **baja de forma monótona** y el Sharpe fuera de muestra
-**empeora**. Se contrasta en `run_budget_sweep`.
+**H2 (mechanism).** The proximity to 1/N comes from the optimisation stopping
+before the optimum. Prediction: as the budget increases, the equal-weight
+fraction **falls monotonically** and the out-of-sample Sharpe **worsens**. It is
+tested in `run_budget_sweep`.
 
-**H3 (arbitrariedad).** La dispersión de resultados que produce permutar el
-orden de los activos será **comparable o mayor** que la diferencia entre el VQA
-y sus competidores. Se contrasta en `run_permutation`.
+**H3 (arbitrariness).** The dispersion of results produced by permuting the
+order of the assets will be **comparable to or larger than** the difference
+between the VQA and its competitors. It is tested in `run_permutation`.
 
-**H4 (empírica).** El VQA no supera a 1/N con corrección por comparación
-múltiple, en ningún universo y a ningún nivel de coste. Se contrasta en
+**H4 (empirical).** The VQA does not beat 1/N with a correction for multiple
+comparisons, in any universe and at any cost level. It is tested in
 `run_backtest`.
 
-Se declara que **H2 puede resultar falsa** sin que el trabajo pierda valor: si
-más presupuesto no destruye la ventaja, la explicación por infra-optimización
-queda refutada y habría que buscar otra, lo cual se reportaría como tal. H1 y H3
-son las que sostienen la conclusión.
+It is declared that **H2 may turn out to be false** without the work losing
+value: if more budget does not destroy the advantage, the explanation by
+under-optimisation is refuted and another would have to be sought, which would
+be reported as such. H1 and H3 are the ones that support the conclusion.
 
-## 3. Qué haría falso este trabajo
+## 3. What would make this work false
 
-La tesis cae si ocurre cualquiera de estas cosas:
+The thesis falls if any of these things happens:
 
-1. Algún circuito supera de forma consistente a **ambos** controles clásicos con
-   presupuesto y parámetros igualados, sobrevivendo a Holm-Bonferroni.
-2. La ventaja del VQA sobre 1/N sobrevive a la corrección múltiple en los tres
-   universos y a 10 pb de coste.
-3. La dispersión por permutación resulta despreciable frente a la diferencia
-   entre estrategias, en cuyo caso el orden de los activos sería irrelevante y
-   H3 sería falsa.
+1. Some circuit consistently beats **both** classical controls with matched
+   budget and parameters, surviving Holm-Bonferroni.
+2. The advantage of the VQA over 1/N survives the multiple correction in the
+   three universes and at 10 bp of cost.
+3. The dispersion under permutation turns out to be negligible against the
+   difference between strategies, in which case the order of the assets would
+   be irrelevant and H3 would be false.
 
-Ninguna de las tres se considera improbable *a priori* hasta el punto de no
-merecer la medición. La 2 en particular sigue viva: el VQA obtiene mayor retorno
-medio que 1/N en los tres universos, y solo pierde en Sharpe.
+None of the three is considered so improbable *a priori* as not to deserve the
+measurement. The second in particular is still alive: the VQA obtains a higher
+mean return than 1/N in the three universes, and loses only in Sharpe.
 
-## 4. Decisiones de análisis, fijadas ahora
+## 4. Analysis decisions, fixed now
 
-| Decisión | Valor | Por qué |
+| Decision | Value | Why |
 |---|---|---|
-| Métrica primaria | Sharpe agregado sobre todos los meses | Es la función que el VQA optimiza explícitamente. Juzgarlo por otra sería cambiarle el objetivo |
-| Métricas secundarias | Retorno medio anual, turnover, máximo *drawdown* | El artículo auditado apoya su tesis en turnover y protección bajista |
-| Contraste | Pareado sobre retornos mensuales | Todas las estrategias ven las mismas ventanas y los mismos meses |
-| Corrección múltiple | Holm-Bonferroni por familia = universo | El artículo narra la mejor de treinta celdas sin corregir |
-| Intervalos | Bootstrap estacionario, bloque medio 6 | Los retornos mensuales están autocorrelacionados |
-| Nivel | 0,05 | — |
-| Costes | 0 y 10 pb | 0 replica el original; 10 pb es lo que el propio grupo usa en su otro trabajo |
-| Semillas del VQA | 42, 0, 1, 2, 3 | El original usa solo la 42 y no reporta varianza |
-| Años | Todos con ventana completa | El original reporta cinco elegidos |
+| Primary metric | Aggregate Sharpe over all months | It is the function the VQA optimises explicitly. Judging it by another would be changing its objective |
+| Secondary metrics | Mean annual return, turnover, maximum drawdown | The audited article rests its thesis on turnover and downside protection |
+| Test | Paired on monthly returns | All strategies see the same windows and the same months |
+| Multiple correction | Holm-Bonferroni by family = universe | The article narrates the best of thirty cells without correcting |
+| Intervals | Stationary bootstrap, mean block 6 | Monthly returns are autocorrelated |
+| Level | 0.05 | — |
+| Costs | 0 and 10 bp | 0 replicates the original; 10 bp is what the group itself uses in its other work |
+| VQA seeds | 42, 0, 1, 2, 3 | The original uses only 42 and reports no variance |
+| Years | All with a complete window | The original reports five chosen ones |
 
-## 5. Lo que NO se hará
+## 5. What will NOT be done
 
-- **No se afinará el VQA para que gane ni para que pierda.** El brazo por
-  defecto reproduce el artículo: 100 pasos, paso 0,01, semilla 42, covarianza sin
-  shrinkage. Las variaciones son ejes declarados del experimento, no búsqueda.
-- **No se cambiará la métrica primaria después de ver los resultados.**
-- **No se ampliará el universo de activos.** Los tres conjuntos son los del
-  artículo auditado, con su sesgo de supervivencia incluido, que se reporta como
-  limitación en lugar de corregirse. Corregirlo cambiaría el objeto de estudio.
-- **No se reportará ningún año aislado como resultado.** El error típico del
-  Sharpe con doce observaciones es del orden de la unidad, y eso se reporta.
+- **The VQA will not be tuned to win or to lose.** The default arm reproduces
+  the article: 100 steps, step size 0.01, seed 42, covariance without shrinkage.
+  The variations are declared axes of the experiment, not a search.
+- **The primary metric will not be changed after seeing the results.**
+- **The universe of assets will not be enlarged.** The three sets are those of
+  the audited article, with their survivorship bias included, which is reported
+  as a limitation instead of being corrected. Correcting it would change the
+  object of study.
+- **No isolated year will be reported as a result.** The standard error of the
+  Sharpe with twelve observations is of the order of one, and that is reported.
 
-## 6. Contabilidad de configuraciones
+## 6. Accounting of configurations
 
-La batería completa evalúa: 3 universos × (5 competidores clásicos + 5 semillas
-VQA) para `run_backtest`, más 5 presupuestos, más 9 combinaciones de
-capa/entrelazador, más 2 controles clásicos, más 30 permutaciones. La corrección
-de Holm se aplica por familia dentro de cada universo, y el número de
-configuraciones se reporta íntegro aunque no todas entren en el mismo contraste.
-
----
-
-# Adenda de desviaciones, 2026-09-02
-
-El cuerpo de arriba queda **como se congeló**. Reescribirlo destruiría lo único
-que lo hace valer, que es su marca temporal. Lo que sigue registra en qué se
-apartó el trabajo de lo planeado, con el motivo y la dirección del efecto.
-
-## 1. Se amplió el universo, y el plan decía que no
-
-El apartado 5 declara: «No se ampliará el universo de activos. Los tres conjuntos
-son los del artículo auditado». Se añadieron dos:
-
-- **sectores**: los nueve SPDR sectoriales, 2004–2024, 252 meses.
-- **amplio**: 32 ETF de país y de sector, 2006–2024, 228 meses.
-
-**Motivo.** Los tres universos originales se escribieron en 2025 y contienen a
-NVDA. El apartado 5 justificaba no corregir ese sesgo diciendo que corregirlo
-cambiaría el objeto de estudio, y eso era un error de razonamiento: mantiene el
-objeto y añade el control que dice si el mecanismo depende de aquel universo o es
-del método. Sin los universos limpios, la sección 9 de `findings.md` —donde H2 se
-comporta al revés que en u15— no existiría.
-
-**Dirección del efecto.** Contra el método, no a favor. En sectores y amplio el
-VQA rinde peor en términos relativos que en u15, y en amplio queda por debajo de
-los dos clásicos principales. Ampliar no fue buscar un universo donde ganara: fue
-encontrar dos donde pierde más. Un desvío que hubiera ido en la otra dirección
-exigiría mucha más justificación que este.
-
-## 2. H2 no tiene el signo que se predijo, y el signo depende del universo
-
-El plan declaraba que H2 podía resultar falsa sin que el trabajo perdiera valor,
-y así se reporta. Lo que no estaba previsto es que **el signo dependiera del
-universo**: se cumple en sectores y falla en u15 y amplio. No se ha identificado
-qué propiedad lo decide. Se reporta como cabo suelto, no como hallazgo.
-
-## 3. Holm se declaró sobre la métrica primaria y durante meses se aplicó a la
-secundaria
-
-La tabla del apartado 4 fija el Sharpe agregado como primaria y Holm por familia
-como corrección. `holm_bonferroni` solo se invocaba sobre los p-valores de la
-diferencia de retorno medio. Corregido; `findings.md` §16 tiene el resultado.
-Ninguno de los veinticinco brazos VQA sobrevive.
-
-## 4. La contabilidad de configuraciones creció de 725 a 1.040
-
-El apartado 6 enumeraba la batería prevista. El proyecto ejecutó más: dos
-universos nuevos, el contraste de permutación formal, el VQA fuerte, el barrido
-de ruido, el mecanismo del orden y el barrido de ansatz sobre el universo limpio.
-Todas están en `results/configuration_ledger.json` con su familia. Añadir
-configuraciones **sube** el umbral deflactado —de z = 3,3104 a z = 3,7455— de modo
-que declararlas solo puede perjudicar a una afirmación de ventaja. Ningún
-contraste ya reportado cambia de signo.
-
-## 5. Lo que NO se desvió
-
-La métrica primaria no ha cambiado en ningún momento. El brazo por defecto sigue
-siendo 100 pasos, paso 0,01, semilla 42 y covarianza sin shrinkage. No se ha
-afinado ningún brazo para que gane ni para que pierda. Y ningún año aislado se
-reporta como resultado.
+The full battery evaluates: 3 universes × (5 classical competitors + 5 VQA
+seeds) for `run_backtest`, plus 5 budgets, plus 9 layer/entangler combinations,
+plus 2 classical controls, plus 30 permutations. The Holm correction is applied
+by family within each universe, and the number of configurations is reported in
+full even though not all of them enter the same test.
 
 ---
 
-# Pre-especificacion del barrido de tamano, 2026-09-02
+# Addendum of deviations, 2026-09-02
 
-**Congelado antes de ejecutarlo.** El commit que introduce esta seccion es su
-marca temporal. Si esta seccion y los resultados entran en el mismo commit, la
-pre-especificacion **no vale** y hay que reportarla como analisis exploratorio.
+The body above stays **as it was frozen**. Rewriting it would destroy the only
+thing that gives it value, which is its timestamp. What follows records where
+the work departed from what was planned, with the reason and the direction of
+the effect.
 
-## Por que existe
+## 1. The universe was enlarged, and the plan said it would not be
 
-La pregunta es si el VQA mejora su posicion relativa en universos de otro tamano.
-Es legitima y esta abierta, pero es exactamente la forma que tiene el error que
-este trabajo denuncia: barrer una dimension hasta encontrar la celda que gana y
-narrar esa. Se contrasta con prediccion declarada y reportando todas las celdas.
+Section 5 declares: "The universe of assets will not be enlarged. The three
+sets are those of the audited article". Two were added:
 
-Lo que hay hoy **no es** un contraste de tamano: son cinco universos que difieren
-en tamano *y* en periodo, clase de activo y sesgo de supervivencia. La fraccion
-hacia 1/N va 0,81 (n=15), 0,59 (n=9) y 0,55 (n=32), que ni siquiera es monotona,
-porque no mide `n` sino cinco cosas a la vez.
+- **sector**: the nine sector SPDRs, 2004–2024, 252 months.
+- **broad**: 32 country and sector ETFs, 2006–2024, 228 months.
 
-## El diseno, fijado
+**Reason.** The three original universes were written in 2025 and contain NVDA.
+Section 5 justified not correcting that bias by saying that correcting it would
+change the object of study, and that was an error of reasoning: it keeps the
+object and adds the control that says whether the mechanism depends on that
+universe or belongs to the method. Without the clean universes, section 9 of
+`findings.md` —where H2 behaves the opposite way to u15— would not exist.
 
-| decision | valor | motivo |
+**Direction of the effect.** Against the method, not in its favour. In sector
+and broad the VQA performs worse in relative terms than in u15, and in broad
+it falls below the two main classical arms. Enlarging was not looking for a
+universe where it won: it was finding two where it loses more. A deviation that
+had gone in the other direction would require much more justification than this
+one.
+
+## 2. H2 does not have the sign that was predicted, and the sign depends on the universe
+
+The plan declared that H2 could turn out to be false without the work losing
+value, and it is reported so. What was not foreseen is that **the sign would
+depend on the universe**: it holds in sector and fails in u15 and broad. The
+property that decides it has not been identified. It is reported as a loose
+end, not as a finding.
+
+## 3. Holm was declared on the primary metric and for months was applied to the secondary one
+
+The table of section 4 fixes the aggregate Sharpe as primary and Holm by family
+as the correction. `holm_bonferroni` was only invoked on the p-values of the
+difference in mean return. Corrected; `findings.md` §16 has the result. None of
+the twenty-five VQA arms survives.
+
+## 4. The accounting of configurations grew from 725 to 1,040
+
+Section 6 listed the planned battery. The project ran more: two new universes,
+the formal permutation test, the strong VQA, the noise sweep, the ordering
+mechanism and the ansatz sweep on the clean universe. All are in
+`results/configuration_ledger.json` with their family. Adding configurations
+**raises** the deflated threshold —from z = 3.3104 to z = 3.7455— so that
+declaring them can only harm a claim of advantage. No test already reported
+changes sign.
+
+## 5. What did NOT deviate
+
+The primary metric has not changed at any time. The default arm is still 100
+steps, step size 0.01, seed 42 and covariance without shrinkage. No arm has been
+tuned to win or to lose. And no isolated year is reported as a result.
+
+---
+
+# Pre-specification of the size sweep, 2026-09-02
+
+**Frozen before running it.** The commit that introduces this section is its
+timestamp. If this section and the results enter in the same commit, the
+pre-specification **does not hold** and it must be reported as an exploratory
+analysis.
+
+## Why it exists
+
+The question is whether the VQA improves its relative position in universes of
+another size. It is legitimate and it is open, but it has exactly the form of
+the error this work denounces: sweeping a dimension until the cell that wins is
+found and narrating that one. It is tested with a declared prediction and
+reporting all the cells.
+
+What there is today **is not** a size test: there are five universes that
+differ in size *and* in period, asset class and survivorship bias. The fraction
+towards 1/N goes 0.81 (n=15), 0.59 (n=9) and 0.55 (n=32), which is not even
+monotonic, because it measures not `n` but five things at once.
+
+## The design, fixed
+
+| decision | value | reason |
 |---|---|---|
-| Universo base | **amplio**, 32 activos, 2006-2024 | limpio, y el unico con activos suficientes para subconjuntos grandes |
-| Tamanos | **4, 8, 12, 16, 20, 24, 28, 32** | |
-| Subconjuntos | **5 por tamano, anidados** dentro de cada extraccion | anidar reduce la varianza entre tamanos y aisla `n` |
-| Orden dentro del subconjunto | **alfabetico** | es la convencion del proveedor; mantenerla evita confundir tamano con orden |
-| Semilla del VQA | **una por extraccion**, de la lista declarada 42, 0, 1, 2, 3 | la media por tamano promedia ruido de subconjunto y de inicializacion a la vez, con 40 corridas en vez de 200 |
-| Brazos | vqa (presupuesto 100) y los cinco clasicos | |
-| Metricas | Sharpe agregado, fraccion hacia 1/N, turnover | |
+| Base universe | **broad**, 32 assets, 2006-2024 | clean, and the only one with enough assets for large subsets |
+| Sizes | **4, 8, 12, 16, 20, 24, 28, 32** | |
+| Subsets | **5 per size, nested** within each draw | nesting reduces the variance between sizes and isolates `n` |
+| Order within the subset | **alphabetical** | it is the convention of the vendor; keeping it avoids confounding size with order |
+| VQA seed | **one per draw**, from the declared list 42, 0, 1, 2, 3 | the mean per size averages subset noise and initialisation noise at once, with 40 runs instead of 200 |
+| Arms | vqa (budget 100) and the five classical ones | |
+| Metrics | Aggregate Sharpe, fraction towards 1/N, turnover | |
 
-## Prediccion, declarada antes de medir
+## Prediction, declared before measuring
 
-Se deriva de la ley de escala ya establecida, `E[<Z_k>] = exp(-k sigma^2/2)`: la
-cola de la cadena se aplana exponencialmente con la posicion, de modo que a mayor
-`n` mas indistinguibles son los pesos del final.
+It is derived from the scaling law already established,
+`E[<Z_k>] = exp(-k sigma^2/2)`: the tail of the chain flattens exponentially
+with position, so that the larger `n` is, the more indistinguishable the
+weights at the end are.
 
-- **P1.** La fraccion del camino hacia 1/N **crece** con `n`. Spearman positivo.
-- **P2.** La diferencia entre el mejor VQA y el mejor clasico **decrece** con `n`.
-- **P3.** En ningun tamano el VQA supera al mejor clasico por mas que el suelo de
-  ruido de inicializacion medido en la seccion 19, que es **0,120** de Sharpe.
+- **P1.** The fraction of the way to 1/N **grows** with `n`. Positive Spearman.
+- **P2.** The difference between the best VQA and the best classical arm
+  **decreases** with `n`.
+- **P3.** At no size does the VQA beat the best classical arm by more than the
+  initialisation noise floor measured in section 19, which is **0.120** of
+  Sharpe.
 
-## Que haria falso esto, y por que se corre
+## What would make this false, and why it is run
 
-Si existe un regimen de `n` donde el VQA mejora de forma **sistematica** su
-posicion frente a los clasicos, la ley de escala esta incompleta y ese es un
-resultado publicable por si mismo, mejor que el actual. No se considera
-improbable hasta el punto de no medirlo: la no monotonia de la fraccion entre los
-cinco universos deja sitio real para que salga al reves.
+If there is a regime of `n` where the VQA **systematically** improves its
+position against the classical arms, the scaling law is incomplete and that is
+a publishable result in its own right, better than the current one. It is not
+considered so improbable as not to measure it: the non-monotonicity of the
+fraction across the five universes leaves real room for it to come out the
+other way.
 
-## Que NO se hara
+## What will NOT be done
 
-- **No se anadiran tamanos despues de ver los resultados.** La rejilla esta fija
-  arriba.
-- **No se reportara el mejor tamano como resultado.** Se reporta la curva entera.
-- **Las 40 configuraciones nuevas entran en el registro** y suben el umbral
-  deflactado, como todas las demas.
+- **No sizes will be added after seeing the results.** The grid is fixed above.
+- **The best size will not be reported as a result.** The whole curve is
+  reported.
+- **The 40 new configurations enter the ledger** and raise the deflated
+  threshold, like all the others.
 
 ---
 
-# Pre-especificacion del barrido de esfuerzo, 2026-09-02
+# Pre-specification of the effort sweep, 2026-09-02
 
-**Congelado antes de ejecutarlo.** Este commit contiene la prediccion y el
-instrumental, y ningun resultado.
+**Frozen before running it.** This commit contains the prediction and the
+instruments, and no result.
 
-## Por que existe: una objecion propia, y es correcta
+## Why it exists: an objection of our own, and it is correct
 
-Todo el argumento sobre **dinamica de optimizacion** se ha contrastado con un
-unico optimizador (Adam), un unico paso (0,01) y una unica inicializacion
-(`randn`). El barrido de presupuesto exploro un eje, pero **solo para el brazo
-cuantico**: los controles clasicos emparejados, `control_coseno` y
-`control_tanh`, nunca se barrieron. Concluir «no hay ventaja» habiendo explorado
-un solo punto del espacio de optimizacion es precisamente el tipo de atajo que
-este trabajo denuncia, cometido en la direccion contraria.
+The whole argument about **optimisation dynamics** has been tested with a
+single optimiser (Adam), a single step size (0.01) and a single initialisation
+(`randn`). The budget sweep explored one axis, but **only for the quantum
+arm**: the matched classical controls, `control_cosine` and `control_tanh`,
+were never swept. Concluding "there is no advantage" having explored a single
+point of the optimisation space is precisely the kind of shortcut this work
+denounces, committed in the opposite direction.
 
-Lo que **no** esta en duda es la expresividad: la salida es un punto del simplex
-de dimension `n-1` y ninguna configuracion del optimizador puede cambiar eso. Lo
-que se contrasta aqui es lo unico que queda abierto, que es si el circuito tiene
-mejor **sesgo inductivo** o es **mas facil de entrenar**.
+What is **not** in doubt is the expressivity: the output is a point of the
+simplex of dimension `n-1` and no configuration of the optimiser can change
+that. What is tested here is the only thing that remains open, which is whether
+the circuit has a better **inductive bias** or is **easier to train**.
 
-## La regla que hace que el resultado signifique algo
+## The rule that makes the result mean something
 
-**Todo lo que se le da al circuito se le da a su control.** Mismo optimizador,
-mismo paso, misma inicializacion, mismos reinicios, mismo presupuesto. Afinar el
-brazo cuantico y dejar el clasico en su configuracion por defecto encontraria una
-ventaja que seria de ajuste, no de metodo.
+**Everything that is given to the circuit is given to its control.** Same
+optimiser, same step size, same initialisation, same restarts, same budget.
+Tuning the quantum arm and leaving the classical one in its default
+configuration would find an advantage that would be one of tuning, not of
+method.
 
-Y **el presupuesto se cuenta en evaluaciones de la funcion de coste, no en
-pasos**: Adam con diferencias centradas gasta `2n+1` por paso y SPSA gasta dos,
-de modo que igualar pasos regalaria el experimento a SPSA por un factor de `n`.
-Los cien pasos del articulo con nueve activos son **1.901 evaluaciones**.
+And **the budget is counted in evaluations of the cost function, not in
+steps**: Adam with central differences spends `2n+1` per step and SPSA spends
+two, so that matching steps would hand the experiment to SPSA by a factor of
+`n`. The hundred steps of the article with nine assets are **1,901
+evaluations**.
 
-## La rejilla, fijada
+## The grid, fixed
 
-| eje | valores |
+| axis | values |
 |---|---|
-| Brazos | `vqc_L1_chain` (el auditado), `control_coseno`, `control_tanh` |
-| Optimizador | Adam, SPSA, Nelder-Mead |
-| Paso | Adam 0,003 / 0,01 / 0,03 / 0,1; SPSA 0,05 / 0,2; Nelder-Mead no lo usa |
-| Presupuesto | **200, 2.000, 20.000** evaluaciones |
-| Inicializacion | `randn`, `small` (sigma 0,1), `uniform` (**arranque caliente exactamente en 1/N**) |
-| Reinicios | 1 y 8, **repartiendo** el presupuesto, elegidos por coste de entrenamiento |
-| Ventanas | 12, repartidas por el universo sectorial 2004-2024 |
+| Arms | `vqc_L1_chain` (the audited one), `control_cosine`, `control_tanh` |
+| Optimiser | Adam, SPSA, Nelder-Mead |
+| Step size | Adam 0.003 / 0.01 / 0.03 / 0.1; SPSA 0.05 / 0.2; Nelder-Mead does not use it |
+| Budget | **200, 2,000, 20,000** evaluations |
+| Initialisation | `randn`, `small` (sigma 0.1), `uniform` (**warm start exactly at 1/N**) |
+| Restarts | 1 and 8, **dividing** the budget, chosen by training cost |
+| Windows | 12, spread over the sector universe 2004-2024 |
 
-La inicializacion `uniform` merece constar: con `theta_i = pi/2` el mapa da
-exactamente la equiponderada, de modo que el circuito **arranca en la cartera que
-tiene que batir**. Es la mejor oportunidad que se le puede dar.
+The `uniform` initialisation deserves to be recorded: with `theta_i = pi/2` the
+map gives exactly the equal-weight portfolio, so that the circuit **starts at
+the portfolio it has to beat**. It is the best opportunity it can be given.
 
-## Etapa 2, declarada ahora para que no sea un anadido posterior
+## Stage 2, declared now so that it is not a later addition
 
-De la etapa 1 sale **una configuracion por brazo**, la de menor **coste de
-entrenamiento medio**. Nunca la de mejor resultado fuera de muestra: seleccionar
-por eso es el error que el trabajo denuncia. Esas configuraciones, y solo esas,
-pasan al backtest completo con contraste de Ledoit-Wolf.
+From stage 1 comes **one configuration per arm**, the one with the lowest
+**mean training cost**. Never the one with the best out-of-sample result:
+selecting by that is the error the work denounces. Those configurations, and
+only those, go on to the full backtest with the Ledoit-Wolf test.
 
-## Prediccion, declarada antes de medir
+## Prediction, declared before measuring
 
-- **P1 (entrenabilidad).** Con la mejor configuracion de cada uno, el circuito
-  **no** alcanza un coste de entrenamiento medio mejor que el mejor de sus dos
-  controles.
-- **P2 (transferencia).** Aunque lo alcanzara, la ventaja fuera de muestra no
-  superara el suelo de ruido de inicializacion medido en la seccion 19,
-  **0,120** de Sharpe.
-- **P3 (el arranque caliente).** Partir de 1/N no producira una cartera que bata
-  a 1/N fuera de muestra de forma consistente entre ventanas.
+- **P1 (trainability).** With the best configuration of each, the circuit does
+  **not** attain a better mean training cost than the best of its two controls.
+- **P2 (transfer).** Even if it attained it, the out-of-sample advantage will
+  not exceed the initialisation noise floor measured in section 19, **0.120**
+  of Sharpe.
+- **P3 (the warm start).** Starting from 1/N will not produce a portfolio that
+  beats 1/N out of sample consistently across windows.
 
-## Que lo haria falso, y por que se corre
+## What would make it false, and why it is run
 
-Si el circuito entrena mejor **y** eso se transfiere fuera de muestra por encima
-del suelo de ruido, entonces la construccion tiene un sesgo inductivo util que
-solo aparece bien optimizada. Seria un resultado **mejor que el actual** y
-cambiaria la conclusion del articulo de «no aporta» a «no aporta como se usa,
-pero si optimizada asi».
+If the circuit trains better **and** that transfers out of sample above the
+noise floor, then the construction has a useful inductive bias that only
+appears when well optimised. It would be a result **better than the current
+one** and would change the conclusion of the article from "it contributes
+nothing" to "it contributes nothing as it is used, but it does when optimised
+in this way".
 
-Se declara que la objecion que motiva este experimento es razonable y que el
-resultado no esta decidido: el eje del optimizador es real y estaba sin explorar.
+It is declared that the objection that motivates this experiment is reasonable
+and that the result is not decided: the axis of the optimiser is real and was
+unexplored.
 
-## Que NO se hara
+## What will NOT be done
 
-- No se anadiran valores a la rejilla despues de ver los resultados.
-- No se seleccionara ninguna configuracion por su resultado fuera de muestra.
-- No se afinara el circuito sin afinar identicamente sus controles.
-- Las configuraciones nuevas entran en el registro y suben el umbral deflactado.
+- No values will be added to the grid after seeing the results.
+- No configuration will be selected by its out-of-sample result.
+- The circuit will not be tuned without tuning its controls identically.
+- The new configurations enter the ledger and raise the deflated threshold.

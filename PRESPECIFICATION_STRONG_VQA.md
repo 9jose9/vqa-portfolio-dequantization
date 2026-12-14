@@ -1,82 +1,86 @@
-# Pre-especificación del VQA fuerte
+# Pre-specification of the strong VQA
 
-**Congelado antes de ejecutar el experimento.** El commit que introduce este
-fichero es su marca temporal. Los umbrales de abajo se calcularon con
-`scripts/declare_threshold.py` usando únicamente series ya existentes, y están
-en `results/threshold_declaration.json`.
+> Translated into English on 14 December 2026. The text below is a translation; the original Spanish text, as committed before the experiment was run (commit 81f8e78, 2026-08-25), remains in the history of this repository and is the dated record.
 
-## Por qué existe
+**Frozen before the experiment is run.** The commit that introduces this file is
+its timestamp. The thresholds below were computed with
+`scripts/declare_threshold.py` using only series that already existed, and are
+in `results/threshold_declaration.json`.
 
-Un revisor razonable preguntará si la construcción falla porque está mal
-configurada. Este experimento responde: se corrigen las cuatro debilidades que
-el propio análisis identificó y se contrasta el resultado contra un umbral
-declarado de antemano.
+## Why it exists
 
-Es **una sola configuración**, no una búsqueda. Buscar hasta encontrar una que
-gane es exactamente lo que este trabajo denuncia, y hacerlo aquí lo invalidaría.
+A reasonable reviewer will ask whether the construction fails because it is
+badly configured. This experiment answers: the four weaknesses that the analysis
+itself identified are corrected, and the result is tested against a threshold
+declared in advance.
 
-## La estrategia, fijada
+It is **a single configuration**, not a search. Searching until one that wins is
+found is exactly what this work denounces, and doing it here would invalidate
+it.
 
-| Corrección | Valor | Motivo, declarado antes de medir |
+## The strategy, fixed
+
+| Correction | Value | Reason, declared before measuring |
 |---|---|---|
-| Invariancia al orden | promedio sobre **64** órdenes aleatorios | El VQA estándar tiene error L1 de 0,7032 sobre un máximo de 1,78. Con 64 órdenes baja a 0,0784, un 89% menos |
-| Presupuesto | **400** pasos de Adam | El barrido muestra saturación del coste hacia 400; los 100 habituales quedan cortos |
-| Covarianza | **Ledoit-Wolf** | La construcción estándar da shrinkage al brazo clásico y covarianza cruda al cuántico. Es un confundido que perjudica al cuántico |
-| Reinicios | **2** por orden, elegidos por coste **de entrenamiento** | Optimización legítima. Seleccionar por resultado fuera de muestra sería el error que el trabajo denuncia |
+| Invariance to the order | average over **64** random orders | The standard VQA has an L1 error of 0.7032 over a maximum of 1.78. With 64 orders it falls to 0.0784, 89% less |
+| Budget | **400** Adam steps | The sweep shows the cost saturating towards 400; the usual 100 fall short |
+| Covariance | **Ledoit-Wolf** | The standard construction gives shrinkage to the classical arm and the raw covariance to the quantum one. It is a confounder that harms the quantum arm |
+| Restarts | **2** per order, chosen by **training** cost | Legitimate optimisation. Selecting by out-of-sample result would be the error that this work denounces |
 
-Todo lo demás es idéntico al resto del estudio: rebalanceo mensual, ventana de
-cinco años, composición geométrica dentro del mes.
+Everything else is identical to the rest of the study: monthly rebalancing, a
+five-year window, geometric compounding within the month.
 
-## Dónde se evalúa
+## Where it is evaluated
 
-**Universo sectorial**, los nueve SPDR, **2004–2024**, **252 meses**. Se elige
-este y no los del artículo por una razón declarada: no tiene sesgo de
-supervivencia y triplica la muestra. Evaluar la mejor versión del método sobre
-el universo que contiene a NVDA no probaría nada.
+**Sector universe**, the nine SPDRs, **2004–2024**, **252 months**. This one is
+chosen, and not those of the article, for a declared reason: it has no
+survivorship bias and triples the sample. Evaluating the best version of the
+method on the universe that contains NVDA would prove nothing.
 
-## Métrica primaria y umbral
+## Primary metric and threshold
 
-**Diferencia de Sharpe frente a 1/N, estadístico de Ledoit-Wolf (2008).**
+**Sharpe difference against 1/N, statistic of Ledoit-Wolf (2008).**
 
-| | valor |
+| | value |
 |---|--:|
-| Correlación media entre configuraciones | 0,6074 |
-| Configuraciones contabilizadas | **725** |
-| Equivalente independiente | 23,5 |
-| Umbral sin deflactar (5%) | z = 1,6449 |
-| **Umbral deflactado (5%)** | **z = 3,3104** |
+| Mean correlation between configurations | 0.6074 |
+| Configurations accounted for | **725** |
+| Independent equivalent | 23.5 |
+| Undeflated threshold (5%) | z = 1.6449 |
+| **Deflated threshold (5%)** | **z = 3.3104** |
 
-El VQA fuerte cuenta como victoria **si y solo si su estadístico supera 3,3104**.
+The strong VQA counts as a win **if and only if its statistic exceeds 3.3104**.
 
-Se usa el recuento completo del proyecto y no solo el de esta comparación porque
-el diseño del VQA fuerte está informado por todo lo explorado antes. Fingir que
-es una prueba aislada subestimaría la búsqueda.
+The complete count of the project is used, and not only that of this comparison,
+because the design of the strong VQA is informed by everything explored before.
+Pretending that it is an isolated test would understate the search.
 
-## Qué se reporta pase lo que pase
+## What is reported whatever happens
 
-1. El estadístico observado y si supera el umbral.
-2. La comparación contra los cinco competidores clásicos, no solo contra 1/N.
-3. El error de invariancia al orden que **queda** tras promediar, porque 64
-   órdenes no son n!.
-4. El coste computacional frente a los competidores clásicos.
+1. The observed statistic and whether it exceeds the threshold.
+2. The comparison against the five classical competitors, not only against 1/N.
+3. The error of invariance to the order that **remains** after averaging,
+   because 64 orders are not n!.
+4. The computational cost against the classical competitors.
 
-## Qué haría falso el resultado principal del trabajo
+## What would make the main result of the work false
 
-Si el VQA fuerte supera 3,3104 sobre el universo limpio, entonces la
-construcción **sí** aporta algo una vez bien configurada, y la conclusión del
-artículo pasaría de «no aporta» a «no aporta tal como se usa en la literatura,
-pero sí corregida así». Sería un resultado mejor y se reportaría como tal.
+If the strong VQA exceeds 3.3104 on the clean universe, then the construction
+**does** contribute something once well configured, and the conclusion of the
+article would go from "it contributes nothing" to "it contributes nothing as
+used in the literature, but it does when corrected in this way". It would be a
+better result and would be reported as such.
 
-Se declara además que el argumento estructural —la identidad en forma cerrada y
-el argumento del símplex— **no depende de este experimento**. Un VQA fuerte que
-ganase seguiría sin tener ventaja de expresividad: seguiría siendo una
-reparametrización del símplex. Lo que cambiaría es si esa reparametrización
-concreta es un sesgo inductivo útil.
+It is also declared that the structural argument (the closed-form identity and
+the simplex argument) **does not depend on this experiment**. A strong VQA that
+won would still have no expressivity advantage: it would still be a
+reparametrisation of the simplex. What would change is whether that particular
+reparametrisation is a useful inductive bias.
 
-## Qué NO se hará
+## What will NOT be done
 
-- No se probarán otros valores de las cuatro correcciones. Están fijados arriba.
-- No se cambiará el universo si el resultado no gusta.
-- No se cambiará la métrica primaria ni el umbral después de mirar.
-- Si el resultado queda entre 1,6449 y 3,3104 se reportará exactamente así:
-  significativo sin corregir, no significativo tras contabilizar la búsqueda.
+- No other values of the four corrections will be tried. They are fixed above.
+- The universe will not be changed if the result is not liked.
+- Neither the primary metric nor the threshold will be changed after looking.
+- If the result falls between 1.6449 and 3.3104 it will be reported exactly so:
+  significant uncorrected, not significant after accounting for the search.

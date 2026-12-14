@@ -1,140 +1,143 @@
-# Pre-especificación: el óptimo sobre el conjunto alcanzable
+# Pre-specification: the optimum over the reachable set
 
-**Congelado antes de ejecutar el experimento.** El commit que introduce este
-fichero es su marca temporal. Si este fichero y `results/reachable_optimum_sectores.csv`
-entran en el mismo commit, la pre-especificación no vale y el análisis debe
-reportarse como exploratorio.
+> Translated into English on 14 December 2026. The text below is a translation; the original Spanish text, as committed before the experiment was run (commit a835289, 2026-12-03), remains in the history of this repository and is the dated record.
 
-Redactado el 2026-12-03, durante la revisión mayor de *Quantum Machine
-Intelligence*. Responde a una objeción que comparten tres revisores.
+**Frozen before the experiment is run.** The commit that introduces this file is
+its timestamp. If this file and `results/reachable_optimum_sector.csv` enter
+the same commit, the pre-specification does not hold and the analysis must be
+reported as exploratory.
 
-## Por qué existe
+Written on 2026-12-03, during the major revision at *Quantum Machine
+Intelligence*. It answers an objection shared by three reviewers.
 
-La tabla de alcanzabilidad por ventanas (`results/reachability_windows_sectores.csv`)
-compara el coste de entrenamiento del circuito con el óptimo del control clásico,
-y clasifica cada ventana según si ese óptimo es alcanzable. El manuscrito enviado
-concluía de ahí que «lo que separa a los brazos es el alcance, no el
-condicionamiento».
+## Why it exists
 
-Los revisores señalan, con razón, que esa tabla no lo establece. Que el óptimo
-del control sea inalcanzable no dice lo cerca que queda el entrenamiento del
-circuito de **la mejor cartera que el circuito sí puede representar**. La brecha
-observada puede ser toda de representación, toda de búsqueda, o una mezcla. Para
-separarlo hace falta el mínimo del coste sobre el conjunto alcanzable, calculado
-por una vía que no pase por entrenar el circuito.
+The table of reachability by windows (`results/reachability_windows_sector.csv`)
+compares the training cost of the circuit with the optimum of the classical
+control, and classifies each window according to whether that optimum is
+reachable. The submitted manuscript concluded from it that "what separates the
+arms is reach, not conditioning".
 
-## Qué se calcula
+The reviewers point out, rightly, that the table does not establish this. That
+the optimum of the control is unreachable does not say how close the training of
+the circuit comes to **the best portfolio that the circuit can in fact
+represent**. The observed gap may be all representation, all search, or a
+mixture. Separating them requires the minimum of the cost over the reachable
+set, computed by a route that does not involve training the circuit.
 
-Para cada ventana, con media `mu` y covarianza `Sigma` anualizadas:
+## What is computed
 
-| símbolo | qué es | cómo se obtiene |
+For each window, with annualised mean `mu` and covariance `Sigma`:
+
+| symbol | what it is | how it is obtained |
 |---|---|---|
-| `C*` | coste óptimo sobre todo el símplex | programa convexo (máximo Sharpe homogeneizado) |
-| `R*` | coste óptimo sobre el conjunto alcanzable, con el orden alfabético | enumeración de los `2^9 = 512` patrones de signo; en cada uno, un programa cuadrático convexo. `vqaudit/reach_optimum.py` |
-| `T_NM` | mejor coste del circuito en 25 reinicios de Nelder–Mead | **ya calculado**, columna `coste_circuito` del CSV existente; no se recalcula |
-| `T_aud` | coste de la configuración auditada | 100 pasos de Adam a 0,01 desde `randn`, semillas 42, 0, 1, 2, 3; se reporta la media y cada semilla |
+| `C*` | optimal cost over the whole simplex | convex program (homogenised maximum Sharpe) |
+| `R*` | optimal cost over the reachable set, with the alphabetical order | enumeration of the `2^9 = 512` sign patterns; in each one, a convex quadratic program. `vqaudit/reach_optimum.py` |
+| `T_NM` | best cost of the circuit in 25 restarts of Nelder–Mead | **already computed**, column `circuit_cost` of the existing CSV; it is not recomputed |
+| `T_aud` | cost of the audited configuration | 100 Adam steps at 0.01 from `randn`, seeds 42, 0, 1, 2, 3; the mean and each seed are reported |
 
-El coste es el negativo del Sharpe dentro de muestra, como en el resto del
-trabajo. De ahí salen dos cantidades, ambas no negativas por construcción:
+The cost is the negative of the in-sample Sharpe ratio, as in the rest of the
+work. Two quantities follow from it, both non-negative by construction:
 
-- **brecha de representación** `= R* − C*`. No depende de ningún optimizador.
-- **brecha de optimización** `= T − R*`. Depende del optimizador; se calcula para
-  `T_NM` y para `T_aud`.
+- **representation gap** `= R* − C*`. It does not depend on any optimiser.
+- **optimisation gap** `= T − R*`. It depends on the optimiser; it is computed
+  for `T_NM` and for `T_aud`.
 
-`R*` queda acotado por los dos lados: por abajo porque cada pieza es un programa
-convexo y se enumeran todas, y por arriba porque el módulo devuelve los ángulos
-que lo realizan y el coste se evalúa con la forma cerrada del circuito en esos
-ángulos. La cota inferior vale salvo la tolerancia del solver; no es un
-certificado formal.
+`R*` is bounded on both sides: from below because each piece is a convex program
+and all of them are enumerated, and from above because the module returns the
+angles that realise it and the cost is evaluated with the closed form of the
+circuit at those angles. The lower bound holds up to the tolerance of the
+solver; it is not a formal certificate.
 
-## El diseño, fijado
+## The design, fixed
 
-| decisión | valor | motivo |
+| decision | value | reason |
 |---|---|---|
-| Universo | **sectores**, 9 activos | el único de los dos universos de la tabla donde la enumeración es viable; con 32 activos serían `2^32` programas |
-| Ventanas | las **mismas 40** del CSV existente | misma construcción (`ventanas` de `scripts/run_reachability.py`), mismo estimador (covarianza muestral) |
-| Orden de los activos | alfabético | el de todo el estudio |
-| Solver | CLARABEL; se repite con OSQP y se reporta la diferencia máxima | dos solvers independientes en vez de fiarse de uno |
-| Igualdad de costes | **1e-6** | muy por encima de la tolerancia del solver (~1e-8) y dos órdenes por debajo de la brecha mediana ya observada (0,0030) |
-| Ventanas sin ningún `mu_i > 0` | se excluyen y se cuenta cuántas | el programa homogeneizado exige Sharpe positivo |
+| Universe | **sector**, 9 assets | the only one of the two universes of the table where the enumeration is feasible; with 32 assets there would be `2^32` programs |
+| Windows | the **same 40** as in the existing CSV | same construction (`windows` of `scripts/run_reachability.py`), same estimator (sample covariance) |
+| Order of the assets | alphabetical | that of the whole study |
+| Solver | CLARABEL; it is repeated with OSQP and the maximum difference is reported | two independent solvers instead of trusting one |
+| Equality of costs | **1e-6** | well above the tolerance of the solver (~1e-8) and two orders below the median gap already observed (0.0030) |
+| Windows with no `mu_i > 0` | they are excluded and their number is counted | the homogenised program requires a positive Sharpe ratio |
 
-El universo de 32 activos **no se analiza**. No se sustituirá la enumeración por
-una heurística: una heurística daría otra cota superior, que es justo lo que ya
-tenemos.
+The 32-asset universe **is not analysed**. The enumeration will not be replaced
+by a heuristic: a heuristic would give another upper bound, which is precisely
+what we already have.
 
-## Lo que ya se ha visto, declarado
+## What has already been seen, declared
 
-Este experimento se especifica antes de ejecutarse, pero **no a ciegas**. Las
-mismas cuarenta ventanas ya se han analizado, y se conocen `T_NM`, el óptimo del
-control por Nelder–Mead y la clasificación (6 alcanzables, 34 no). También se
-conoce, del barrido de esfuerzo, que con el presupuesto auditado el mejor coste
-del circuito es −0,9010 frente a −0,9397 con diez veces más presupuesto y
-−0,9495 del control. Las predicciones de abajo se apoyan en esos datos.
+This experiment is specified before it is run, but **not blind**. The same forty
+windows have already been analysed, and `T_NM`, the optimum of the control by
+Nelder–Mead and the classification (6 reachable, 34 not) are known. It is also
+known, from the effort sweep, that with the audited budget the best cost of the
+circuit is −0.9010 against −0.9397 with ten times the budget and −0.9495 for the
+control. The predictions below rest on those data.
 
-Lo que **no** se ha calculado nunca sobre datos reales es `R*`, ni `C*` por
-programa convexo, ni `T_aud` sobre estas ventanas. El código se ha probado solo
-con problemas sintéticos (`tests/test_reach_optimum.py`).
+What has **never** been computed on real data is `R*`, nor `C*` by convex
+program, nor `T_aud` on these windows. The code has been tested only on
+synthetic problems (`tests/test_reach_optimum.py`).
 
-## Predicciones, declaradas antes de medir
+## Predictions, declared before measuring
 
-- **H-A (la búsqueda encuentra el óptimo alcanzable).** `|T_NM − R*| ≤ 1e-6` en
-  las 40 ventanas. Es decir: con 25 reinicios de Nelder–Mead, toda la brecha
-  frente al control es de representación.
-- **H-B (la configuración auditada no lo encuentra).** En la mayoría de las
-  ventanas con brecha de representación positiva, la brecha de optimización de
-  `T_aud` es **mayor** que la de representación. Es decir: con 100 pasos de Adam,
-  lo que más separa al circuito del control es el presupuesto de optimización, no
-  el alcance.
-- **H-C (el control por Nelder–Mead estaba bien resuelto).** El óptimo del control
-  ya guardado coincide con `C*` salvo 1e-6 en las 40 ventanas.
+- **H-A (the search finds the reachable optimum).** `|T_NM − R*| ≤ 1e-6` in all
+  40 windows. That is: with 25 restarts of Nelder–Mead, the whole gap against
+  the control is one of representation.
+- **H-B (the audited configuration does not find it).** In the majority of the
+  windows with a positive representation gap, the optimisation gap of `T_aud` is
+  **larger** than the representation gap. That is: with 100 Adam steps, what
+  most separates the circuit from the control is the optimisation budget, not
+  reach.
+- **H-C (the control by Nelder–Mead was well solved).** The optimum of the
+  control already stored agrees with `C*` to within 1e-6 in all 40 windows.
 
-## Qué haría falsa cada una, y qué cambia en el artículo
+## What would make each one false, and what changes in the article
 
-- **Si H-A se cumple**, la frase «la brecha de la tabla es de representación»
-  queda respaldada para esa tabla (mejor de 25 reinicios), con un valor
-  calculado y no con una cota. Si **falla** en alguna ventana, en esa ventana hay
-  una parte de la brecha que es de búsqueda, se reporta cuánta, y la afirmación
-  se rebaja en consecuencia.
-- **Si H-B se cumple**, el artículo debe decir que para la configuración que se
-  audita la limitación dominante es de optimización, y que la de representación
-  es una cota inferior que ningún optimizador elimina pero que aquí es la menor
-  de las dos. Eso **contradice** la frase del manuscrito enviado, y es la lectura
-  que R2 y R4 sospechaban. Si **falla**, la representación domina también con el
-  presupuesto auditado.
-- **Si H-C falla**, la clasificación alcanzable/no alcanzable del CSV existente se
-  hizo sobre un óptimo mal resuelto en esas ventanas y hay que rehacerla con `C*`.
+- **If H-A holds**, the sentence "the gap of the table is one of representation"
+  is supported for that table (best of 25 restarts), with a computed value and
+  not with a bound. If it **fails** in some window, in that window there is a
+  part of the gap that is due to search, how much is reported, and the statement
+  is weakened accordingly.
+- **If H-B holds**, the article must say that for the configuration that is
+  audited the dominant limitation is one of optimisation, and that the
+  representation gap is a lower bound that no optimiser removes but that here it
+  is the smaller of the two. That **contradicts** the sentence of the submitted
+  manuscript, and it is the reading that R2 and R4 suspected. If it **fails**,
+  representation dominates with the audited budget as well.
+- **If H-C fails**, the reachable/unreachable classification of the existing CSV
+  was made on a badly solved optimum in those windows and has to be redone with
+  `C*`.
 
-Los tres desenlaces se reportan. Ninguno se omite por resultar incómodo.
+All three outcomes are reported. None is omitted for being uncomfortable.
 
-## Análisis secundario, descriptivo
+## Secondary analysis, descriptive
 
-Estabilidad de la clasificación (petición de R4): número de ventanas cuyo óptimo
-`C*` es alcanzable con la tolerancia final de `is_reachable` en 1e-12, 1e-9
-(la del artículo), 1e-6 y 1e-3. Se reporta la tabla entera. Además, por ventana:
-número de activos con peso en `C*` y en `R*`, y distancia L1 entre las dos
-carteras.
+Stability of the classification (requested by R4): number of windows whose
+optimum `C*` is reachable with the final tolerance of `is_reachable` at 1e-12,
+1e-9 (that of the article), 1e-6 and 1e-3. The whole table is reported. In
+addition, per window: number of assets with weight in `C*` and in `R*`, and L1
+distance between the two portfolios.
 
-## Qué NO se hará
+## What will NOT be done
 
-- No se añadirán ventanas, universos ni órdenes después de ver los resultados.
-- No se cambiará el umbral de igualdad de 1e-6.
-- No se sustituirá `T_NM` por una búsqueda más larga si H-A falla: se reporta el
-  fallo. Una búsqueda mayor, si se hace, será un análisis posterior etiquetado
-  como tal.
-- No entra en el registro de configuraciones: no produce ninguna serie de
-  retornos comparable con 1/N, solo costes de entrenamiento.
+- No windows, universes or orders will be added after seeing the results.
+- The equality threshold of 1e-6 will not be changed.
+- `T_NM` will not be replaced by a longer search if H-A fails: the failure is
+  reported. A larger search, if one is made, will be a later analysis labelled
+  as such.
+- It does not enter the configuration ledger: it produces no return series
+  comparable with 1/N, only training costs.
 
-## Cómo se ejecuta
+## How it is run
 
 ```
 python scripts/run_reachable_optimum.py
 ```
 
-Interprete: el Python 3.10.11 global, con cvxpy 1.7.5 y numpy 2.2.6; el venv del
-doctorado no tiene cvxpy. Antes de la ejecucion completa se lanza `--quick`, que
-recorre las dos primeras ventanas y no escribe nada, solo para comprobar que el
-codigo corre sobre datos reales.
+Interpreter: the global Python 3.10.11, with cvxpy 1.7.5 and numpy 2.2.6; the
+project's virtual environment does not have cvxpy. Before the full run, `--quick` is
+launched, which goes through the first two windows and writes nothing, only to
+check that the code runs on real data.
 
-Tiempo estimado: unos 20 segundos por ventana (512 programas con cada solver),
-del orden de un cuarto de hora en total. Salida:
-`results/reachable_optimum_sectores.csv`, una fila por ventana.
+Estimated time: about 20 seconds per window (512 programs with each solver), of
+the order of a quarter of an hour in total. Output:
+`results/reachable_optimum_sector.csv`, one row per window.
