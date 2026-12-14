@@ -35,11 +35,10 @@ vqaudit/      library: circuits and closed forms, weight map, classical
               baselines, optimisers, backtest engine, noise model, reachable
               set, statistical tests and deflation
 scripts/      one script per experiment; each reads data/ and writes results/
-tests/        test suite (253 tests)
+tests/        test suite (245 tests)
 results/      derived datasets behind every table and figure (see results/README.md)
 figures/      figures of the article, generated from results/
 data/         instructions and checksums for the price snapshot (see data/README.md)
-docs/         manuscript sources and PDFs
 ANALYSIS_PLAN.md, PRESPECIFICATION_*.md
               protocol documents written before the experiments they govern
 ```
@@ -49,14 +48,14 @@ ANALYSIS_PLAN.md, PRESPECIFICATION_*.md
 Python 3.10 or later.
 
 ```bash
-pip install -r requirements-lock.txt   # the exact versions the results were produced with
+pip install -r requirements-lock.txt   # the versions the results were produced with
 pip install -e ".[dev]"
 pytest -q
 ```
 
 The test suite needs neither the price data nor the stored results and runs in
-about a minute. `REPRODUCE.md` describes how to regenerate the results and the
-figures.
+about a minute. `REPRODUCE.md` maps every table and figure of the article to
+its result files and to the command that writes them.
 
 ## Protocol documents
 
@@ -101,5 +100,5 @@ See `CITATION.cff`.
 ## Licence
 
 Source code: MIT (`LICENSE`). Results, figures, protocol documents and
-documentation: CC BY 4.0 (`LICENSE-CC-BY-4.0.md`). The manuscript in `docs/` is
-the authors' version of an article under review and is not covered by either.
+documentation: CC BY 4.0 (`LICENSE-CC-BY-4.0.md`). The manuscript is not part of
+this repository.

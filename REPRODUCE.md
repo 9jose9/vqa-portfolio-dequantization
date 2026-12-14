@@ -10,20 +10,22 @@ copied from an earlier run.
 Python 3.10.11 · Windows 11
 ```
 
-`requirements-lock.txt` pins the versions the results were produced with.
+`requirements-lock.txt` pins the versions of the direct dependencies and of the
+solver back ends the results were produced with; their own dependencies are
+resolved by `pip`.
 `pyproject.toml` declares ranges so that the package can be installed elsewhere.
 
 ```bash
 pip install -r requirements-lock.txt
 pip install -e ".[dev]"
-pytest -q                      # the complete suite
+pytest -q                      # the complete suite, 245 tests
 pytest -q -m "not slow"        # without the tests that simulate complete circuits
 ```
 
 ## Data
 
-See `data/README.md`. The scripts read `data/prices_<universe>.csv` and download
-the file if it is missing. Exact reproduction requires the snapshot whose
+See `data/README.md`. The scripts read `data/prices_<universe>.csv`; if the file
+is missing they download it and say so on standard error. Exact reproduction requires the snapshot whose
 digests are in `data/SHA256SUMS`; a fresh download gives close but not identical
 numbers, because the vendor recomputes adjusted prices.
 
@@ -33,13 +35,18 @@ This needs no data and takes seconds.
 
 ```bash
 python scripts/report_revision_r1.py     # prints figures quoted in the article from results/
-python scripts/make_figures.py --from-results   # regenerates figures/ from results/
+python scripts/make_figures.py --from-results   # regenerates six of the seven figures of the article from results/
 ```
+
+The seventh, `weight_blocks_sector`, shows month-by-month weights that are not
+stored: `python scripts/make_figures.py --universes sector` recomputes them and
+needs the price data. `figures/README.md` lists which figure is which.
 
 ## Regenerating the results
 
-Scripts write into `results/`. Run them in a copy of the repository if you want
-to compare your output with the stored files.
+Run every command from the root of the repository: the scripts read `data/` and
+write `results/` relative to it. They overwrite the stored files, so work in a
+copy if you want to compare your output with them.
 
 ### The three batteries
 
@@ -52,7 +59,8 @@ bash scripts/run_all_2.sh      # sector universe, permutation tests, ledger, fin
 bash scripts/run_all_3.sh      # 32-asset universe
 ```
 
-Each step writes its own log in `logs/`.
+Each step writes its own log in `logs/`, and a step that fails stops its
+battery.
 
 | Battery | Approximate time |
 |---|--:|
@@ -66,9 +74,9 @@ configuration and can be resumed.
 ### Experiments run on their own
 
 The remaining experiments are not part of a battery. Each script documents its
-purpose and arguments in its module docstring, and `results/README.md` maps
-every result file to the script that writes it. Where a result exists for more
-than one universe, the script was run once per universe with `--universe`.
+purpose and arguments in its module docstring. The defaults of the scripts are
+not always the values behind the article: the next section gives, for every
+table and figure, the exact command with the arguments that differ.
 
 ```bash
 python scripts/run_power_analysis.py
@@ -95,6 +103,112 @@ python scripts/run_sampled_training.py --workers 4
 `run_finite_shots.py` and `run_sampled_training.py` accept `--quick`, which
 runs a reduced version in a couple of minutes at most and writes nothing.
 
+## Where each table and figure comes from
+
+Item numbers are those of the journal version of the article and of its
+supplementary file. Commands are run from the root of the repository and are
+given with every argument that differs from the default of the script; an
+argument that is not shown was left at its default. A script that takes no
+arguments is listed bare.
+
+Several scripts choose the first year of the backtest themselves when
+`--first-year` is not given (the first year for which every asset has a complete
+five-year window: 2018 for `u5`, `u10` and `u15`, 2004 for `sector`, 2005 for
+`broad`), and others default to a fixed year. The commands below state the year
+wherever the default is not the one the article uses.
+
+### Tables of the article
+
+| Article item | Result files | Command |
+|---|---|---|
+| Table 1, verification of the closed form: simulators | none (assertions in `tests/test_ansatz.py` and `tests/test_noise.py`) | `pytest -q` |
+| Table 1, verification of the closed form: backtest, weights and monthly returns | none (printed) | `python scripts/verify_backtest_equivalence.py` |
+| Table 2, fraction of the simplex the readout attains | `reachability_fraction.csv` | `python scripts/run_reachability.py` |
+| Table 3, sources of variation: asset ordering | `permtest_u15.csv`, `permtest_sector.csv`, `permtest_broad.csv` | `python scripts/run_permutation_test.py`<br>`python scripts/run_permutation_test.py --universe sector`<br>`python scripts/run_permutation_test.py --universe broad --first-year 2006` |
+| Table 3, sources of variation: optimiser budget | `budget_sweep_u15.csv`, `budget_sweep_sector.csv`, `budget_sweep_broad.csv` | `python scripts/run_budget_sweep.py`<br>`python scripts/run_budget_sweep.py --universe sector --first-year 2004`<br>`python scripts/run_budget_sweep.py --universe broad --first-year 2006` |
+| Table 3, sources of variation: difference between `1/N` and mean-variance (and the 2.43 of the caption) | `backtest_u15_0bps_2016_2024.csv`, `backtest_u15_0bps_2018_2024.csv`, `backtest_sector_0bps_2004_2024.csv`, `backtest_broad_0bps_2006_2024.csv` | `python scripts/run_backtest.py`<br>`python scripts/run_backtest.py --respect-availability`<br>`python scripts/run_backtest.py --universes sector --respect-availability`<br>`python scripts/run_backtest.py --universes broad --first-year 2006` |
+| Table 4, alphabetical ordering against 200 relabellings | `permtest_sector.csv`, `permtest_broad.csv`, `permtest_u15.csv` | as for the ordering row of Table 3 |
+| Tables 5, 6 and 7, training cost by budget, by optimiser and initialisation, and over the 126 configurations of each arm | `effort_sweep_sector.csv` | `python scripts/run_effort_sweep.py` |
+| Table 8, depolarising noise in the sector universe | `noise_sweep_sector.csv`, `noise_sweep_sector_realised.csv` | `python scripts/run_noise_sweep.py`<br>`python scripts/run_realised_turnover.py` |
+| Table 9, finite sampling of the readout | `finite_shots_sector.csv`, `finite_shots_broad.csv` | `python scripts/run_finite_shots.py` |
+| Table 10, universe size sweep | `size_sweep_broad.csv` | `python scripts/run_size_sweep.py` |
+| Table 11, primary comparisons against `1/N` | `final_analysis_0bps.csv`, `final_analysis_10bps_realised.csv` | `python scripts/build_ledger.py`<br>`python scripts/run_final_analysis.py`<br>`python scripts/run_final_analysis.py --universes broad`<br>`python scripts/run_final_analysis.py --cost-bps 10`<br>`python scripts/run_final_analysis.py --universes broad --cost-bps 10`<br>`python scripts/run_revision_checks.py`<br>`python scripts/run_realised_turnover.py` |
+| Table 12, training-cost gap against reachability | `reachability_windows_sector.csv` | `python scripts/run_reachability.py` |
+| Table 13, decomposition of the training-cost gap | `reachable_optimum_sector.csv` | `python scripts/run_reachable_optimum.py` |
+
+### Figures of the article
+
+| Article item | Result files | Command |
+|---|---|---|
+| Fig. 1, weights by rebalancing date in the sector universe (`figures/weight_blocks_sector.pdf`) | none: the backtest is recomputed with a budget of 400 | `python scripts/make_figures.py --universes sector` |
+| Fig. 2, annual return under 200 permutations, 15-asset universe (`figures/permutation_u15.pdf`) | `permtest_u15.csv`, `backtest_u15_0bps_2018_2024.csv` | `python scripts/make_figures.py --from-results` |
+| Fig. 3, optimiser budget, sector universe (`figures/budget_sector.pdf`) | `budget_sweep_sector.csv` | `python scripts/make_figures.py --from-results` |
+| Fig. 4, training cost of the 126 configurations per arm (`figures/effort_robustness.pdf`) | `effort_sweep_sector.csv` | `python scripts/make_figures.py --from-results` |
+| Fig. 5, depolarising noise in both universes (`figures/noise_collapse_sector.pdf`, `figures/noise_collapse_broad.pdf`) | `noise_sweep_sector.csv`, `noise_sweep_broad.csv` | `python scripts/run_noise_sweep.py`<br>`python scripts/run_noise_sweep.py --universe broad --first-year 2006`<br>`python scripts/make_figures.py --from-results` |
+| Fig. 6, nested subsets of the 32-asset universe (`figures/size_scaling.pdf`) | `size_sweep_broad.csv` | `python scripts/make_figures.py --from-results` |
+
+### Supplementary file
+
+| Article item | Result files | Command |
+|---|---|---|
+| Table S1, composition of the five universes | none (the universes are defined in `vqaudit/data.py`) | — |
+| Table S2, factors of the effort sweep | none (the grid is defined in `scripts/run_effort_sweep.py`) | — |
+| Section S3, turnover measure | `final_analysis_10bps.csv`, `drift_robustness_10bps.csv`, `final_analysis_10bps_realised.csv` | `python scripts/run_final_analysis.py --cost-bps 10`<br>`python scripts/run_final_analysis.py --universes broad --cost-bps 10`<br>`python scripts/run_revision_checks.py`<br>`python scripts/run_realised_turnover.py` |
+| Section S3, return within the month | `buy_and_hold_robustness.csv` | `python scripts/run_buy_and_hold_robustness.py` |
+
+### Figures quoted in the text without a table
+
+| Article item | Result files | Command |
+|---|---|---|
+| Search accounting: the 2,045 entries of the ledger | `configuration_ledger.json` | `python scripts/build_ledger.py` |
+| Deflated threshold, equicorrelated and block-structured, and the effective number of trials | `block_deflation_2045.json` | `python scripts/run_revision_checks.py` |
+| Effort sweep, second stage: the six paired comparisons of circuit and control | `effort_stage2_sector.csv`, `effort_stage2_series_sector.npz` | `python scripts/run_effort_stage2.py` |
+| Depth: the single-seed sweep over layers and entanglers | `ansatz_sweep_sector.csv` | `python scripts/run_ansatz_sweep.py --universe sector --first-year 2004` |
+| Depth: the five-seed contrast of the two-layer circuit against its controls, and the seed range of 0.1201 | `h1_runs_sector.csv`, `h1_series_sector.npz` | `python scripts/run_h1_contrast.py` |
+| Depolarising noise in the 32-asset universe | `noise_sweep_broad.csv`, `noise_sweep_broad_realised.csv` | `python scripts/run_noise_sweep.py --universe broad --first-year 2006`<br>`python scripts/run_realised_turnover.py` |
+| Training on sampled values | `sampled_training_sector.csv`, `sampled_training_broad.csv` | `python scripts/run_sampled_training.py --workers 4` |
+| Sensitivity to the bootstrap block length and the HAC bandwidth | `sensitivity_sector.csv` | `python scripts/run_sensitivity.py --universe sector --first-year 2004` † |
+| Secondary test on the mean monthly return | `secondary_mean_return_realised.csv` | `python scripts/run_realised_turnover.py` |
+| Strengthened variational arm against its declared threshold | `threshold_sector.json`, `strong_vqa_sector.csv` | `python scripts/declare_threshold.py`<br>`python scripts/run_strong_vqa.py` |
+| Minimum detectable effect | `power_analysis.csv` | `python scripts/run_power_analysis.py` |
+| Order dependence: the alphabetical, grouped and interleaved orders, and the position sweep | `ordering_mechanism_broad.csv`, `position_sweep_broad.csv` | `python scripts/run_ordering_mechanism.py`<br>`python scripts/run_position_sweep.py` |
+| Order dependence: the mean l1 distance of 0.7032 between relistings | none (printed) | `python scripts/check_order_convergence.py` |
+| Reachability in the 32-asset universe, twenty-nine windows | `reachability_windows_broad.csv` | `python scripts/run_reachability.py --universe broad --windows 30` † |
+
+† No log of this run was kept. The arguments shown are the ones consistent
+with the stored file; those not shown are assumed to be the defaults.
+
+Four remarks on these commands.
+
+- `run_final_analysis.py` merges its rows into the existing output file,
+  replacing only the universes it recomputes, so the four calls of Table 11
+  produce two files of 45 rows each. In the 32-asset universe it starts in
+  2005, the first year with a complete window, whereas the backtests, sweeps and
+  permutation tests of that universe start in 2006.
+- `threshold_sector.json` was declared at a count of 725 configurations (the ledger
+  at that date plus the contrast itself).
+  `declare_threshold.py` reads the current ledger, so running it today gives the
+  threshold for the current count and not the one the contrast was judged
+  against; the stored file is the record.
+- `run_reachability.py --universe broad --windows 30` yields twenty-nine
+  windows because the first has too few complete observations and is skipped.
+  Every call of this script also rewrites `reachability_fraction.csv`.
+- `block_deflation_1313.json` and `block_deflation_1917.json` were written by
+  `run_revision_checks.py` at earlier counts of the ledger, and
+  `threshold_broad.json` at a count of 968. They are kept as the record of what
+  was computed at each date and cannot be regenerated from the current ledger.
+
+### Result files the article does not tabulate
+
+The ledger counts every configuration that was run, including those the article
+does not report one by one. Their files are kept so that the count can be
+checked: the backtests, permutations, budget sweeps and random-tilt controls of
+the inherited universes (`u5`, `u10`, `u15`), the random-tilt controls of the
+other two, `ansatz_sweep_u10.csv`, `benchmark_robustness.csv`,
+`sensitivity_broad.csv` and `strong_vqa_broad.csv`. `results/README.md` names
+the script that writes each one.
+
+
 ## Two places where order matters
 
 **Thresholds are declared before the contrasts they judge.**
@@ -111,16 +225,9 @@ result files, so that it also includes what was run and discarded.
 
 ```bash
 python scripts/verify_backtest_equivalence.py   # circuit against closed form along a backtest
-python scripts/check_order_convergence.py       # order-invariance error of the strengthened arm against the number of averaged orders
+python scripts/check_order_convergence.py       # order-invariance error of the audited circuit and of the strengthened arm
 ```
 
 The first is what licenses the use of the closed form in place of circuit
 simulation: along a backtest with the optimiser in the loop, the largest
 discrepancy in weights is 4.3e-08.
-
-## Manuscript
-
-`docs/manuscript.tex` is the source. `python scripts/port_to_springer.py`
-generates the journal version in `docs/springer/`, which needs the Springer
-Nature LaTeX template (`sn-jnl.cls` and its `.bst` files, not distributed here)
-next to it.

@@ -31,7 +31,7 @@ missing, downloads it:
 
 ```bash
 python -c "from vqaudit.data import UNIVERSES, download; [download(u) for u in UNIVERSES]"
-sha256sum -c data/SHA256SUMS
+(cd data && sha256sum -c SHA256SUMS)
 ```
 
 A fresh download will usually **not** match the digests. Adjusted prices are
