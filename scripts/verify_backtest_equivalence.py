@@ -9,6 +9,7 @@ It writes nothing. It needs the price data.
 """
 from __future__ import annotations
 
+import argparse
 import time
 
 import numpy as np
@@ -39,6 +40,9 @@ def circuit_readout(theta):
 
 
 def main():
+    argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     prices = load("u15")
     years = [2019, 2020]
 

@@ -1,14 +1,14 @@
 """Figures quoted in the article that no table of results/ holds directly: the
 rate table of the effort sweep, the per-draw correlations of the size sweep, the
 deflated threshold, the Jacobian at pi/2 and the summary of the optimum over the
-reachable set. It only reads results/; it launches no experiment.
+reachable set. It only reads results/; it launches no experiment and writes
+nothing.
 
 Usage: python scripts/report_from_results.py
 """
-import sys
-from pathlib import Path
+import argparse
+import json
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -17,76 +17,84 @@ from vqaudit.deflation import critical_z, effective_trials
 from vqaudit.paths import RESULTS_DIR
 
 R = RESULTS_DIR
-print('== deflation')
-for n in (1040, 1313, 1917, 2045):
-    print(n, 'critical 5%%: %.4f' % critical_z(n, 0.2721, 0.05), 'indep. equiv.: %.1f' % effective_trials(n, 0.2721))
 
-print('== effort sweep: distribution of the 126 configurations by arm')
-e = pd.read_csv(R / 'effort_sweep_sector.csv')
-best_ctrl = e[e.arm != 'vqc_L1_chain'].mean_cost.min()
-print('best control', best_ctrl)
-for arm, g in e.groupby('arm'):
-    c = g.mean_cost
-    q = c.quantile([0.25, 0.5, 0.75]).round(4).tolist()
-    print(arm, len(g), 'best %.4f' % c.min(), 'quartiles', q, 'worst %.4f' % c.max(),
-          '| within <=0.001 of the best control: %d' % (c <= best_ctrl + 1e-3).sum(),
-          '| within <=0.01: %d' % (c <= best_ctrl + 1e-2).sum(),
-          '| within <=0.05: %d' % (c <= best_ctrl + 5e-2).sum())
-print('circuit by initialisation (n, median, within <=0.01):')
-for k, g in e[e.arm == 'vqc_L1_chain'].groupby('initialisation'):
-    print('  ', k, len(g), round(g.mean_cost.median(), 4), (g.mean_cost <= best_ctrl + 1e-2).sum())
-for arm in ('control_cosine', 'control_tanh'):
-    print(arm, 'by initialisation:')
-    for k, g in e[e.arm == arm].groupby('initialisation'):
-        print('  ', k, len(g), round(g.mean_cost.median(), 4), (g.mean_cost <= best_ctrl + 1e-2).sum())
 
-print('== size sweep')
-s = pd.read_csv(R / 'size_sweep_broad.csv')
-print(s.arm.unique(), s.draw.unique(), sorted(s.n.unique()))
-piv = s.pivot_table(index=['draw', 'n'], columns='arm', values='aggregate_sharpe')
-frac = s[s.arm == 'vqa'].set_index(['draw', 'n']).equal_weight_share
-classical = [c for c in piv.columns if c not in ('vqa', 'equal_weight')]
-piv['best'] = piv[classical].max(axis=1)
-m = piv.groupby('n').mean()
-out = pd.DataFrame({'frac': frac.groupby('n').mean(), 'vqa': m.vqa, 'minvar': m.min_variance,
-                    'best': m.best, '1n': m.equal_weight,
-                    'vqa-mv': m.vqa - m.min_variance, 'vqa-best': m.vqa - m.best,
-                    'vqa-1n': m.vqa - m.equal_weight})
-print(out.round(3).to_string())
-ns = out.index.to_numpy()
-print('Spearman of means: frac', stats.spearmanr(ns, out.frac)[0], ' vqa-mv', stats.spearmanr(ns, out['vqa-mv'])[0],
-      ' vqa-best', stats.spearmanr(ns, out['vqa-best'])[0])
-print('per draw: rho(frac,n), rho(vqa-mv,n), n with vqa>mv, n with vqa>1n')
-for d in sorted(s.draw.unique()):
-    p = piv.loc[d]
-    f = frac.loc[d]
-    print('  ', d, round(stats.spearmanr(p.index, f.loc[p.index])[0], 3),
-          round(stats.spearmanr(p.index, p.vqa - p.min_variance)[0], 3),
-          int((p.vqa > p.min_variance).sum()), int((p.vqa > p.equal_weight).sum()))
-print('cells (40): vqa>mv', int((piv.vqa > piv.min_variance).sum()), ' vqa>1n', int((piv.vqa > piv.equal_weight).sum()))
+def z(t):
+    return np.cumprod(np.cos(t))
 
-print('== power')
-print(pd.read_csv(R / 'power_analysis.csv').round(4).to_string())
 
-print('== Jacobian at pi/2')
-n = 5
-th = np.full(n, np.pi / 2)
-def z(t): return np.cumprod(np.cos(t))
 def w(t):
     r = (1 - z(t)) / 2
     return r / r.sum()
-h = 1e-6
-Jz = np.array([(z(th + h * np.eye(n)[j]) - z(th - h * np.eye(n)[j])) / (2 * h) for j in range(n)]).T
-Jw = np.array([(w(th + h * np.eye(n)[j]) - w(th - h * np.eye(n)[j])) / (2 * h) for j in range(n)]).T
-print('dz/dtheta\n', Jz.round(6))
-print('dw/dtheta\n', Jw.round(6), ' expected column 1:', (n - 1) / n**2, -1 / n**2)
+
+
+def report():
+    rho = json.loads((R / 'block_deflation_2045.json').read_text())['mean_correlation']
+    print('== deflation, mean correlation %.4f' % rho)
+    for n in (1040, 1313, 1917, 2045):
+        print(n, 'critical 5%%: %.4f' % critical_z(n, rho, 0.05), 'indep. equiv.: %.1f' % effective_trials(n, rho))
+
+    print('== effort sweep: distribution of the 126 configurations by arm')
+    e = pd.read_csv(R / 'effort_sweep_sector.csv')
+    best_ctrl = e[e.arm != 'vqc_L1_chain'].mean_cost.min()
+    print('best control', best_ctrl)
+    for arm, g in e.groupby('arm'):
+        c = g.mean_cost
+        q = c.quantile([0.25, 0.5, 0.75]).round(4).tolist()
+        print(arm, len(g), 'best %.4f' % c.min(), 'quartiles', q, 'worst %.4f' % c.max(),
+              '| within <=0.001 of the best control: %d' % (c <= best_ctrl + 1e-3).sum(),
+              '| within <=0.01: %d' % (c <= best_ctrl + 1e-2).sum(),
+              '| within <=0.05: %d' % (c <= best_ctrl + 5e-2).sum())
+    print('circuit by initialisation (n, median, within <=0.01):')
+    for k, g in e[e.arm == 'vqc_L1_chain'].groupby('initialisation'):
+        print('  ', k, len(g), round(g.mean_cost.median(), 4), (g.mean_cost <= best_ctrl + 1e-2).sum())
+    for arm in ('control_cosine', 'control_tanh'):
+        print(arm, 'by initialisation:')
+        for k, g in e[e.arm == arm].groupby('initialisation'):
+            print('  ', k, len(g), round(g.mean_cost.median(), 4), (g.mean_cost <= best_ctrl + 1e-2).sum())
+
+    print('== size sweep')
+    s = pd.read_csv(R / 'size_sweep_broad.csv')
+    print(s.arm.unique(), s.draw.unique(), sorted(s.n.unique()))
+    piv = s.pivot_table(index=['draw', 'n'], columns='arm', values='aggregate_sharpe')
+    frac = s[s.arm == 'vqa'].set_index(['draw', 'n']).equal_weight_share
+    classical = [c for c in piv.columns if c not in ('vqa', 'equal_weight')]
+    piv['best'] = piv[classical].max(axis=1)
+    m = piv.groupby('n').mean()
+    out = pd.DataFrame({'frac': frac.groupby('n').mean(), 'vqa': m.vqa, 'minvar': m.min_variance,
+                        'best': m.best, '1n': m.equal_weight,
+                        'vqa-mv': m.vqa - m.min_variance, 'vqa-best': m.vqa - m.best,
+                        'vqa-1n': m.vqa - m.equal_weight})
+    print(out.round(3).to_string())
+    ns = out.index.to_numpy()
+    print('Spearman of means: frac', stats.spearmanr(ns, out.frac)[0], ' vqa-mv', stats.spearmanr(ns, out['vqa-mv'])[0],
+          ' vqa-best', stats.spearmanr(ns, out['vqa-best'])[0])
+    print('per draw: rho(frac,n), rho(vqa-mv,n), n with vqa>mv, n with vqa>1n')
+    for d in sorted(s.draw.unique()):
+        p = piv.loc[d]
+        f = frac.loc[d]
+        print('  ', d, round(stats.spearmanr(p.index, f.loc[p.index])[0], 3),
+              round(stats.spearmanr(p.index, p.vqa - p.min_variance)[0], 3),
+              int((p.vqa > p.min_variance).sum()), int((p.vqa > p.equal_weight).sum()))
+    print('cells (40): vqa>mv', int((piv.vqa > piv.min_variance).sum()), ' vqa>1n', int((piv.vqa > piv.equal_weight).sum()))
+
+    print('== power')
+    print(pd.read_csv(R / 'power_analysis.csv').round(4).to_string())
+
+    print('== Jacobian at pi/2')
+    n = 5
+    th = np.full(n, np.pi / 2)
+    h = 1e-6
+    Jz = np.array([(z(th + h * np.eye(n)[j]) - z(th - h * np.eye(n)[j])) / (2 * h) for j in range(n)]).T
+    Jw = np.array([(w(th + h * np.eye(n)[j]) - w(th - h * np.eye(n)[j])) / (2 * h) for j in range(n)]).T
+    print('dz/dtheta\n', Jz.round(6))
+    print('dw/dtheta\n', Jw.round(6), ' expected column 1:', (n - 1) / n**2, -1 / n**2)
 
 
 # ---------------------------------------------------------------------------
 # Optimum over the reachable set (PRESPECIFICATION_REACHABLE_OPTIMUM.md)
 # ---------------------------------------------------------------------------
 def reachable_optimum():
-    import pandas as pd
     d = pd.read_csv(RESULTS_DIR / 'reachable_optimum_sector.csv')
     print()
     print('REACHABLE OPTIMUM, sector,', len(d), 'windows; excluded',
@@ -117,5 +125,13 @@ def reachable_optimum():
           % (d.assets_in_simplex_optimum.median(), d.assets_in_reachable_optimum.median(), d.l1_between_optima.median()))
 
 
-if __name__ == '__main__':
+def main():
+    argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
+    report()
     reachable_optimum()
+
+
+if __name__ == '__main__':
+    main()

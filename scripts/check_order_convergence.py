@@ -11,6 +11,7 @@ It writes nothing. It needs the price data.
 """
 from __future__ import annotations
 
+import argparse
 import time
 
 from vqaudit.data import load
@@ -22,6 +23,9 @@ quiet_third_party_warnings()
 
 
 def main():
+    argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     prices = load("sector")
     window = prices.loc["2016-12-31":"2021-12-31"]
 

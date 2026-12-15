@@ -1,11 +1,15 @@
 """What effect could we have detected, on the real data.
 
 It is run on the sector universe, which has the largest sample (252 months) and
-is therefore the most favourable. If the minimum detectable effect is already
-large there, it is larger still in the universes of the article.
+is therefore the most favourable, and on the 15-asset universe for comparison.
+If the minimum detectable effect is already large in the first, it is larger
+still in the inherited universes.
+
+It needs the price data and overwrites `results/power_analysis.csv`.
 """
 from __future__ import annotations
 
+import argparse
 import json
 
 import numpy as np
@@ -23,6 +27,9 @@ BASELINES = ["max_sharpe", "min_variance", "risk_parity", "inverse_vol"]
 
 
 def main():
+    argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     declaration = json.loads((RESULTS_DIR / "threshold_sector.json").read_text())
     thresholds = {
         "nominal": float(declaration["undeflated_threshold_z"]),

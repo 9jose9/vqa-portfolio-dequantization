@@ -1,9 +1,9 @@
 """Count every configuration evaluated in the project.
 
 A study that criticises another for reporting the best of thirty cells without
-correction has to count its own. The count is made from the grids declared in
-the scripts, not from the result files, so that it also includes what was run
-and discarded.
+correction has to count its own. The count is made from the grids of the
+experiments, which are transcribed in `GRIDS` below, and not from the result
+files, so that it also includes what was run and discarded.
 
 The figure is deliberately **conservative**: every evaluation that produced a
 return series comparable with 1/N is counted, even though many of them measure
@@ -12,6 +12,7 @@ correlation and enters the deflation through the effective number of trials.
 """
 from __future__ import annotations
 
+import argparse
 import json
 
 from vqaudit.paths import RESULTS_DIR
@@ -158,7 +159,10 @@ def build() -> dict:
     }
 
 
-if __name__ == "__main__":
+def main() -> None:
+    argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     ledger = build()
     RESULTS_DIR.mkdir(exist_ok=True)
     (RESULTS_DIR / "configuration_ledger.json").write_text(
@@ -168,3 +172,7 @@ if __name__ == "__main__":
     for name, grid in ledger["detail"].items():
         print(f"{name:28s} {grid['n']:6d}  {grid['description']}")
     print(f"{'TOTAL':28s} {ledger['total']:6d}")
+
+
+if __name__ == "__main__":
+    main()
