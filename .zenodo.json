@@ -1,0 +1,26 @@
+{
+  "title": "vqaudit: code and results for \"Reachability and benchmarking limits of a one-layer quantum portfolio readout\"",
+  "upload_type": "software",
+  "version": "1.0.0",
+  "description": "<p>Code, derived data, analysis plan, pre-specifications and configuration ledger for the article \"Reachability and benchmarking limits of a one-layer quantum portfolio readout\", under review at Quantum Machine Intelligence. The tables and figures of the article can be regenerated from the stored results. The price series are not redistributed: the repository gives the retrieval code and the SHA-256 digests of the snapshot used.</p><p>Source code is under the MIT licence; results, figures, protocol documents and documentation are under CC BY 4.0.</p>",
+  "creators": [
+    {
+      "name": "Requena Martínez, José",
+      "affiliation": "Department of Computer Science and Artificial Intelligence, University of Granada"
+    },
+    {
+      "name": "Zurita López, José Manuel",
+      "affiliation": "Department of Computer Science and Artificial Intelligence, University of Granada"
+    }
+  ],
+  "access_right": "open",
+  "license": "MIT",
+  "language": "eng",
+  "keywords": [
+    "variational quantum algorithms",
+    "portfolio optimisation",
+    "dequantisation",
+    "benchmarking",
+    "quantum machine learning"
+  ]
+}

@@ -113,7 +113,7 @@ refer to a manuscript, its references or its submission, none of which is here. 
 `submitted-qmi-2026-09-29` marks the state of the project when the article was
 first submitted and points to one of them.
 
-This repository was published as a fresh copy of that filtered history on
+This repository was created as a fresh copy of that filtered history on
 15 December 2026. The repository in which the work was carried out is kept
 privately, together with the hosting service's record of when it received each
 commit. That record places the analysis plan (24 August 2026), the strong-VQA
