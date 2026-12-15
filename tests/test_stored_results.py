@@ -52,7 +52,7 @@ def test_declared_threshold_of_the_strengthened_contrast():
                                   "final_analysis_10bps_realised.csv"])
 def test_no_quantum_arm_survives_holm(name):
     df = _csv(name)
-    rejected = df[df["holm_rejects"].fillna(False).astype(bool)]
+    rejected = df[df["holm_rejects"].eq(True)]
     assert not rejected["strategy"].str.startswith("vqa").any()
     # The only survivor is classical: risk parity on the sector universe.
     assert list(zip(rejected["universe"], rejected["strategy"])) == [("sector", "risk_parity")]
@@ -107,3 +107,12 @@ def test_every_result_file_is_documented():
     files = [p.name for p in RESULTS_DIR.iterdir() if p.suffix in (".csv", ".json", ".npz")]
     missing = [f for f in files if not any(re.match(p, f) for p in patterns)]
     assert not missing, f"not described in results/README.md: {missing}"
+
+
+@pytest.mark.parametrize("universe", ["u5", "u10", "u15", "sector", "broad"])
+def test_random_tilt_files_hold_both_noise_controls(universe):
+    """The control figure selects these rows by name; an empty selection draws
+    an empty figure without failing."""
+    df = pd.read_csv(RESULTS_DIR / f"random_tilt_{universe}.csv")
+    for control in ("rotating_noise_s", "fixed_noise_s"):
+        assert df["strategy"].str.startswith(control).sum() > 0, control

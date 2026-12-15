@@ -29,20 +29,20 @@ quiet_third_party_warnings()
 RESULTS = RESULTS_DIR
 
 # `first_complete_year` returns 2005 for broad, but the whole battery of the
-# broad universe was run with 2006 (that is what `run_all_3.sh` sets, and the
-# comment in `data.py` says 2006). The blocks figure recomputes the backtest
+# broad universe was run with 2006 (that is what `run_all_3.sh` sets). The
+# blocks figure recomputes the backtest
 # instead of reading it from a CSV, so without this it would draw a year that no
 # table contains.
 FIRST_YEAR = {"broad": 2006}
 
 
 def _first_existing(*candidates: str) -> Path:
-    """The files of a single experiment do not follow a single convention.
+    """The first of several result files that exists.
 
-    `permutation_u15.csv` versus `permtest_sector.csv`, and the backtests of
-    the clean universes carry the year range in the name. Rather than renaming
-    results already published (which would break the references in
-    the article), it is resolved here.
+    Some experiments have two result files under different names:
+    `permtest_<universe>.csv` holds 200 permutations and
+    `permutation_<universe>.csv` the original order and 29. The candidates are
+    given in order of preference.
     """
     for candidate in candidates:
         matches = sorted(RESULTS.glob(candidate))
@@ -124,7 +124,10 @@ def budget(universe: str, years: list[int]):
 
 def noise(universe: str, years: list[int]):
     df = pd.read_csv(RESULTS / f"random_tilt_{universe}.csv").set_index("strategy")
-    noise_rows = df[df.index.str.startswith("noise")]
+    # Both controls: `rotating_noise_s<seed>` and `fixed_noise_s<seed>`.
+    noise_rows = df[df.index.str.contains("_noise_s")]
+    if noise_rows.empty:
+        raise KeyError(f"no noise control rows in random_tilt_{universe}.csv")
     return figure_noise_control(
         float(df.loc["vqa_seed42", "aggregate_sharpe"]),
         noise_rows["aggregate_sharpe"].to_numpy(),
@@ -214,6 +217,7 @@ def main():
         print(effort_robustness("sector"))
         return
 
+    missing = []
     for universe in args.universes:
         prices = load(universe)
         first = FIRST_YEAR.get(universe, first_complete_year(prices))
@@ -226,8 +230,10 @@ def main():
                 print(f"  {name:14s} -> {fn(universe, years)}")
             except FileNotFoundError as exc:
                 print(f"  {name:14s} pending: missing {exc}")
+                missing.append(f"{name} {universe}")
             except KeyError as exc:
                 print(f"  {name:14s} pending: missing column or row {exc}")
+                missing.append(f"{name} {universe}")
 
     print("=== global figures ===")
     for name, fn, arg in [("noise sector", noise_collapse, "sector"),
@@ -238,6 +244,10 @@ def main():
             print(f"  {name:14s} -> {fn(arg)}")
         except FileNotFoundError as exc:
             print(f"  {name:14s} pending: missing {exc}")
+            missing.append(name)
+
+    if missing:
+        raise SystemExit("figures not drawn: " + ", ".join(missing))
 
 
 if __name__ == "__main__":
