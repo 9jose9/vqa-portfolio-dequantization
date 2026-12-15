@@ -96,6 +96,11 @@ Some passages of these documents and some comments in the history refer to an
 internal results notebook (`findings.md`) that is not part of this repository;
 the article supersedes it.
 
+The addendum to `ANALYSIS_PLAN.md` says that Holm was applied to the secondary
+metric "for months". The history of this repository shows nine days: the
+correction was declared and first used on 24 August 2026, and the error was fixed
+on 2 September 2026. The addendum is left as it was written.
+
 On 14 December 2026 the history of this repository was filtered to remove the
 drafts of the manuscript and the working notes that had been kept in a `docs/`
 directory. No commit was dropped or reordered, and the dates, authors and
