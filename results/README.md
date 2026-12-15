@@ -13,7 +13,7 @@ universes), `sector` (nine sector funds) and `broad` (thirty-two country,
 sector and broad-index funds). File names, column
 names, keys and labels were in Spanish when the experiments were run and were
 renamed to English on 14 December 2026, together with the code that reads and
-writes them. No value was changed: every file was compared with its earlier
+writes them. No number was changed: every file was compared with its earlier
 version, which remains in the history of the repository. The most frequent
 columns are described at the end of this page.
 
@@ -26,9 +26,9 @@ In the first months of that year the window still reaches back before the
 youngest fund was listed; the rows with a missing price are dropped, so those
 windows are shorter than five years: at worst, in January, 106 of 1,260 daily
 rows are lost in the inherited universes (2018) and 146 of 1,257 in `broad`
-(2005). From July 2018 and from August 2005 every window is complete, and so
-is every window of `sector` and of `broad` from 2006.
-For `broad` that year is
+(2005). From July 2018 and from August 2005 every window is complete, as is
+every window of `sector`, and every window of `broad` from 2006.
+For `broad` the year given by the data is
 2005 (240 months), and it is the one used by the final analysis and the files
 derived from it (`final_analysis_*`, `drift_robustness_10bps.csv`,
 `buy_and_hold_robustness.csv`, `block_deflation_*`). The backtests, sweeps,

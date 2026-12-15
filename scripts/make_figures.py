@@ -197,13 +197,14 @@ def effort_robustness(universe: str = "sector"):
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--universes", nargs="+",
                     default=["sector", "broad", "u15"])
 
     ap.add_argument("--allow-missing", action="store_true",
                     help="do not fail when a figure cannot be drawn because "
-                         "its result file does not exist yet")
+                         "a result file, a row or a column is missing")
     ap.add_argument("--from-results",
                     dest="from_results", action="store_true",
                     help="regenerate only the figures read from results/, "

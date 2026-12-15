@@ -1,10 +1,11 @@
-# Versions of every package in the environment on 14 December 2026: the
-# dependencies declared in pyproject.toml, with the development extras, and
-# everything they pull in. Every package listed here that the lock
-# committed on 1 September 2026 also listed is at the version given there,
-# the direct dependencies among them. That lock did not list the full closure; of the
-# packages added here, certifi, pytz and tzdata are releases later than the
-# results of August and September 2026.
+# Versions, on 14 December 2026, of the dependencies declared in
+# pyproject.toml, with the development extras, and of everything they pull in
+# (setuptools excepted, which `pip freeze` omits). Every package listed here
+# that the lock committed on 1 September 2026 also listed is at the version
+# given there, the direct dependencies among them. That lock did not list the
+# full closure, so the other packages are recorded here for the first time and
+# some are releases later than the first results. `matplotlib-inline` and
+# `pytest-cov`, which that lock listed, are not needed and are left out.
 # Python 3.10.11, Windows 11. Generated from the environment, not by hand.
 appdirs==1.4.4
 autograd==1.8.0

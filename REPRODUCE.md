@@ -6,9 +6,9 @@ Two reference values are carried over from the log of an earlier run, which is
 not in the repository: the mean correlation 0.2721 and the block threshold
 4.0981 at 1,040 configurations. `scripts/run_block_deflation_and_drift.py`
 stores them in `results/block_deflation_*.json`, as a record: it recomputes the
-mean correlation and checks it against the first, and it computes the block
-threshold at the current count, not at 1,040. No table of the article uses
-them.
+mean correlation and asserts that it matches 0.2721, and it computes the block
+threshold at the ledger counts it is given (by default the current one), never
+at 1,040. No table of the article uses them.
 
 ## Environment
 
@@ -16,10 +16,11 @@ them.
 Python 3.10.11 · Windows 11
 ```
 
-`requirements-lock.txt` pins the version of every package of the environment,
-including the dependencies of the dependencies, as recorded on 14 December
-2026. The numerical packages are at the versions of the lock committed with the
-first results; the header of the file says what differs.
+`requirements-lock.txt` pins every package that `vqaudit` and its development
+extras need, including the dependencies of the dependencies, as recorded on
+14 December 2026. The packages that the lock committed on 1 September 2026, a
+week after the first results, also listed are at the versions given there; the
+header of the file says what differs.
 `pyproject.toml` declares ranges so that the package can be installed elsewhere.
 
 ```bash
@@ -60,8 +61,9 @@ package was installed from.
 
 ### The three batteries
 
-They are sequential because they share the configuration ledger and the files of
-the final analysis. None of them declares a threshold: the contrast of the
+They are run in order: the second draws figures from backtests written by the
+first, and the third reads the ledger built by the second and merges its rows
+into the final-analysis files of the second. None of them declares a threshold: the contrast of the
 strengthened arm reads the stored `threshold_<universe>.json`.
 
 ```bash
@@ -229,7 +231,8 @@ the script that writes each one. For the inherited universes over 2016-2024,
 `python scripts/run_backtest.py --cost-bps 10` writes the three backtests at
 10 bp, and `python scripts/run_permutation.py --universe <name>` and
 `python scripts/run_random_tilt.py --universe <name>` write `permutation_<name>.csv`
-and `random_tilt_<name>.csv`; `u15` is the default universe of both.
+and `random_tilt_<name>.csv`, and `python scripts/run_budget_sweep.py --universe <name>`
+writes `budget_sweep_<name>.csv`; `u15` is the default universe of the three.
 
 
 ## Order of the steps, and one deviation
@@ -245,7 +248,8 @@ The history shows that order for the sector universe only, which is the one
 25 August 2026 as `results/threshold_declaration.json`, before the
 pre-specification, and the contrast later the same day.
 `results/threshold_sector.json`, the same declaration under the name the script
-writes now, was committed after the contrast. The 32-asset universe has no pre-specification of its own. Its threshold
+writes now, was first committed as `threshold_sectores.json` after the contrast
+and renamed on 14 December 2026. The 32-asset universe has no pre-specification of its own. Its threshold
 and its contrast were committed together on 1 September 2026, so the history
 does not show which was computed first, and `scripts/run_all_3.sh` runs the
 contrast without the step that declares the threshold. The article reports the
@@ -265,7 +269,9 @@ cost levels for four universes, whereas the sector universe has one range and
 the inherited universes have no stored backtest at 10 bp from 2018. Three sets
 of series are stored and not counted: the budget sweep of the sector universe
 (5), its random-tilt controls (16) and the 20 classical variants of
-`benchmark_robustness.csv`. The differences nearly cancel, 50 against 41, and
+`benchmark_robustness.csv`. In addition, the `ansatz` family does not count the
+`equal_weight` and `max_sharpe` rows of `ansatz_sweep_u10.csv` (2), whereas
+`ansatz_sector` counts its own. The differences nearly cancel, 50 against 43, and
 the threshold is insensitive to a difference of that size: the equicorrelated
 threshold is 3.91 at 1,917 configurations and 3.93 at 2,045.
 

@@ -99,8 +99,9 @@ directory. No commit was dropped or reordered, and the dates, authors and
 messages of the commits are unchanged, as are all code, results and protocol
 files; only the commit identifiers differ from those of earlier copies.
 Fifteen commits changed nothing but that directory. They remain in the history
-as commits without changes, with their original dates and messages. Those and a
-few others that also touched code speak of a manuscript that is not here. The tag
+as commits without changes, with their original dates and messages. Their
+messages, and those of a few other commits that changed other files as well,
+refer to a manuscript, its references or its submission, none of which is here. The tag
 `submitted-qmi-2026-09-29` marks the state of the project when the article was
 first submitted and points to one of them.
 

@@ -20,8 +20,9 @@ def test_uniform_init_starts_at_equal_weight_within_tolerance():
     """The `uniform` initialisation is a warm start at the benchmark.
 
     With theta = pi/2 the first cosine is zero, the cumulative product vanishes and
-    all the <Z_k> are zero, which the map takes to 1/N. The code perturbs the
-    angles by 0.001, so the start is close to 1/N and not equal to it; if it
+    all the <Z_k> are zero, which the map takes to 1/N. The code adds a normal
+    perturbation of standard deviation 0.001 to the angles, so the start is
+    close to 1/N and not equal to it; if it
     were far, the arm would not be starting from where it claims to start.
     """
     n = 9

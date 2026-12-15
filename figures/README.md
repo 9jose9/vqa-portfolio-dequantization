@@ -20,5 +20,7 @@ so that the choice of universe shown can be checked.
 
 `python scripts/make_figures.py --from-results` regenerates the seven figures of
 the article from `results/` without recomputing anything. The others are drawn
-only by `python scripts/make_figures.py --universes ...`, which recomputes the
-weights of the block figure and therefore needs the price data.
+only by `python scripts/make_figures.py` without `--from-results` (by default
+for `sector`, `broad` and `u15`), which recomputes the weights of the block
+figures, rewrites `results/weights_<universe>_budget400.csv` and therefore needs
+the price data.
