@@ -134,7 +134,7 @@ def empirical_max_distribution(
     matrix.
 
     When more configurations are counted than series are available --which is
-    the case, 967 against nine-- the observed block structure is replicated
+    the case, 2,045 against 45 in the final analysis-- the observed block structure is replicated
     until `n_configs` is reached, which preserves the heterogeneity of the
     correlation instead of flattening it to its mean.
     """

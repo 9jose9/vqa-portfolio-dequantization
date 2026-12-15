@@ -20,9 +20,10 @@ state.
 - **Noise.** Under single-qubit depolarising noise the readout contracts
   position by position, which sends the portfolio to equal weighting in the
   fully mixed limit.
-- **Benchmarking.** Across five universes, with every evaluated configuration
-  counted, no quantum variant survives multiplicity correction against the
-  equal-weight portfolio.
+- **Benchmarking.** Across five universes, no quantum variant survives
+  multiplicity correction against the equal-weight portfolio. The search is
+  accounted for with a ledger of 2,045 configurations, counted from the grids of
+  the experiments; `REPRODUCE.md` lists where it differs from the stored files.
 
 The conclusions concern the construction analysed. Conditional policies and
 discrete (QUBO) formulations are outside their scope. The article states its

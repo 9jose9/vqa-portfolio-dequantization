@@ -1,12 +1,13 @@
 """Count every configuration evaluated in the project.
 
-A study that criticises another for reporting the best of thirty cells without
-correction has to count its own. The count is made from the grids of the
+A study that reports the best of many configurations has to say how many it
+tried. The count is made from the grids of the
 experiments, which are transcribed in `GRIDS` below, and not from the result
 files, so that it also includes what was run and discarded.
 
-The figure is deliberately **conservative**: every evaluation that produced a
-return series comparable with 1/N is counted, even though many of them measure
+The criterion is **conservative**: an evaluation that produced a return series
+comparable with 1/N is counted (`REPRODUCE.md` lists the few that the
+transcribed grids miss and those they count in excess), even though many of them measure
 almost the same thing. That redundancy is not ignored; it is estimated as a
 correlation and enters the deflation through the effective number of trials.
 """

@@ -65,8 +65,8 @@ def run_year(
 
     With `True` the held portfolio is the one left by prices, `w_i (1+r_i)`
     renormalised, which is the turnover a manager would actually pay. It is
-    left as an option rather than a direct change because it affects every
-    figure in the project, and the effect is measured before deciding.
+    an option and not the default so that the inherited computation stays
+    available; the 10 bp figures of the article use `True`.
 
     `initial_held` is the portfolio held when the year starts. With `None`
     --the inherited value-- the January rebalance is not charged, because the
