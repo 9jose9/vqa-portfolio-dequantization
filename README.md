@@ -66,6 +66,12 @@ can be checked against the history of this repository but has no independent
 timestamp. For that reason the article says *specified before execution* and
 does not claim a pre-registration.
 
+No result file precedes the analysis plan in the history. The first ones, for
+the 15-asset universe (`permutation_u15.csv`, `budget_sweep_u15.csv`,
+`random_tilt_u15.csv` and one backtest), were committed between ten and fifteen
+minutes after it, on 24 August 2026. They were run after the plan was written;
+they are short runs outside the batteries, which came later.
+
 Three of them (`ANALYSIS_PLAN.md`, `PRESPECIFICATION_STRONG_VQA.md` and
 `PRESPECIFICATION_REACHABLE_OPTIMUM.md`) were written in Spanish, the working
 language of the project at the time, and are given here in an English
@@ -90,6 +96,11 @@ drafts of the manuscript and the working notes that had been kept in a `docs/`
 directory. No commit was dropped or reordered, and the dates, authors and
 messages of the commits are unchanged, as are all code, results and protocol
 files; only the commit identifiers differ from those of earlier copies.
+Sixteen commits changed nothing but that directory. They remain in the history
+as commits without changes, with their original dates and messages, which is
+why some messages speak of a manuscript that is not here. The tag
+`submitted-qmi-2026-09-29` marks the state of the project when the article was
+first submitted and points to one of them.
 
 This repository was published as a fresh copy of that filtered history on
 15 December 2026. The repository in which the work was carried out is kept

@@ -222,11 +222,21 @@ the script that writes each one.
 
 ## Two places where order matters
 
-**Thresholds are declared before the contrasts they judge.**
+**A threshold is declared before the contrast it judges.**
 `scripts/declare_threshold.py` computes the deflated threshold from series that
 already exist and writes it to `results/threshold_<universe>.json`; only then
 does `scripts/run_strong_vqa.py` read it. Running them in the opposite order
 would turn the contrast into a rationalisation.
+
+The history shows that order for the sector universe only, which is the one
+`PRESPECIFICATION_STRONG_VQA.md` governs: the threshold was committed on
+25 August 2026 before the pre-specification, and the contrast later the same
+day. The 32-asset universe has no pre-specification of its own. Its threshold
+and its contrast were committed together on 1 September 2026, so the history
+does not show which was computed first, and `scripts/run_all_3.sh` runs the
+contrast without the step that declares the threshold. The article reports the
+sector contrast only; that of the 32-asset universe is not a pre-specified test
+and the article does not use it.
 
 **The configuration ledger is built before deflating.**
 `scripts/build_ledger.py` counts the grids of the experiments, not the result
