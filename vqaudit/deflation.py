@@ -6,7 +6,7 @@ entanglers, cost levels and hundreds of permutations, all on the SAME months.
 The best result of such a search beats chance even when there is no effect,
 and that is why it has to be deflated.
 
-The idea is that of the Deflated Sharpe Ratio of Bailey and Lopez de Prado
+The idea is that of the Deflated Sharpe Ratio of Bailey and López de Prado
 (2014), adapted here to the paired comparison against 1/N: instead of asking
 whether the best observed statistic exceeds the threshold of a single test, we
 ask whether it exceeds the **maximum expected by chance** given N correlated
@@ -27,7 +27,7 @@ EULER = 0.5772156649015329
 def expected_max_independent(n_trials: int) -> float:
     """Expected maximum of `n` independent standard normals.
 
-    Bailey and Lopez de Prado approximation, exact up to o(1) and very good
+    Bailey and López de Prado approximation, exact up to o(1) and very good
     already for n of the order of ten.
     """
     if n_trials < 2:

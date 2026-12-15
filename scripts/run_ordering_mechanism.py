@@ -36,7 +36,7 @@ quiet_third_party_warnings()
 
 # Classes of the broad universe, by construction of the ticker.
 CLASSES = {
-    "pais": lambda t: t.startswith("EW") or t == "EZU",
+    "country": lambda t: t.startswith("EW") or t == "EZU",
     "broad": lambda t: t in ("IWM", "QQQ", "SPY"),
     "sector": lambda t: t.startswith("XL"),
 }

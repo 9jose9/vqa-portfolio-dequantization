@@ -37,6 +37,12 @@ def initial_theta(n_params: int, scheme: str, seed: int) -> np.ndarray:
     and all the `<Z_k>` are zero. The weight map takes that exactly to 1/N.
     It is a **warm start at the benchmark**: the best chance one can give the
     circuit, because it starts from the portfolio that has to be beaten.
+
+    The angles are not set to `pi/2` exactly: a perturbation of standard
+    deviation 0.001 is added, because at `pi/2` the gradient with respect to
+    every angle but the first is zero. The starting portfolio is therefore
+    within about 0.001 of 1/N and not equal to it, although the analysis plan
+    says "exactly".
     """
     rng = np.random.RandomState(seed)
     if scheme == "randn":

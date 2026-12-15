@@ -33,7 +33,8 @@ UNIVERSES: dict[str, list[str]] = {
     "sector": ["XLK", "XLF", "XLE", "XLV", "XLI", "XLP", "XLY", "XLU", "XLB"],
     # A large universe of index funds: iShares country ETFs (1996) plus SPDR
     # sector ETFs (1998) plus three broad indices. Thirty-two assets, all alive
-    # since July 2000, with 2006 the first year with a complete window.
+    # since July 2000. The first year with a complete window is 2005; the
+    # battery of this universe was run from 2006.
     #
     # These are country and sector indices, not companies chosen for having
     # performed well; as above, fund survival is not excluded. Size matters in itself,

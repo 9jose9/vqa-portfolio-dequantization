@@ -16,7 +16,7 @@ with Ledoit-Wolf on the monthly series, and the whole family is corrected with
 Holm.
 
 The reference that makes the result falsifiable is not zero, it is the
-initialisation noise: in section 9 five seeds of the VQA on this same universe
+initialisation noise: five seeds of the VQA on this same universe
 spanned 0.045 of Sharpe. If the advantage of the circuit over its control is
 smaller than that, it is not an advantage of the circuit.
 """

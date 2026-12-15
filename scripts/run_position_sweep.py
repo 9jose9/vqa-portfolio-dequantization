@@ -16,8 +16,7 @@ There are two possible outcomes and both say something:
     map places the assets that matter, not whether it groups by class.
   - If it varies erratically, then there is not even a mechanism: the 0.088
     difference between alphabetical and grouped is one more realisation of the
-    same arbitrariness already measured by the permutation distribution, and
-    section 14 closes by saying so.
+    same arbitrariness already measured by the permutation distribution.
 
 Neither rescues the class-grouping hypothesis, which is already falsified.
 """

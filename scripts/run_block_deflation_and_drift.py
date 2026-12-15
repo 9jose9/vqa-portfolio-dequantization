@@ -7,10 +7,13 @@ files: it writes two new files and checks that it reproduces what was already
 saved.
 
 1. **Block estimator with the full ledger.** The deflated threshold without
-   assuming equicorrelation was computed when the ledger had 1,040
-   configurations (`logs/final_crossed_0.log`: 4.0981). Here it is recomputed
-   with the current ledger total, same seed and same number of draws. First it
-   is checked that the mean correlation reproduces the 0.2721 of the log.
+   assuming equicorrelation was first computed when the ledger had 1,040
+   configurations, and the log of that run gave 4.0981. That log is not part
+   of the repository. Here the threshold is recomputed with the current ledger
+   total, same seed and same number of draws. First it is checked that the
+   mean correlation reproduces the 0.2721 of that log. Both figures are stored
+   in the output next to the recomputed ones, as a record of the check; no
+   table of the article uses them.
    Output: `results/block_deflation_<count>.json`. The count is in the name so
    that a later ledger does not overwrite the threshold of an earlier one.
 

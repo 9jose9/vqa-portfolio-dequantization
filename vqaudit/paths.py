@@ -15,11 +15,11 @@ FIGURES_DIR = ROOT / "figures"
 
 
 def quiet_third_party_warnings() -> None:
-    """Hide deprecation notices raised inside the dependencies.
+    """Hide deprecation notices, which the dependencies raise in numbers.
 
-    Only `DeprecationWarning` and `FutureWarning` are silenced. Numerical
-    warnings and those of the solvers are left visible, because they say
-    something about a result.
+    Every `DeprecationWarning` and `FutureWarning` is silenced, whichever
+    module raises it. Numerical warnings and those of the solvers are left
+    visible, because they say something about a result.
     """
     warnings.filterwarnings("ignore", category=DeprecationWarning)
     warnings.filterwarnings("ignore", category=FutureWarning)

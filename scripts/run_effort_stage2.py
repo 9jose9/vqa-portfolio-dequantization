@@ -147,7 +147,7 @@ def main():
     print()
     print(f"  favourable to the circuit and with Holm: {wins} of {len(pvals)}")
     print(f"  mean advantage                   : {np.mean(diffs):+.4f}")
-    print("  noise floor of section 19        : 0.1200")
+    print("  noise floor (range across seeds) : 0.1200")
     print(f"  P2 holds (does not exceed floor) : "
           f"{bool(abs(np.mean(diffs)) < 0.120)}")
 

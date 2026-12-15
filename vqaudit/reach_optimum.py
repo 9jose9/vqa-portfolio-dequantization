@@ -7,7 +7,7 @@ not being representable and how much to the search not having found the best
 portfolio that is. To separate the two we need the minimum of the cost over the
 reachable set, obtained by a route that does not depend on training the circuit.
 
-The reachable set (section 3.3 of the paper) is
+The reachable set (Section 3.3 of the article) is
 
     z = s * m,   s in {-1,+1}^n,   1 >= m_1 >= ... >= m_n >= 0,
     w proportional to u = (1 - z) / 2.
@@ -78,7 +78,7 @@ def _cost(w: np.ndarray, mu: np.ndarray, cov: np.ndarray) -> float:
 
 
 def angles_of(z: np.ndarray, eps: float = 1e-12) -> np.ndarray:
-    """Inverse construction of section 3.3: angles that give the readout `z`."""
+    """Inverse construction of Section 3.3 of the article: angles that give the readout `z`."""
     z = np.asarray(z, dtype=float)
     cosines = np.empty_like(z)
     cosines[0] = z[0]
