@@ -5,11 +5,12 @@ loop: once reading the weights from the closed form and once from a simulated
 circuit. The script prints the largest discrepancy in weights and in monthly
 returns, which is what licenses the use of the closed form elsewhere.
 
-It writes nothing. It needs the price data.
+It writes `results/verification_backtest.json` and needs the price data.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import time
 
 import numpy as np
@@ -18,7 +19,7 @@ import pennylane as qml
 from vqaudit.ansatz import paper_closed_form
 from vqaudit.backtest import run_years, summarise
 from vqaudit.data import load
-from vqaudit.paths import quiet_third_party_warnings
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 from vqaudit.strategies import vqa_strategy
 
 quiet_third_party_warnings()
@@ -64,6 +65,15 @@ def main():
     print()
     print(f"maximum discrepancy in weights        : {np.abs(wc-wq).max():.3e}")
     print(f"maximum discrepancy in monthly return: {np.abs(rc-rq).max():.3e}")
+    record = {
+        "universe": "u15",
+        "years": years,
+        "months": len(rc),
+        "max_abs_diff_weights": float(np.abs(wc - wq).max()),
+        "max_abs_diff_monthly_return": float(np.abs(rc - rq).max()),
+    }
+    (RESULTS_DIR / "verification_backtest.json").write_text(
+        json.dumps(record, indent=2), encoding="utf-8")
     print(f"cumulative return  closed form {np.prod(1+rc)-1:+.8f}")
     print(f"cumulative return  circuit     {np.prod(1+rq)-1:+.8f}")
     print(f"Sharpe  closed form {summarise(closed,'c')['aggregate_sharpe']:.8f}"

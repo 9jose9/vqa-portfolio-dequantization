@@ -45,9 +45,7 @@ not to the last digit.
 
 For an exact reproduction, the snapshot is available from the corresponding
 author on request. The derived datasets in `results/` were all computed from it
-and can be inspected and re-analysed without the prices. Regenerating them, and
-the two checks that store nothing (`scripts/verify_backtest_equivalence.py` and
-`scripts/check_order_convergence.py`), does require the prices.
+and can be inspected and re-analysed without the prices. Regenerating them does require the prices.
 
 ## Known properties of the universes
 

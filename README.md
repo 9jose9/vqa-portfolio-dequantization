@@ -37,7 +37,7 @@ vqaudit/      library: circuits and closed forms, weight map, classical
               set, statistical tests and deflation
 scripts/      one script per experiment or check; most read data/ and write
               results/
-tests/        test suite (260 tests)
+tests/        test suite (298 tests)
 results/      derived datasets behind every table and figure (see results/README.md)
 figures/      figures of the article, generated from results/
 data/         instructions and checksums for the price snapshot (see data/README.md)
@@ -57,7 +57,8 @@ pytest -q
 
 The test suite needs no price data and runs in about a minute. One of its
 files, `tests/test_stored_results.py`, checks figures quoted in the article
-against the files in `results/`. `REPRODUCE.md` maps every table and figure of the article to
+against the files in `results/`, and another, `tests/test_article_tables.py`,
+does the same with its tables. `REPRODUCE.md` maps every table and figure of the article to
 its result files and to the command that writes them.
 
 ## Protocol documents
@@ -122,11 +123,10 @@ The price series are daily closing prices from Yahoo Finance and are not
 redistributed. `data/README.md` explains how to retrieve them, gives the SHA-256
 digests of the snapshot used, and explains why a fresh download will not match
 it exactly. The derived datasets in `results/` are enough to check the tables
-and figures of the article without the prices, with two exceptions that
-recompute from them and store nothing: the comparison of circuit and closed form
-along a backtest (4.3e-08, the "backtest" row of Table 1) and the
-order-invariance error (0.7032). `REPRODUCE.md` says which command needs the
-prices.
+and figures of the article without the prices: `python scripts/report_tables.py`
+prints the thirteen tables from them, and `tests/test_article_tables.py` compares
+every stored cell with the printed one. `REPRODUCE.md` says which command needs
+the prices.
 
 ## Citation
 

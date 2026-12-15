@@ -1,6 +1,7 @@
 # Results
 
-Every number in the article comes from a file in this directory. The files are
+Every experimental number in the article comes from a file in this directory,
+except the rows of Table 1 that are assertions of the test suite. The files are
 written by the scripts listed below. The only values not computed by them are
 two reference figures taken from the log of an earlier run, which
 `block_deflation_*.json` stores under keys ending in `_from_log`. The only
@@ -77,9 +78,12 @@ covers 2018-2024.
 | `reachability_fraction.csv` | `run_reachability.py` | Fraction of the simplex the readout attains, by two independent routes |
 | `reachability_windows_<universe>.csv` | `run_reachability.py` | Window by window: whether the classical optimum is reachable, and the training gap |
 | `reachable_optimum_sector.csv` | `run_reachable_optimum.py` | Optimum over the reachable set, specified in `PRESPECIFICATION_REACHABLE_OPTIMUM.md` |
+| `verification_backtest.json` | `verify_backtest_equivalence.py` | Largest discrepancy in weights and in monthly returns between the simulated circuit and the closed form, along two years of backtest of the 15-asset universe |
+| `order_invariance_sector.csv` | `check_order_convergence.py` | Order-invariance error of the audited circuit and of the strengthened arm, by number of orders averaged |
 | `benchmark_robustness.csv` | `run_benchmark_robustness.py` | Dependence of the classical benchmark on the solver and on the return and covariance estimators |
 
-`scripts/report_from_results.py` only reads these files and prints the figures
+`scripts/report_tables.py` only reads these files and prints the thirteen tables
+of the article. `scripts/report_from_results.py` does the same with the figures
 added in the first revision of the article. `scripts/make_figures.py` reads
 them and writes `figures/`.
 

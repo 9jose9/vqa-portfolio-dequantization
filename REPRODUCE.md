@@ -1,7 +1,9 @@
 # Reproducing the results
 
-Every number in the article comes from a file in `results/`, and every file in
-`results/` is written by a script in `scripts/`. Nothing is computed by hand.
+Every experimental number in the article comes from a file in `results/`, and
+every file in `results/` is written by a script in `scripts/`. Nothing is computed
+by hand. The simulator rows and the cosine-control row of Table 1 are not stored:
+they are assertions of the test suite.
 Two reference values are carried over from the log of an earlier run, which is
 not in the repository: the mean correlation 0.2721 and the block threshold
 4.0981 at 1,040 configurations. `scripts/run_block_deflation_and_drift.py`
@@ -26,7 +28,7 @@ header of the file says what differs.
 ```bash
 pip install -r requirements-lock.txt
 pip install -e ".[dev]"
-pytest -q                      # the complete suite, 260 tests
+pytest -q                      # the complete suite, 298 tests
 pytest -q -m "not slow"        # without the tests that simulate complete circuits
 ```
 
@@ -42,8 +44,10 @@ numbers, because the vendor recomputes adjusted prices.
 This needs no data and takes seconds.
 
 ```bash
+python scripts/report_tables.py           # prints the thirteen tables of the article from results/
 python scripts/report_from_results.py     # prints figures quoted in the article from results/
 python scripts/make_figures.py --from-results   # regenerates the seven figures of the article from results/
+pytest -q tests/test_article_tables.py   # checks every stored cell of those tables against the printed article
 pytest -q tests/test_stored_results.py   # checks figures quoted in the article against results/
 ```
 
@@ -139,7 +143,7 @@ wherever the default is not the one the article uses.
 | Article item | Result files | Command |
 |---|---|---|
 | Table 1, verification of the closed form: simulators | none (assertions in `tests/test_ansatz.py` and `tests/test_noise.py`) | `pytest -q` |
-| Table 1, verification of the closed form: backtest, weights and monthly returns | none (printed) | `python scripts/verify_backtest_equivalence.py` |
+| Table 1, verification of the closed form: backtest, weights and monthly returns (two years, 2019 and 2020, of the 15-asset universe) | `verification_backtest.json` | `python scripts/verify_backtest_equivalence.py` |
 | Table 2, fraction of the simplex the readout attains | `reachability_fraction.csv` | `python scripts/run_reachability.py` |
 | Table 3, sources of variation: asset ordering | `permtest_u15.csv`, `permtest_sector.csv`, `permtest_broad.csv` | `python scripts/run_permutation_test.py`<br>`python scripts/run_permutation_test.py --universe sector`<br>`python scripts/run_permutation_test.py --universe broad --first-year 2006` |
 | Table 3, sources of variation: optimiser budget | `budget_sweep_u15.csv`, `budget_sweep_sector.csv`, `budget_sweep_broad.csv` | `python scripts/run_budget_sweep.py`<br>`python scripts/run_budget_sweep.py --universe sector --first-year 2004`<br>`python scripts/run_budget_sweep.py --universe broad --first-year 2006` |
@@ -189,7 +193,7 @@ wherever the default is not the one the article uses.
 | Strengthened variational arm against its declared threshold | `threshold_sector.json`, `strong_vqa_sector.csv` | `python scripts/declare_threshold.py --n-configs 725`<br>`python scripts/run_strong_vqa.py` |
 | Minimum detectable effect | `power_analysis.csv` | `python scripts/run_power_analysis.py` |
 | Order dependence: the alphabetical, grouped and interleaved orders, and the position sweep | `ordering_mechanism_broad.csv`, `position_sweep_broad.csv` | `python scripts/run_ordering_mechanism.py`<br>`python scripts/run_position_sweep.py` |
-| Order dependence: the mean l1 distance of 0.7032 of six relisted portfolios from their average | none (printed) | `python scripts/check_order_convergence.py` |
+| Order dependence: the mean l1 distance of 0.7032 of six relisted portfolios from their average | `order_invariance_sector.csv` | `python scripts/check_order_convergence.py` |
 | Reachability in the 32-asset universe, twenty-nine windows | `reachability_windows_broad.csv` | `python scripts/run_reachability.py --universe broad --windows 30` |
 
 Four remarks on these commands.

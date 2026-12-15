@@ -7,17 +7,19 @@ relistings. First for the audited circuit, over six relistings, which is the
 0.7032 quoted in the article; then for the strengthened arm as the number of
 orders it averages grows, over five relistings.
 
-It writes nothing. It needs the price data.
+It writes `results/order_invariance_sector.csv` and needs the price data.
 """
 from __future__ import annotations
 
 import argparse
 import time
 
+import pandas as pd
+
 from vqaudit.data import load
 from vqaudit.strategies import vqa_strategy
 from vqaudit.strong_vqa import order_invariance_error, strong_vqa_strategy
-from vqaudit.paths import quiet_third_party_warnings
+from vqaudit.paths import RESULTS_DIR, quiet_third_party_warnings
 
 quiet_third_party_warnings()
 
@@ -30,6 +32,7 @@ def main():
     window = prices.loc["2016-12-31":"2021-12-31"]
 
     standard = order_invariance_error(vqa_strategy(), window, n_trials=6)
+    rows = [{"arm": "audited", "orders": 1, "relistings": 6, "l1_error": standard}]
     print(f"audited circuit, six relistings: error L1 {standard:.4f}")
     print()
 
@@ -39,7 +42,9 @@ def main():
         err = order_invariance_error(
             strong_vqa_strategy(n_orders=k, n_restarts=1), window, n_trials=5)
         dt = (time.time() - t0) / 5
+        rows.append({"arm": "strengthened", "orders": k, "relistings": 5, "l1_error": err})
         print(f"{k:10d} {err:10.4f} {dt:9.2f}")
+    pd.DataFrame(rows).to_csv(RESULTS_DIR / "order_invariance_sector.csv", index=False)
 
 
 if __name__ == "__main__":

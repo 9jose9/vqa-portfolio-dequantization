@@ -1,0 +1,10 @@
+{
+  "universe": "u15",
+  "years": [
+    2019,
+    2020
+  ],
+  "months": 24,
+  "max_abs_diff_weights": 4.3282774600528207e-08,
+  "max_abs_diff_monthly_return": 2.81336931529097e-09
+}
