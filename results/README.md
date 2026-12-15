@@ -56,6 +56,7 @@ covers 2018-2024.
 | `secondary_mean_return_realised.csv` | `run_realised_turnover.py` | Paired test on the mean monthly return, with Holm, at 0 bp and at 10 bp under both turnover measures |
 | `noise_sweep_<universe>_realised.csv` | `run_realised_turnover.py` | The noise sweep with mean turnover under both measures |
 | `buy_and_hold_robustness.csv` | `run_buy_and_hold_robustness.py` | The final analysis with the return within the month computed for a portfolio held without daily rebalancing, next to the inherited computation |
+| `execution_delay.csv` | `run_execution_delay.py` | The analysis specified in `PRESPECIFICATION_EXECUTION_DELAY.md`: the final analysis with the portfolio bought one trading day later, next to the stored one |
 | `finite_shots_<universe>.csv` | `run_finite_shots.py` | The analysis specified in `PRESPECIFICATION_FINITE_SHOTS.md`: backtests with the readout estimated from a finite number of shots, at three depolarising levels |
 | `sampled_training_<universe>.csv` | `run_sampled_training.py` | The analysis specified in `PRESPECIFICATION_SAMPLED_TRAINING.md`: backtests with the angles trained on sampled values by the parameter-shift rule and read from fresh shots, at two depolarising levels and two shot counts |
 | `threshold_<universe>.json` | `declare_threshold.py` | Deflated threshold that the strengthened contrast has to exceed. The history shows it declared before the contrast for `sector` only, under the name `threshold_declaration.json`; for `broad` threshold and contrast were committed together (see `REPRODUCE.md`) |
