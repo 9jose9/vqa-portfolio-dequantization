@@ -11,6 +11,7 @@ first months are still short of five years, by the months that separate
 """
 from __future__ import annotations
 
+import hashlib
 import sys
 
 import pandas as pd
@@ -75,13 +76,25 @@ def download(name: str, start: str | None = None, end="2024-12-31") -> pd.DataFr
     return df
 
 
+def matches_snapshot(name: str) -> bool:
+    """Whether the stored prices are the ones behind the published results."""
+    file = f"prices_{name}.csv"
+    digests = (DATA_DIR / "SHA256SUMS").read_text(encoding="utf-8").split()
+    expected = dict(zip(digests[1::2], digests[0::2]))[file]
+    return hashlib.sha256((DATA_DIR / file).read_bytes()).hexdigest() == expected
+
+
 def load(name: str) -> pd.DataFrame:
+    """Prices of a universe, with a notice if they are not those of the article."""
     path = DATA_DIR / f"prices_{name}.csv"
     if not path.exists():
         print(f"{path.name} not found in data/: downloading it from the vendor. "
               "The result will not match data/SHA256SUMS exactly "
               "(see data/README.md).", file=sys.stderr)
         return download(name)
+    if not matches_snapshot(name):
+        print(f"{path.name} does not match data/SHA256SUMS: the results will differ "
+              "from the published ones (see data/README.md).", file=sys.stderr)
     return pd.read_csv(path, index_col=0, parse_dates=True)
 
 

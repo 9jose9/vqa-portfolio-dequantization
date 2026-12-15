@@ -34,6 +34,9 @@ python -c "from vqaudit.data import UNIVERSES, download; [download(u) for u in U
 (cd data && sha256sum -c SHA256SUMS)
 ```
 
+When the file exists, `load` compares it with its digest and says on standard
+error if it is not the snapshot of the article.
+
 A fresh download will usually **not** match the digests. Adjusted prices are
 recomputed by the vendor whenever a dividend is paid, so the whole history of a
 series shifts slightly over time, and the vendor also revises data. Results
