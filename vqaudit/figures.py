@@ -40,8 +40,9 @@ def _setup():
 
 
 def _save(fig, name):
-    for ext in ("pdf", "png"):
-        fig.savefig(FIG_DIR / f"{name}.{ext}")
+    # Without the creation date, redrawing an unchanged figure gives the same file.
+    fig.savefig(FIG_DIR / f"{name}.pdf", metadata={"CreationDate": None})
+    fig.savefig(FIG_DIR / f"{name}.png")
     plt.close(fig)
     return FIG_DIR / f"{name}.pdf"
 
