@@ -34,7 +34,8 @@ limitations in full; this page does not replace it.
 vqaudit/      library: circuits and closed forms, weight map, classical
               baselines, optimisers, backtest engine, noise model, reachable
               set, statistical tests and deflation
-scripts/      one script per experiment; each reads data/ and writes results/
+scripts/      one script per experiment or check; most read data/ and write
+              results/
 tests/        test suite (260 tests)
 results/      derived datasets behind every table and figure (see results/README.md)
 figures/      figures of the article, generated from results/
@@ -48,13 +49,14 @@ ANALYSIS_PLAN.md, PRESPECIFICATION_*.md
 Python 3.10 or later.
 
 ```bash
-pip install -r requirements-lock.txt   # the versions the results were produced with
+pip install -r requirements-lock.txt   # the pinned versions
 pip install -e ".[dev]"
 pytest -q
 ```
 
-The test suite needs neither the price data nor the stored results and runs in
-about a minute. `REPRODUCE.md` maps every table and figure of the article to
+The test suite needs no price data and runs in about a minute. One of its
+files, `tests/test_stored_results.py`, checks figures quoted in the article
+against the files in `results/`. `REPRODUCE.md` maps every table and figure of the article to
 its result files and to the command that writes them.
 
 ## Protocol documents
@@ -96,9 +98,9 @@ drafts of the manuscript and the working notes that had been kept in a `docs/`
 directory. No commit was dropped or reordered, and the dates, authors and
 messages of the commits are unchanged, as are all code, results and protocol
 files; only the commit identifiers differ from those of earlier copies.
-Sixteen commits changed nothing but that directory. They remain in the history
-as commits without changes, with their original dates and messages, which is
-why some messages speak of a manuscript that is not here. The tag
+Fifteen commits changed nothing but that directory. They remain in the history
+as commits without changes, with their original dates and messages. Those and a
+few others that also touched code speak of a manuscript that is not here. The tag
 `submitted-qmi-2026-09-29` marks the state of the project when the article was
 first submitted and points to one of them.
 
@@ -118,11 +120,11 @@ The price series are daily closing prices from Yahoo Finance and are not
 redistributed. `data/README.md` explains how to retrieve them, gives the SHA-256
 digests of the snapshot used, and explains why a fresh download will not match
 it exactly. The derived datasets in `results/` are enough to check the tables
-and figures of the article without the prices, with three exceptions that
+and figures of the article without the prices, with two exceptions that
 recompute from them and store nothing: the comparison of circuit and closed form
-along a backtest (4.3e-08), the order-invariance error (0.7032) and the
-"backtest" row of the equivalence table. `REPRODUCE.md` says which command
-needs the prices.
+along a backtest (4.3e-08, the "backtest" row of Table 1) and the
+order-invariance error (0.7032). `REPRODUCE.md` says which command needs the
+prices.
 
 ## Citation
 

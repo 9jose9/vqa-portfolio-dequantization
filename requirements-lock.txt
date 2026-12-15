@@ -1,8 +1,10 @@
 # Versions of every package in the environment on 14 December 2026: the
 # dependencies declared in pyproject.toml and everything they pull in, plus
-# ruff, which the workflow runs. The direct dependencies are at the versions
-# of the lock committed on 1 September 2026; some indirect ones were updated
-# in between.
+# ruff, which the workflow runs. Every package listed here that the lock
+# committed on 1 September 2026 also listed is at the version given there,
+# the direct dependencies among them. That lock did not list the full closure; of the
+# packages added here, certifi, pytz and tzdata are releases later than the
+# results of August and September 2026.
 # Python 3.10.11, Windows 11. Generated from the environment, not by hand.
 appdirs==1.4.4
 autograd==1.8.0

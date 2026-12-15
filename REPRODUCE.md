@@ -5,8 +5,10 @@ Every number in the article comes from a file in `results/`, and every file in
 Two reference values are carried over from the log of an earlier run, which is
 not in the repository: the mean correlation 0.2721 and the block threshold
 4.0981 at 1,040 configurations. `scripts/run_block_deflation_and_drift.py`
-stores them in `results/block_deflation_*.json` next to the values it
-recomputes, as a record of the check; no table of the article uses them.
+stores them in `results/block_deflation_*.json`, as a record: it recomputes the
+mean correlation and checks it against the first, and it computes the block
+threshold at the current count, not at 1,040. No table of the article uses
+them.
 
 ## Environment
 
@@ -14,8 +16,10 @@ recomputes, as a record of the check; no table of the article uses them.
 Python 3.10.11 · Windows 11
 ```
 
-`requirements-lock.txt` pins the version of every package installed when the
-results were produced, including the dependencies of the dependencies.
+`requirements-lock.txt` pins the version of every package of the environment,
+including the dependencies of the dependencies, as recorded on 14 December
+2026. The numerical packages are at the versions of the lock committed with the
+first results; the header of the file says what differs.
 `pyproject.toml` declares ranges so that the package can be installed elsewhere.
 
 ```bash
@@ -56,8 +60,9 @@ package was installed from.
 
 ### The three batteries
 
-They are sequential because they share the configuration ledger and the declared
-thresholds.
+They are sequential because they share the configuration ledger and the files of
+the final analysis. None of them declares a threshold: the contrast of the
+strengthened arm reads the stored `threshold_<universe>.json`.
 
 ```bash
 bash scripts/run_all.sh        # inherited universes: backtests, permutations, budget, noise control, ansatz sweep
@@ -67,7 +72,9 @@ bash scripts/run_all_3.sh      # 32-asset universe
 
 Each step writes its own log in `logs/`, and a step that fails stops its
 battery. `scripts/make_figures.py` fails if a figure cannot be drawn because a
-result file, a row or a column is missing.
+result file, a row or a column is missing. The second battery calls it with
+`--allow-missing`, because some of the figures read results written by the third
+battery or by scripts outside the batteries.
 
 | Battery | Approximate time |
 |---|--:|
@@ -119,9 +126,10 @@ argument that is not shown was left at its default. A script that takes no
 arguments is listed bare.
 
 Several scripts choose the first year of the backtest themselves when
-`--first-year` is not given (the first year for which every asset has a complete
-five-year window: 2018 for `u5`, `u10` and `u15`, 2004 for `sector`, 2005 for
-`broad`), and others default to a fixed year. The commands below state the year
+`--first-year` is not given (the year of the first date on which every asset
+has a price, plus five: 2018 for `u5`, `u10` and `u15`, 2004 for `sector`, 2005
+for `broad`; `results/README.md` says how far the first windows of that year
+fall short of five years), and others default to a fixed year. The commands below state the year
 wherever the default is not the one the article uses.
 
 ### Tables of the article
@@ -187,8 +195,8 @@ Four remarks on these commands.
 - `run_final_analysis.py` merges its rows into the existing output file,
   replacing only the universes it recomputes, so the four calls of Table 11
   produce two files of 45 rows each. In the 32-asset universe it starts in
-  2005, the first year with a complete window, whereas the backtests, sweeps and
-  permutation tests of that universe start in 2006.
+  2005, the year the script takes from the data, whereas the backtests, sweeps
+  and permutation tests of that universe start in 2006.
 - `threshold_sector.json` was declared at a count of 725 configurations (the
   ledger at that date plus the contrast itself) and `threshold_broad.json` at
   968. By default `declare_threshold.py` reads the current ledger; with the
@@ -220,7 +228,7 @@ other two, `ansatz_sweep_u10.csv`, `benchmark_robustness.csv`,
 the script that writes each one.
 
 
-## Two places where order matters
+## Order of the steps, and one deviation
 
 **A threshold is declared before the contrast it judges.**
 `scripts/declare_threshold.py` computes the deflated threshold from series that
@@ -230,8 +238,10 @@ would turn the contrast into a rationalisation.
 
 The history shows that order for the sector universe only, which is the one
 `PRESPECIFICATION_STRONG_VQA.md` governs: the threshold was committed on
-25 August 2026 before the pre-specification, and the contrast later the same
-day. The 32-asset universe has no pre-specification of its own. Its threshold
+25 August 2026 as `results/threshold_declaration.json`, before the
+pre-specification, and the contrast later the same day.
+`results/threshold_sector.json`, the same declaration under the name the script
+writes now, was committed after the contrast. The 32-asset universe has no pre-specification of its own. Its threshold
 and its contrast were committed together on 1 September 2026, so the history
 does not show which was computed first, and `scripts/run_all_3.sh` runs the
 contrast without the step that declares the threshold. The article reports the

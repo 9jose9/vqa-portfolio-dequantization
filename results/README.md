@@ -1,8 +1,10 @@
 # Results
 
 Every number in the article comes from a file in this directory. The files are
-written by the scripts listed below; none holds a value entered by hand. The
-only changes made outside the scripts are the renaming described below. Running a
+written by the scripts listed below. The only values not computed by them are
+two reference figures taken from the log of an earlier run, which
+`block_deflation_*.json` stores under keys ending in `_from_log`. The only
+changes made outside the scripts are the renaming described below. Running a
 script again overwrites its own files, so regenerate in a copy of the
 repository if you want to compare with the stored ones.
 
@@ -17,9 +19,16 @@ columns are described at the end of this page.
 
 ## Periods
 
-Each backtest starts in the first year for which every asset of the universe has
-a complete five-year training window, and ends in 2024: 2018 for `u5`, `u10` and
-`u15` (84 months) and 2004 for `sector` (252 months). For `broad` that year is
+Each backtest ends in 2024 and starts in the year of the first date on which
+every asset of the universe has a price, plus five: 2018 for `u5`, `u10` and
+`u15` (84 months) and 2004 for `sector` (252 months).
+In the first months of that year the window still reaches back before the
+youngest fund was listed; the rows with a missing price are dropped, so those
+windows are shorter than five years: at worst, in January, 106 of 1,260 daily
+rows are lost in the inherited universes (2018) and 146 of 1,257 in `broad`
+(2005). From July 2018 and from August 2005 every window is complete, and so
+is every window of `sector` and of `broad` from 2006.
+For `broad` that year is
 2005 (240 months), and it is the one used by the final analysis and the files
 derived from it (`final_analysis_*`, `drift_robustness_10bps.csv`,
 `buy_and_hold_robustness.csv`, `block_deflation_*`). The backtests, sweeps,
@@ -27,9 +36,11 @@ permutation tests and declared threshold of `broad` start in 2006 (228 months),
 as the article states, and so does `secondary_mean_return_realised.csv`, which
 covers `broad` over 2006-2024 and `u15` over 2016-2024. `ansatz_sweep_u10.csv`
 covers 2019-2024. Files
-whose name carries a year range cover exactly that range; the inherited
+whose name carries a year range cover exactly that range. The inherited
 universes were also run from 2016, the start used by the configuration the
-article audits.
+article audits: `permutation_u*.csv`, `budget_sweep_u*.csv` and
+`random_tilt_u*.csv` cover 2016-2024 (108 months), whereas `permtest_u15.csv`
+covers 2018-2024.
 
 ## Files and the scripts that write them
 
@@ -46,10 +57,10 @@ article audits.
 | `buy_and_hold_robustness.csv` | `run_buy_and_hold_robustness.py` | The final analysis with the return within the month computed for a portfolio held without daily rebalancing, next to the inherited computation |
 | `finite_shots_<universe>.csv` | `run_finite_shots.py` | The analysis specified in `PRESPECIFICATION_FINITE_SHOTS.md`: backtests with the readout estimated from a finite number of shots, at three depolarising levels |
 | `sampled_training_<universe>.csv` | `run_sampled_training.py` | The analysis specified in `PRESPECIFICATION_SAMPLED_TRAINING.md`: backtests with the angles trained on sampled values by the parameter-shift rule and read from fresh shots, at two depolarising levels and two shot counts |
-| `threshold_<universe>.json` | `declare_threshold.py` | Deflated threshold that the strengthened contrast has to exceed. The history shows it declared before the contrast for `sector` only; for `broad` both were committed together (see `REPRODUCE.md`) |
-| `threshold_declaration.json` | `declare_threshold.py`, as first committed | The declaration named in `PRESPECIFICATION_STRONG_VQA.md`. The script wrote it under this name before it took a `--universe` argument; it is identical to `threshold_sector.json` and is kept because the pre-specification cites it. Its keys and the text of its `metric` field were translated to English on 14 December 2026 with the values untouched; the dated record is the file as first committed on 25 August 2026, which remains in the history |
+| `threshold_<universe>.json` | `declare_threshold.py` | Deflated threshold that the strengthened contrast has to exceed. The history shows it declared before the contrast for `sector` only, under the name `threshold_declaration.json`; for `broad` threshold and contrast were committed together (see `REPRODUCE.md`) |
+| `threshold_declaration.json` | `declare_threshold.py`, as first committed | The declaration named in `PRESPECIFICATION_STRONG_VQA.md`. The script wrote it under this name before it took a `--universe` argument; it is identical to `threshold_sector.json` and is kept because the pre-specification cites it. Its keys, the text of its `metric` field and the name of the universe were translated to English on 14 December 2026 with the numbers untouched; the dated record is the file as first committed on 25 August 2026, which remains in the history |
 | `strong_vqa_<universe>.csv` | `run_strong_vqa.py` | The contrast specified in `PRESPECIFICATION_STRONG_VQA.md` |
-| `power_analysis.csv` | `run_power_analysis.py` | Minimum detectable effect on the sector universe |
+| `power_analysis.csv` | `run_power_analysis.py` | Minimum detectable effect on the sector universe and, for comparison, on the 15-asset universe |
 | `sensitivity_<universe>.csv` | `run_sensitivity.py` | Sensitivity to the bootstrap block length and the HAC bandwidth |
 | `permutation_<universe>.csv` | `run_permutation.py` | Dispersion of the result under the original order and 29 relabellings of the assets |
 | `permtest_<universe>.csv` | `run_permutation_test.py` | Permutation test of the asset order, 200 relabellings |

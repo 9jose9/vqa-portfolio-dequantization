@@ -43,9 +43,8 @@ not to the last digit.
 For an exact reproduction, the snapshot is available from the corresponding
 author on request. The derived datasets in `results/` were all computed from it
 and can be inspected and re-analysed without the prices. Regenerating them, and
-the three checks that store nothing (`scripts/verify_backtest_equivalence.py`,
-`scripts/check_order_convergence.py` and the backtest row of the equivalence
-table), does require the prices.
+the two checks that store nothing (`scripts/verify_backtest_equivalence.py` and
+`scripts/check_order_convergence.py`), does require the prices.
 
 ## Known properties of the universes
 

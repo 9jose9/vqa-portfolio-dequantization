@@ -19,4 +19,6 @@ so that the choice of universe shown can be checked.
 | `noise_control_sector`, `noise_control_broad`, `noise_control_u15` | no | `results/random_tilt_<universe>.csv` |
 
 `python scripts/make_figures.py --from-results` regenerates the seven figures of
-the article from `results/` without recomputing anything.
+the article from `results/` without recomputing anything. The others are drawn
+only by `python scripts/make_figures.py --universes ...`, which recomputes the
+weights of the block figure and therefore needs the price data.
