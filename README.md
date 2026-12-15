@@ -138,7 +138,8 @@ the prices.
 
 ## Citation
 
-See `CITATION.cff`.
+See `CITATION.cff`. The version used in the article, 1.0.0, is archived at Zenodo:
+<https://doi.org/10.5281/zenodo.25248799>.
 
 ## Licence
 

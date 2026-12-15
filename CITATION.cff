@@ -6,6 +6,8 @@ title: >-
   one-layer quantum portfolio readout"
 type: software
 version: 1.0.0
+date-released: "2026-12-15"
+doi: 10.5281/zenodo.25248799
 authors:
   - family-names: Requena Martínez
     given-names: José
