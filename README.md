@@ -35,7 +35,7 @@ vqaudit/      library: circuits and closed forms, weight map, classical
               baselines, optimisers, backtest engine, noise model, reachable
               set, statistical tests and deflation
 scripts/      one script per experiment; each reads data/ and writes results/
-tests/        test suite (255 tests)
+tests/        test suite (260 tests)
 results/      derived datasets behind every table and figure (see results/README.md)
 figures/      figures of the article, generated from results/
 data/         instructions and checksums for the price snapshot (see data/README.md)
@@ -106,8 +106,12 @@ be given to the editor or the reviewers on request.
 The price series are daily closing prices from Yahoo Finance and are not
 redistributed. `data/README.md` explains how to retrieve them, gives the SHA-256
 digests of the snapshot used, and explains why a fresh download will not match
-it exactly. The derived datasets in `results/` are complete and sufficient to
-check every table and figure.
+it exactly. The derived datasets in `results/` are enough to check the tables
+and figures of the article without the prices, with three exceptions that
+recompute from them and store nothing: the comparison of circuit and closed form
+along a backtest (4.3e-08), the order-invariance error (0.7032) and the
+"backtest" row of the equivalence table. `REPRODUCE.md` says which command
+needs the prices.
 
 ## Citation
 

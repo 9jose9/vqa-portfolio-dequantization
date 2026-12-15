@@ -10,7 +10,8 @@ Creative Commons Attribution 4.0 International licence (CC BY 4.0):
 - the protocol and pre-specification documents in the repository root
   (`ANALYSIS_PLAN.md`, `PRESPECIFICATION_*.md`);
 - the documentation (`README.md`, `REPRODUCE.md`, `data/README.md`,
-  `results/README.md`).
+  `results/README.md`, `figures/README.md`), the citation metadata
+  (`CITATION.cff`) and the digests of the data snapshot (`data/SHA256SUMS`).
 
 You may share and adapt this material for any purpose, provided that you give
 appropriate credit, link to the licence and indicate whether changes were made.

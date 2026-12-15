@@ -1,7 +1,8 @@
 # Results
 
 Every number in the article comes from a file in this directory. The files are
-written by the scripts listed below and are never edited by hand. Running a
+written by the scripts listed below; none holds a value entered by hand. The
+only changes made outside the scripts are the renaming described below. Running a
 script again overwrites its own files, so regenerate in a copy of the
 repository if you want to compare with the stored ones.
 
@@ -21,9 +22,11 @@ a complete five-year training window, and ends in 2024: 2018 for `u5`, `u10` and
 `u15` (84 months) and 2004 for `sector` (252 months). For `broad` that year is
 2005 (240 months), and it is the one used by the final analysis and the files
 derived from it (`final_analysis_*`, `drift_robustness_10bps.csv`,
-`buy_and_hold_robustness.csv`, `secondary_mean_return_realised.csv`,
-`block_deflation_*`). The backtests, sweeps, permutation tests and declared
-threshold of `broad` start in 2006 (228 months), as the article states. Files
+`buy_and_hold_robustness.csv`, `block_deflation_*`). The backtests, sweeps,
+permutation tests and declared threshold of `broad` start in 2006 (228 months),
+as the article states, and so does `secondary_mean_return_realised.csv`, which
+covers `broad` over 2006-2024 and `u15` over 2016-2024. `ansatz_sweep_u10.csv`
+covers 2019-2024. Files
 whose name carries a year range cover exactly that range; the inherited
 universes were also run from 2016, the start used by the configuration the
 article audits.
@@ -36,7 +39,7 @@ article audits.
 | `final_analysis_<cost>bps.csv` | `run_final_analysis.py` | Sharpe-difference tests against `1/N` on the declared metric, with Holm correction per universe |
 | `configuration_ledger.json` | `build_ledger.py` | Count of every configuration evaluated in the project, from the declared grids |
 | `block_deflation_<count>.json` | `run_block_deflation_and_drift.py` | Deflated threshold at the ledger count in the file name, equicorrelated and block-structured; the article quotes the largest count |
-| `drift_robustness_10bps.csv` | `run_block_deflation_and_drift.py` | The 45 series of the final analysis with turnover measured against target and against drifted weights |
+| `drift_robustness_10bps.csv` | `run_block_deflation_and_drift.py` | The 45 series of the final analysis and the 1/N reference of each universe, with turnover measured against target and against drifted weights |
 | `final_analysis_10bps_realised.csv` | `run_realised_turnover.py` | The final analysis at 10 bp with costs charged on realised turnover; these are the 10 bp figures of the article |
 | `secondary_mean_return_realised.csv` | `run_realised_turnover.py` | Paired test on the mean monthly return, with Holm, at 0 bp and at 10 bp under both turnover measures |
 | `noise_sweep_<universe>_realised.csv` | `run_realised_turnover.py` | The noise sweep with mean turnover under both measures |
@@ -44,11 +47,11 @@ article audits.
 | `finite_shots_<universe>.csv` | `run_finite_shots.py` | The analysis specified in `PRESPECIFICATION_FINITE_SHOTS.md`: backtests with the readout estimated from a finite number of shots, at three depolarising levels |
 | `sampled_training_<universe>.csv` | `run_sampled_training.py` | The analysis specified in `PRESPECIFICATION_SAMPLED_TRAINING.md`: backtests with the angles trained on sampled values by the parameter-shift rule and read from fresh shots, at two depolarising levels and two shot counts |
 | `threshold_<universe>.json` | `declare_threshold.py` | Thresholds declared before the contrasts they judge |
-| `threshold_declaration.json` | `declare_threshold.py`, as first committed | The declaration named in `PRESPECIFICATION_STRONG_VQA.md`. The script wrote it under this name before it took a `--universe` argument; it is identical to `threshold_sector.json` and is kept because the pre-specification cites it |
+| `threshold_declaration.json` | `declare_threshold.py`, as first committed | The declaration named in `PRESPECIFICATION_STRONG_VQA.md`. The script wrote it under this name before it took a `--universe` argument; it is identical to `threshold_sector.json` and is kept because the pre-specification cites it. Its keys and the text of its `metric` field were translated to English on 14 December 2026 with the values untouched; the dated record is the file as first committed on 25 August 2026, which remains in the history |
 | `strong_vqa_<universe>.csv` | `run_strong_vqa.py` | The contrast specified in `PRESPECIFICATION_STRONG_VQA.md` |
 | `power_analysis.csv` | `run_power_analysis.py` | Minimum detectable effect on the sector universe |
 | `sensitivity_<universe>.csv` | `run_sensitivity.py` | Sensitivity to the bootstrap block length and the HAC bandwidth |
-| `permutation_<universe>.csv` | `run_permutation.py` | Dispersion of the result under 30 relabellings of the assets |
+| `permutation_<universe>.csv` | `run_permutation.py` | Dispersion of the result under the original order and 29 relabellings of the assets |
 | `permtest_<universe>.csv` | `run_permutation_test.py` | Permutation test of the asset order, 200 relabellings |
 | `ordering_mechanism_broad.csv`, `position_sweep_broad.csv` | `run_ordering_mechanism.py`, `run_position_sweep.py` | Two attempts to explain the dependence on asset order |
 | `budget_sweep_<universe>.csv` | `run_budget_sweep.py` | Result as a function of the optimiser budget |
@@ -75,7 +78,9 @@ them and writes `figures/`.
 |---|---|
 | `universe`, `strategy`, `arm` | universe; method or variant evaluated; arm of a comparison |
 | `seed`, `window`, `draw` | seed of the initialisation; training window; nested draw of the size sweep |
-| `years`, `months` | range of years of the backtest; number of months |
+| `years`, `months` | years of the backtest, as a count in most files and as a range (`2006-2024`) in some; number of months |
+| `fallbacks` | number of rebalancing dates on which the strategy did not return a solution of its own (the optimiser failed, or the training window was too short) and a fallback portfolio was used |
+| `generated` | date and time at which the file was written; it is the only column that differs when a file is regenerated |
 | `aggregate_sharpe` | aggregate Sharpe ratio, the declared primary metric |
 | `mean_annual_return` | mean annual return |
 | `mean_turnover` | mean monthly turnover |

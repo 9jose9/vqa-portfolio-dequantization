@@ -1,8 +1,12 @@
 # Reproducing the results
 
 Every number in the article comes from a file in `results/`, and every file in
-`results/` is written by a script in `scripts/`. Nothing is computed by hand or
-copied from an earlier run.
+`results/` is written by a script in `scripts/`. Nothing is computed by hand.
+Two reference values are carried over from the log of an earlier run, which is
+not in the repository: the mean correlation 0.2721 and the block threshold
+4.0981 at 1,040 configurations. `scripts/run_block_deflation_and_drift.py`
+stores them in `results/block_deflation_*.json` next to the values it
+recomputes, as a record of the check; no table of the article uses them.
 
 ## Environment
 
@@ -17,7 +21,7 @@ results were produced, including the dependencies of the dependencies.
 ```bash
 pip install -r requirements-lock.txt
 pip install -e ".[dev]"
-pytest -q                      # the complete suite, 255 tests
+pytest -q                      # the complete suite, 260 tests
 pytest -q -m "not slow"        # without the tests that simulate complete circuits
 ```
 
@@ -62,7 +66,8 @@ bash scripts/run_all_3.sh      # 32-asset universe
 ```
 
 Each step writes its own log in `logs/`, and a step that fails stops its
-battery.
+battery. `scripts/make_figures.py` fails if a figure cannot be drawn because a
+result file, a row or a column is missing.
 
 | Battery | Approximate time |
 |---|--:|
@@ -142,7 +147,7 @@ wherever the default is not the one the article uses.
 
 | Article item | Result files | Command |
 |---|---|---|
-| Fig. 1, weights by rebalancing date in the sector universe (`figures/weight_blocks_sector.pdf`) | `weights_sector_budget400.csv` | `python scripts/make_figures.py --universes sector` |
+| Fig. 1, weights by rebalancing date in the sector universe (`figures/weight_blocks_sector.pdf`) | `weights_sector_budget400.csv` | `python scripts/make_figures.py --from-results` draws it from the stored weights; `python scripts/make_figures.py --universes sector` recomputes the weights from the prices |
 | Fig. 2, annual return under 200 permutations, 15-asset universe (`figures/permutation_u15.pdf`) | `permtest_u15.csv`, `backtest_u15_0bps_2018_2024.csv` | `python scripts/make_figures.py --from-results` |
 | Fig. 3, optimiser budget, sector universe (`figures/budget_sector.pdf`) | `budget_sweep_sector.csv` | `python scripts/make_figures.py --from-results` |
 | Fig. 4, training cost of the 126 configurations per arm (`figures/effort_robustness.pdf`) | `effort_sweep_sector.csv` | `python scripts/make_figures.py --from-results` |
@@ -224,8 +229,17 @@ does `scripts/run_strong_vqa.py` read it. Running them in the opposite order
 would turn the contrast into a rationalisation.
 
 **The configuration ledger is built before deflating.**
-`scripts/build_ledger.py` counts the grids declared in the scripts, not the
-result files, so that it also includes what was run and discarded.
+`scripts/build_ledger.py` counts the grids of the experiments, not the result
+files, so that it also includes what was run and discarded. The grids are
+transcribed by hand in the `GRIDS` table of that script; nothing checks them
+against the scripts that run the experiments.
+
+**The warm start of the effort sweep is not exactly 1/N.** The analysis plan
+describes the `uniform` initialisation as a warm start exactly at 1/N. The code
+that ran the sweep adds a perturbation of standard deviation 0.001 to the angles
+(`vqaudit/optimisers.py`), because at the exact point the gradient with respect
+to every angle but the first is zero. The perturbation was in the code when the
+sweep was specified and has not changed.
 
 ## Verifications worth running separately
 

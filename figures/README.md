@@ -1,7 +1,8 @@
 # Figures
 
 Written by `scripts/make_figures.py`, each as PDF and PNG. The article prints
-seven of them; the others are the same figure for another universe and are kept
+seven of them (its six figures, one of which has two panels stored as two
+files); the others are the same figure for another universe and are kept
 so that the choice of universe shown can be checked.
 
 | File | In the article | Read from |
