@@ -91,6 +91,16 @@ directory. No commit was dropped or reordered, and the dates, authors and
 messages of the commits are unchanged, as are all code, results and protocol
 files; only the commit identifiers differ from those of earlier copies.
 
+This repository was published as a fresh copy of that filtered history on
+15 December 2026. The repository in which the work was carried out is kept
+privately, together with the hosting service's record of when it received each
+commit. That record places the analysis plan (24 August 2026), the strong-VQA
+pre-specification (25 August) and the two sweep specifications (2 September)
+within two minutes of their commits and before their results. The three
+specifications written in December 2026 were uploaded together with their
+results, so only their commit dates order them. Access to that repository will
+be given to the editor or the reviewers on request.
+
 ## Data
 
 The price series are daily closing prices from Yahoo Finance and are not
