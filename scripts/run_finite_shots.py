@@ -1,11 +1,11 @@
 """Finite sampling of the readout, on the backtest.
 
 Specified in `PRESPECIFICATION_FINITE_SHOTS.md` before it was run. The noise
-sweep shows that depolarising noise moves the portfolio toward 1/N while the
+sweep shows that depolarising noise moves the portfolio towards 1/N while the
 Sharpe ratio changes little; every figure there uses exact expectation values.
 Here the readout is estimated from a finite number of shots, with the angles
 trained on the exact readout as in `run_noise_sweep.py`, and the question is
-whether the movement toward 1/N and the low turnover survive.
+whether the movement towards 1/N and the low turnover survive.
 
 Sampling is exact and needs no simulator (`vqaudit/shots.py`). Training under
 sampling noise is not studied.

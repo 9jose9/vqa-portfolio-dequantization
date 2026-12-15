@@ -201,6 +201,9 @@ def main():
     ap.add_argument("--universes", nargs="+",
                     default=["sector", "broad", "u15"])
 
+    ap.add_argument("--allow-missing", action="store_true",
+                    help="do not fail when a figure cannot be drawn because "
+                         "its result file does not exist yet")
     ap.add_argument("--from-results",
                     dest="from_results", action="store_true",
                     help="regenerate only the figures read from results/, "
@@ -246,7 +249,7 @@ def main():
             print(f"  {name:14s} pending: missing {exc}")
             missing.append(name)
 
-    if missing:
+    if missing and not args.allow_missing:
         raise SystemExit("figures not drawn: " + ", ".join(missing))
 
 

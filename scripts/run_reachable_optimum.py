@@ -61,6 +61,13 @@ def _reachable_with(weights: np.ndarray, tol: float) -> bool:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--quick", action="store_true",
+                    help="reduced run that writes nothing")
+    args = ap.parse_args()
+    quick = args.quick
+
     previous = pd.read_csv(RESULTS_DIR / f"reachability_windows_{UNIVERSE}.csv")
     prices = load(UNIVERSE)
     n = prices.shape[1]
@@ -68,12 +75,6 @@ def main() -> None:
     assert len(vs) == len(previous), "the windows do not match those already stored"
 
     rows = []
-    ap = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--quick", action="store_true",
-                    help="reduced run that writes nothing")
-    args = ap.parse_args()
-    quick = args.quick
     for k, (label, mu, cov) in enumerate(vs):
         assert label == previous.end[k]
         if quick and k >= 2:

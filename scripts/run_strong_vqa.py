@@ -75,7 +75,7 @@ def main():
             "mean_annual_return": float(np.mean([(1 + values[i:i + 12]).prod() - 1
                                                   for i in range(0, len(values), 12)])),
             "aggregate_sharpe": float(values.mean() * 12 / (values.std(ddof=1) * np.sqrt(12))),
-            "segundos": timings[name],
+            "seconds": timings[name],
         })
     df = pd.DataFrame(rows).sort_values("aggregate_sharpe", ascending=False)
     print()

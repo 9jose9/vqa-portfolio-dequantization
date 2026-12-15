@@ -111,8 +111,7 @@ def test_every_result_file_is_documented():
 
 @pytest.mark.parametrize("universe", ["u5", "u10", "u15", "sector", "broad"])
 def test_random_tilt_files_hold_both_noise_controls(universe):
-    """The control figure selects these rows by name; an empty selection draws
-    an empty figure without failing."""
+    """The control figure selects these rows by name."""
     df = pd.read_csv(RESULTS_DIR / f"random_tilt_{universe}.csv")
     for control in ("rotating_noise_s", "fixed_noise_s"):
         assert df["strategy"].str.startswith(control).sum() > 0, control

@@ -2,10 +2,12 @@
 
 The audited study declares a 2000-2024 backtest, but several of its assets are ETFs
 that did not exist in 2000. `availability` makes this explicit, and
-`first_complete_year` computes the first year whose five-year training window
-is complete. Every result before that date rests on a window that
+`first_complete_year` gives the year of the first date on which every asset has
+a price, plus five. Every result before that year rests on a window that
 `pct_change().dropna()` has silently shrunk, because `dropna` removes the whole
-row as soon as one asset is missing.
+row as soon as one asset is missing. In that year itself the windows of the
+first months are still short of five years, by the months that separate
+1 January from the date on which the youngest asset was listed.
 """
 from __future__ import annotations
 
@@ -33,8 +35,10 @@ UNIVERSES: dict[str, list[str]] = {
     "sector": ["XLK", "XLF", "XLE", "XLV", "XLI", "XLP", "XLY", "XLU", "XLB"],
     # A large universe of index funds: iShares country ETFs (1996) plus SPDR
     # sector ETFs (1998) plus three broad indices. Thirty-two assets, all alive
-    # since July 2000. The first year with a complete window is 2005; the
-    # battery of this universe was run from 2006.
+    # since 31 July 2000. `first_complete_year` gives 2005, but the windows
+    # of January to July 2005 start before that date; 2006 is the first year
+    # in which every window is complete, and the battery of this universe was
+    # run from 2006.
     #
     # These are country and sector indices, not companies chosen for having
     # performed well; as above, fund survival is not excluded. Size matters in itself,

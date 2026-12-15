@@ -45,6 +45,8 @@ run "final_10bps"       scripts/run_final_analysis.py --cost-bps 10
 run "backtest_2016_0"   scripts/run_backtest.py --universes u5 u10 u15 \
                         --seeds 42 0 1 2 3 --cost-bps 0
 
-run "figures"           scripts/make_figures.py
+# Some figures read results of the third battery or of scripts outside the
+# batteries, so a missing file is not an error here.
+run "figures"           scripts/make_figures.py --allow-missing
 
 echo "[$(date +%H:%M:%S)] second battery complete"

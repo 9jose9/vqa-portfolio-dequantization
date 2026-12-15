@@ -16,12 +16,13 @@ def _problem(n=9, seed=0):
     return mu, cov
 
 
-def test_uniform_init_starts_exactly_at_equal_weight():
+def test_uniform_init_starts_at_equal_weight_within_tolerance():
     """The `uniform` initialisation is a warm start at the benchmark.
 
     With theta = pi/2 the first cosine is zero, the cumulative product vanishes and
-    all the <Z_k> are zero, which the map takes to 1/N. If it were not exact, the
-    arm would not be starting from where it claims to start.
+    all the <Z_k> are zero, which the map takes to 1/N. The code perturbs the
+    angles by 0.001, so the start is close to 1/N and not equal to it; if it
+    were far, the arm would not be starting from where it claims to start.
     """
     n = 9
     theta = initial_theta(n, "uniform", seed=0)
