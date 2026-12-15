@@ -13,7 +13,7 @@ for a fixed assignment of assets to qubits and without conditioning on market
 state.
 
 - **Closed form.** The readout is `⟨Z_k⟩ = ∏_{i≤k} cos θ_i`, verified against
-  state-vector and density-matrix simulators and along complete backtests.
+  state-vector and density-matrix simulators and along a two-year backtest.
 - **Reachable set.** Because `|⟨Z_k⟩|` cannot increase along the chain, only a
   small part of the simplex is reachable for a fixed asset order. The article
   characterises that set, estimates its size, and computes the optimum over it.
@@ -22,7 +22,7 @@ state.
   fully mixed limit.
 - **Benchmarking.** Across five universes, no quantum variant survives
   multiplicity correction against the equal-weight portfolio. The search is
-  accounted for with a ledger of 2,045 configurations, counted from the grids of
+  accounted for with a ledger of 2,145 configurations, counted from the grids of
   the experiments; `REPRODUCE.md` lists where it differs from the stored files.
 
 The conclusions concern the construction analysed. Conditional policies and
@@ -37,7 +37,7 @@ vqaudit/      library: circuits and closed forms, weight map, classical
               set, statistical tests and deflation
 scripts/      one script per experiment or check; most read data/ and write
               results/
-tests/        test suite (298 tests)
+tests/        test suite (299 tests)
 results/      derived datasets behind every table and figure (see results/README.md)
 figures/      figures of the article, generated from results/
 data/         instructions and checksums for the price snapshot (see data/README.md)
@@ -63,7 +63,7 @@ its result files and to the command that writes them.
 
 ## Protocol documents
 
-The analysis plan and the four pre-specifications were written before the
+The analysis plan and the five pre-specifications were written before the
 experiments they govern, and each was committed before the commit that contains
 its results. They were not deposited with an external registry, so the ordering
 can be checked against the history of this repository but has no independent
@@ -90,6 +90,7 @@ history of this repository.
 | `PRESPECIFICATION_REACHABLE_OPTIMUM.md` | The decomposition of the training gap into representation and search, with three predictions, one of which failed |
 | `PRESPECIFICATION_FINITE_SHOTS.md` | The backtests with the readout estimated from a finite number of shots, with four predictions, all of which held |
 | `PRESPECIFICATION_SAMPLED_TRAINING.md` | The same backtests with the angles trained on sampled values by the parameter-shift rule, with four predictions, one of which failed |
+| `PRESPECIFICATION_EXECUTION_DELAY.md` | The final analysis with the portfolio bought one trading day later, with four predictions, one of which failed |
 
 Some passages of these documents and some comments in the history refer to an
 internal results notebook (`findings.md`) that is not part of this repository;
@@ -112,9 +113,11 @@ This repository was published as a fresh copy of that filtered history on
 privately, together with the hosting service's record of when it received each
 commit. That record places the analysis plan (24 August 2026), the strong-VQA
 pre-specification (25 August) and the two sweep specifications (2 September)
-within two minutes of their commits and before their results. The three
-specifications written in December 2026 were uploaded together with their
-results, so only their commit dates order them. Access to that repository will
+within two minutes of their commits and before their results. Of the four
+specifications written in December 2026, the first three were uploaded together
+with their results, so only their commit dates order them. The fourth, on the
+execution delay, was uploaded to this repository on 15 December 2026 at 15:44 UTC,
+before the experiment was run. Access to that repository will
 be given to the editor or the reviewers on request.
 
 ## Data

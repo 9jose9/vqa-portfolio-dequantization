@@ -143,6 +143,14 @@ GRIDS = {
                         "x 16 repetitions, training on sampled readouts"),
         "n": 2 * 2 * 2 * 16,
     },
+    # Added after the first submission.
+    # The final analysis with the portfolio bought one trading day later
+    # (`run_execution_delay.py`). Counted for the same reason as `held_return`.
+    "execution_delay": {
+        "description": ("5 universes x 10 arms x 2 cost levels with the portfolio "
+                        "bought one trading day later"),
+        "n": 5 * 10 * 2,
+    },
 }
 
 

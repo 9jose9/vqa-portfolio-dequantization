@@ -28,7 +28,7 @@ header of the file says what differs.
 ```bash
 pip install -r requirements-lock.txt
 pip install -e ".[dev]"
-pytest -q                      # the complete suite, 298 tests
+pytest -q                      # the complete suite, 299 tests
 pytest -q -m "not slow"        # without the tests that simulate complete circuits
 ```
 
@@ -114,13 +114,14 @@ python scripts/run_reachable_optimum.py
 python scripts/run_block_deflation_and_drift.py
 python scripts/run_realised_turnover.py
 python scripts/run_buy_and_hold_robustness.py
+python scripts/run_execution_delay.py
 python scripts/run_finite_shots.py
 python scripts/run_sampled_training.py --workers 4
 ```
 
 `run_reachable_optimum.py`, `run_block_deflation_and_drift.py`,
 `run_realised_turnover.py`, `run_buy_and_hold_robustness.py`,
-`run_finite_shots.py` and `run_sampled_training.py` accept `--quick`, which
+`run_execution_delay.py`, `run_finite_shots.py` and `run_sampled_training.py` accept `--quick`, which
 runs a reduced version in a couple of minutes at most and writes nothing.
 
 ## Where each table and figure comes from
@@ -176,13 +177,14 @@ wherever the default is not the one the article uses.
 | Table S2, factors of the effort sweep | none (the grid is defined in `scripts/run_effort_sweep.py`) | — |
 | Section S3, turnover measure | `final_analysis_10bps.csv`, `drift_robustness_10bps.csv`, `final_analysis_10bps_realised.csv` | `python scripts/run_final_analysis.py --cost-bps 10`<br>`python scripts/run_final_analysis.py --universes broad --cost-bps 10`<br>`python scripts/run_block_deflation_and_drift.py`<br>`python scripts/run_realised_turnover.py` |
 | Section S3, return within the month | `buy_and_hold_robustness.csv` | `python scripts/run_buy_and_hold_robustness.py` |
+| Section S3, execution one trading day later | `execution_delay.csv` | `python scripts/run_execution_delay.py` |
 
 ### Figures quoted in the text without a table
 
 | Article item | Result files | Command |
 |---|---|---|
-| Search accounting: the 2,045 entries of the ledger | `configuration_ledger.json` | `python scripts/build_ledger.py` |
-| Deflated threshold, equicorrelated and block-structured, and the effective number of trials | `block_deflation_2045.json` | `python scripts/run_block_deflation_and_drift.py` |
+| Search accounting: the 2,145 entries of the ledger | `configuration_ledger.json` | `python scripts/build_ledger.py` |
+| Deflated threshold, equicorrelated and block-structured, and the effective number of trials | `block_deflation_2145.json` | `python scripts/run_block_deflation_and_drift.py` |
 | Effort sweep, second stage: the six paired comparisons of circuit and control | `effort_stage2_sector.csv`, `effort_stage2_series_sector.npz` | `python scripts/run_effort_stage2.py` |
 | Depth: the single-seed sweep over layers and entanglers | `ansatz_sweep_sector.csv` | `python scripts/run_ansatz_sweep.py --universe sector --first-year 2004` |
 | Depth: the five-seed contrast of the two-layer circuit against its controls, and the seed range of 0.1201 | `h1_runs_sector.csv`, `h1_series_sector.npz` | `python scripts/run_h1_contrast.py` |
@@ -212,16 +214,17 @@ Four remarks on these commands.
 - `run_reachability.py --universe broad --windows 30` yields twenty-nine
   windows because the first has too few complete observations and is skipped.
   Every call of this script also rewrites `reachability_fraction.csv`.
-- `block_deflation_1313.json` and `block_deflation_1917.json` were written by
-  `run_block_deflation_and_drift.py` at earlier counts of the ledger;
-  `--n-configs 1313 1917 2045` recomputes the three, and on the machine that
-  produced them, with the default number of linear-algebra threads, the three
+- `block_deflation_1313.json`, `block_deflation_1917.json` and
+  `block_deflation_2045.json` were written by `run_block_deflation_and_drift.py`
+  at earlier counts of the ledger; `--n-configs 1313 1917 2045` recomputes them,
+  and on the machine that produced them, with the default number of
+  linear-algebra threads, the three
   files come out identical. The equicorrelated threshold and the mean
   correlation do not depend on the machine. The block threshold is a Monte
   Carlo quantile over 40,000 draws whose simulation factorises a matrix with
   repeated eigenvalues, so with the same seed it still varies in the second
-  decimal with the number of threads: a run limited to two threads gave 4.31
-  where the stored file has 4.32.
+  decimal with the number of threads: at 2,045 configurations a run limited to
+  two threads gave 4.31 where the stored file has 4.32.
 
 ### Result files the article does not tabulate
 
@@ -277,7 +280,7 @@ of series are stored and not counted: the budget sweep of the sector universe
 `equal_weight` and `max_sharpe` rows of `ansatz_sweep_u10.csv` (2), whereas
 `ansatz_sector` counts its own. The differences nearly cancel, 50 against 43, and
 the threshold is insensitive to a difference of that size: the equicorrelated
-threshold is 3.91 at 1,917 configurations and 3.93 at 2,045.
+threshold is 3.91 at 1,917 configurations and 3.94 at 2,145.
 
 **The warm start of the effort sweep is not exactly 1/N.** The analysis plan
 describes the `uniform` initialisation as a warm start exactly at 1/N. The code

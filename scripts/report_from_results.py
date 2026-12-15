@@ -29,9 +29,9 @@ def w(t):
 
 
 def report():
-    rho = json.loads((R / 'block_deflation_2045.json').read_text())['mean_correlation']
+    rho = json.loads((R / 'block_deflation_2145.json').read_text())['mean_correlation']
     print('== deflation, mean correlation %.4f' % rho)
-    for n in (1040, 1313, 1917, 2045):
+    for n in (1040, 1313, 1917, 2045, 2145):
         print(n, 'critical 5%%: %.4f' % critical_z(n, rho, 0.05), 'indep. equiv.: %.1f' % effective_trials(n, rho))
 
     print('== effort sweep: distribution of the 126 configurations by arm')

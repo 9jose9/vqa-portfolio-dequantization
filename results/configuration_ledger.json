@@ -1,5 +1,5 @@
 {
-  "total": 2045,
+  "total": 2145,
   "detail": {
     "backtest": {
       "description": "4 universes x 10 arms x 2 cost levels x 2 ranges of years",
@@ -76,6 +76,10 @@
     "sampled_training": {
       "description": "2 universes x 2 depolarising levels x 2 shot levels x 16 repetitions, training on sampled readouts",
       "n": 128
+    },
+    "execution_delay": {
+      "description": "5 universes x 10 arms x 2 cost levels with the portfolio bought one trading day later",
+      "n": 100
     }
   },
   "note": "Conservative count of the configurations evaluated on the same months. The redundancy among them is not discounted here: it is estimated as a mean correlation and enters the deflation through the effective number of trials."

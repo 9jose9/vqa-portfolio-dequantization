@@ -23,19 +23,19 @@ def _json(name):
     return json.loads((RESULTS_DIR / name).read_text(encoding="utf-8"))
 
 
-def test_ledger_counts_2045_configurations():
+def test_ledger_counts_2145_configurations():
     ledger = _json("configuration_ledger.json")
-    assert ledger["total"] == 2045
+    assert ledger["total"] == 2145
     assert sum(entry["n"] for entry in ledger["detail"].values()) == ledger["total"]
 
 
 def test_deflated_thresholds_at_the_final_count():
-    d = _json("block_deflation_2045.json")
-    assert d["configurations"] == 2045
+    d = _json("block_deflation_2145.json")
+    assert d["configurations"] == 2145
     assert round(d["mean_correlation"], 3) == 0.272
-    assert round(d["equicorrelated_threshold_5pct"], 2) == 3.93
-    assert round(d["block_threshold_5pct"], 2) == 4.32
-    assert round(d["block_deflated_p"], 2) == 0.54
+    assert round(d["equicorrelated_threshold_5pct"], 2) == 3.94
+    assert round(d["block_threshold_5pct"], 2) == 4.33
+    assert round(d["block_deflated_p"], 2) == 0.55
     best = d["best_statistic"]["z"]
     assert round(best, 2) == 3.12
     assert best < d["equicorrelated_threshold_5pct"] < d["block_threshold_5pct"]
@@ -115,3 +115,33 @@ def test_random_tilt_files_hold_both_noise_controls(universe):
     df = pd.read_csv(RESULTS_DIR / f"random_tilt_{universe}.csv")
     for control in ("rotating_noise_s", "fixed_noise_s"):
         assert df["strategy"].str.startswith(control).sum() > 0, control
+
+
+def test_execution_delay_against_its_four_predictions():
+    """PRESPECIFICATION_EXECUTION_DELAY.md: the first three hold and the fourth fails."""
+    df = _csv("execution_delay.csv")
+    assert len(df) == 5 * 10 * 2 * 2
+    tested = df[df["strategy"] != "equal_weight"]
+    delayed = tested[tested["execution_lag"] == 1]
+    rejected = delayed[delayed["holm_rejects"].eq(True)]
+    assert not rejected["strategy"].str.startswith("vqa").any()
+    assert list(zip(rejected["universe"], rejected["strategy"], rejected["cost_bps"])) == [
+        ("sector", "risk_parity", 0), ("sector", "risk_parity", 10)]
+    assert round(delayed["z_sharpe"].max(), 2) == 3.04
+    threshold = _json("block_deflation_2145.json")["equicorrelated_threshold_5pct"]
+    assert delayed["z_sharpe"].max() < threshold
+
+    diff = tested.pivot(index=["universe", "strategy", "cost_bps"],
+                        columns="execution_lag", values="sharpe_diff")
+    change = 12 ** 0.5 * (diff[1] - diff[0]).abs()
+    assert {key[:2] for key in change.index[change > 0.05]} == {("u10", "min_variance")}
+    assert round(change.max(), 3) == 0.070
+    quantum = change.index.get_level_values("strategy").str.startswith("vqa")
+    assert round(change[quantum].max(), 3) == 0.026
+
+    smallest = delayed[delayed["strategy"].str.startswith("vqa")].groupby("cost_bps")["p_ledoit_wolf"].min()
+    assert smallest.round(4).to_dict() == {0: 0.0093, 10: 0.0107}
+    equal = df[df["strategy"] == "equal_weight"].pivot(
+        index=["universe", "cost_bps"], columns="execution_lag", values="sharpe")
+    fall = equal[0] - equal[1]
+    assert (round(fall.min(), 3), round(fall.max(), 3)) == (0.023, 0.074)

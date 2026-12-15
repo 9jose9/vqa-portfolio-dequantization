@@ -1,0 +1,16 @@
+{
+  "series": 45,
+  "configurations": 2145,
+  "mean_correlation": 0.27212420824967193,
+  "mean_correlation_from_log": 0.2721,
+  "best_statistic": {
+    "key": "broad:vqa_seed42",
+    "z": 3.120228125883914
+  },
+  "equicorrelated_threshold_5pct": 3.9376206174340584,
+  "block_threshold_5pct": 4.326429262699543,
+  "block_deflated_p": 0.550825,
+  "draws": 40000,
+  "seed": 0,
+  "blocks_at_1040_from_log": 4.0981
+}
