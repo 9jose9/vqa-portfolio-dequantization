@@ -208,3 +208,69 @@ def test_buy_and_hold_return_is_the_weighted_growth_of_the_month():
     np.testing.assert_array_equal(plain.turnovers, held.turnovers)
     assert not np.allclose(plain.monthly_returns, held.monthly_returns, atol=1e-10)
     assert np.abs(plain.monthly_returns - held.monthly_returns).max() < 5e-3
+
+
+def test_execution_lag_shifts_the_holding_period_by_one_trading_day():
+    """Bought at the close of the first trading day, held until that of the next month."""
+    prices = _prices()
+    r = run_year(prices, 2018, _equal, execution_lag=1)
+    daily = prices.pct_change()
+    first_january = daily.loc["2018-01"].index[0]
+    first_february = daily.loc["2018-02"].index[0]
+    held = daily.loc[(daily.index > first_january) & (daily.index <= first_february)]
+    expected = float((1 + (held * 0.25).sum(axis=1)).prod() - 1)
+    assert r.monthly_returns[0] == pytest.approx(expected)
+
+
+def test_execution_lag_neither_loses_nor_repeats_a_day():
+    """Over the years the delayed months cover every day once, except the first."""
+    prices = _prices()
+    plain = np.concatenate([r.monthly_returns for r in run_years(prices, [2016, 2017], _equal)])
+    lagged = np.concatenate([r.monthly_returns for r in
+                             run_years(prices, [2016, 2017], _equal, execution_lag=1)])
+    daily = prices.pct_change().mean(axis=1)
+    assert len(plain) == len(lagged) == 24
+    first_day = 1 + daily.loc["2016"].iloc[0]
+    day_after_the_end = 1 + daily.loc["2018"].iloc[0]
+    assert np.prod(1 + lagged) == pytest.approx(
+        np.prod(1 + plain) / first_day * day_after_the_end)
+
+
+def test_execution_lag_stops_at_the_last_price():
+    prices = _prices().loc[:"2018-12-31"]
+    r = run_year(prices, 2018, _equal, execution_lag=1)
+    december = prices.pct_change().loc["2018-12"].iloc[1:]
+    assert r.monthly_returns[-1] == pytest.approx(
+        float((1 + (december * 0.25).sum(axis=1)).prod() - 1))
+
+
+def test_execution_lag_does_not_change_the_weights():
+    prices = _prices()
+
+    def last_prices(window):
+        w = window.iloc[-1].to_numpy()
+        return w / w.sum(), False
+
+    plain = run_year(prices, 2018, last_prices)
+    lagged = run_year(prices, 2018, last_prices, execution_lag=1)
+    for month, w in plain.weights.items():
+        np.testing.assert_array_equal(w, lagged.weights[month])
+
+
+@pytest.mark.parametrize("options", [
+    {}, {"cost_bps": 10.0, "track_drift": True}, {"buy_and_hold": True}])
+def test_without_lag_the_holding_period_is_the_calendar_month(options):
+    """The inherited behaviour, month by month, against an independent selection."""
+    prices = _prices()
+    r = run_year(prices, 2018, _equal, **options)
+    daily = prices.pct_change()
+    held = np.full(4, 0.25)
+    for i, got in enumerate(r.monthly_returns):
+        block = daily.loc[f"2018-{i + 1:02d}"]
+        growth = (1 + block).prod().to_numpy()
+        gross = growth.mean() - 1 if options.get("buy_and_hold") else \
+            (1 + block.mean(axis=1)).prod() - 1
+        cost = np.abs(0.25 - held).sum() * options.get("cost_bps", 0.0) / 1e4
+        assert got == pytest.approx(gross - cost)
+        if options.get("track_drift"):
+            held = growth / growth.sum()

@@ -54,6 +54,7 @@ def run_year(
     track_drift: bool = False,
     initial_held: np.ndarray | None = None,
     buy_and_hold: bool = False,
+    execution_lag: int = 0,
 ) -> YearResult:
     """Rolling backtest for one year.
 
@@ -81,6 +82,13 @@ def run_year(
     weights and left alone until the next rebalance, so its monthly return is
     `sum_i w_i (growth_i - 1)`. That is the return of the portfolio whose drift
     `track_drift` measures.
+
+    `execution_lag` is the number of trading days between the close that ends
+    the estimation window and the close at which the portfolio is bought. With
+    0 --the inherited value-- they are the same close, so the portfolio earns
+    the return of the first trading day of the month. With 1 it is bought at the
+    close of that day and held until the close of the first trading day of the
+    next month. The weights do not change.
     """
     returns = prices.pct_change()
     n_assets = prices.shape[1]
@@ -103,7 +111,8 @@ def run_year(
         turnovers.append(turnover)
         weights[month.strftime("%Y-%m")] = w
 
-        block = returns.loc[month: month + pd.DateOffset(months=1) - pd.DateOffset(days=1)]
+        first, after = returns.index.searchsorted([month, month + pd.DateOffset(months=1)])
+        block = returns.iloc[first + execution_lag: after + execution_lag]
         if len(block) == 0:
             monthly.append(0.0)
             held = w
