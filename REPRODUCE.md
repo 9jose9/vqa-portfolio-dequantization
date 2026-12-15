@@ -46,7 +46,7 @@ This needs no data and takes seconds.
 ```bash
 python scripts/report_tables.py           # prints the thirteen tables of the article from results/
 python scripts/report_from_results.py     # prints figures quoted in the article from results/
-python scripts/make_figures.py --from-results   # regenerates the seven figures of the article from results/
+python scripts/make_figures.py --from-results   # regenerates the six figures of the article from results/
 pytest -q tests/test_article_tables.py   # checks every stored cell of those tables against the printed article
 pytest -q tests/test_stored_results.py   # checks figures quoted in the article against results/
 ```
@@ -166,7 +166,7 @@ wherever the default is not the one the article uses.
 | Fig. 2, annual return under 200 permutations, 15-asset universe (`figures/permutation_u15.pdf`) | `permtest_u15.csv`, `backtest_u15_0bps_2018_2024.csv` | `python scripts/make_figures.py --from-results` |
 | Fig. 3, optimiser budget, sector universe (`figures/budget_sector.pdf`) | `budget_sweep_sector.csv` | `python scripts/make_figures.py --from-results` |
 | Fig. 4, training cost of the 126 configurations per arm (`figures/effort_robustness.pdf`) | `effort_sweep_sector.csv` | `python scripts/make_figures.py --from-results` |
-| Fig. 5, depolarising noise in both universes (`figures/noise_collapse_sector.pdf`, `figures/noise_collapse_broad.pdf`) | `noise_sweep_sector.csv`, `noise_sweep_broad.csv` | `python scripts/run_noise_sweep.py`<br>`python scripts/run_noise_sweep.py --universe broad --first-year 2006`<br>`python scripts/make_figures.py --from-results` |
+| Fig. 5, depolarising noise in both universes (`figures/noise_collapse.pdf`) | `noise_sweep_sector.csv`, `noise_sweep_broad.csv` | `python scripts/run_noise_sweep.py`<br>`python scripts/run_noise_sweep.py --universe broad --first-year 2006`<br>`python scripts/make_figures.py --from-results` |
 | Fig. 6, nested subsets of the 32-asset universe (`figures/size_scaling.pdf`) | `size_sweep_broad.csv` | `python scripts/make_figures.py --from-results` |
 
 ### Supplementary file

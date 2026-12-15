@@ -104,8 +104,7 @@ def permutation(universe: str, years: list[int]):
     spread = abs(float(back.loc["equal_weight", "mean_annual_return"])
                  - float(back.loc["max_sharpe", "mean_annual_return"]))
     return figure_permutation(rest, original, spread,
-                              name=f"permutation_{universe}",
-                              period=f"{2025 - n_years}-2024")
+                              name=f"permutation_{universe}")
 
 
 def budget(universe: str, years: list[int]):
@@ -141,31 +140,17 @@ def noise(universe: str, years: list[int]):
 # text is in ENGLISH, because it is printed in the article.
 # --------------------------------------------------------------------------
 
-NOISE_NOTE = {
-    "sector": "no longer selecting,\nyet still ABOVE\nthe benchmark",
-    "broad": "no longer selecting,\nand INDISTINGUISHABLE\nfrom the benchmark",
-}
-NOISE_TITLE = {
-    "sector": "sector universe, 9 assets, 2004-2024",
-    "broad": "broad universe, 32 assets, 2006-2024",
-}
-
-
-def noise_collapse(universe: str):
+def noise_collapse(universes=("sector", "broad")):
     """The collapse towards 1/N as the noise increases. The central figure of the article."""
-    df = pd.read_csv(RESULTS / f"noise_sweep_{universe}.csv")
-    sweep = df[df["p"].notna()].sort_values("p")
-    reference = float(df.loc[df["strategy"] == "equal_weight",
-                             "aggregate_sharpe"].iloc[0])
-    return figure_noise_collapse(
-        list(sweep["p"]),
-        sweep["equal_weight_share"].to_numpy(),
-        sweep["aggregate_sharpe"].to_numpy(),
-        reference,
-        universe_label=NOISE_TITLE.get(universe, universe),
-        note=NOISE_NOTE.get(universe),
-        name=f"noise_collapse_{universe}",
-    )
+    rows = []
+    for universe in universes:
+        df = pd.read_csv(RESULTS / f"noise_sweep_{universe}.csv")
+        sweep = df[df["p"].notna()].sort_values("p")
+        reference = float(df.loc[df["strategy"] == "equal_weight",
+                                 "aggregate_sharpe"].iloc[0])
+        rows.append((list(sweep["p"]), sweep["equal_weight_share"].to_numpy(),
+                     sweep["aggregate_sharpe"].to_numpy(), reference))
+    return figure_noise_collapse(rows)
 
 
 def size_scaling(universe: str = "broad"):
@@ -183,8 +168,7 @@ def size_scaling(universe: str = "broad"):
     best = (classical.groupby(["n", "draw"])["aggregate_sharpe"].max()
             .groupby("n").mean().to_numpy())
     return figure_size_scaling(sizes, mean["vqa"], best, mean["equal_weight"],
-                               min_variance=mean["min_variance"], sd=sd,
-                               n_draws=int(df["draw"].nunique()))
+                               min_variance=mean["min_variance"], sd=sd)
 
 
 def effort_robustness(universe: str = "sector"):
@@ -193,7 +177,7 @@ def effort_robustness(universe: str = "sector"):
     arms = {k: df[df["arm"] == k]["mean_cost"].to_numpy()
             for k in ("control_cosine", "control_tanh", "vqc_L1_chain")}
     return figure_effort_robustness(
-        arms, ["cosine control", "tanh control", "circuit L1 chain"])
+        arms, ["cosine\ncontrol", "tanh\ncontrol", "circuit"])
 
 
 def main():
@@ -215,8 +199,7 @@ def main():
         print(blocks_from_results("sector"))
         print(permutation("u15", []))
         print(budget("sector", []))
-        for u in ("sector", "broad"):
-            print(noise_collapse(u))
+        print(noise_collapse())
         print(size_scaling("broad"))
         print(effort_robustness("sector"))
         return
@@ -240,8 +223,7 @@ def main():
                 missing.append(f"{name} {universe}")
 
     print("=== global figures ===")
-    for name, fn, arg in [("noise sector", noise_collapse, "sector"),
-                          ("noise broad", noise_collapse, "broad"),
+    for name, fn, arg in [("noise", noise_collapse, ("sector", "broad")),
                           ("size", size_scaling, "broad"),
                           ("effort", effort_robustness, "sector")]:
         try:

@@ -21,11 +21,29 @@ INK = "#1a1a1a"
 ACCENT = "#b2182b"
 MUTED = "#7f7f7f"
 LIGHT = "#cfcfcf"
+# Grey for lettering: MUTED on white has a contrast of 4.0:1, below the 4.5:1
+# that the journal asks for; this one has 7.0:1.
+MUTED_TEXT = "#595959"
+
+# Figures are drawn at the size at which they are printed, so that lettering
+# keeps its nominal 8 pt. Widths in inches of one column and of the full page
+# of the journal template.
+COLUMN = 2.99
+PAGE = 6.29
+LETTERING = 8
 
 
 def _setup():
     plt.rcParams.update({
-        "font.size": 9,
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"],
+        "font.size": LETTERING,
+        "axes.labelsize": LETTERING,
+        "xtick.labelsize": LETTERING,
+        "ytick.labelsize": LETTERING,
+        "legend.fontsize": LETTERING,
+        # TrueType instead of Type 3, so that the fonts are embedded as such.
+        "pdf.fonttype": 42,
         "axes.edgecolor": INK,
         "axes.labelcolor": INK,
         "text.color": INK,
@@ -33,8 +51,10 @@ def _setup():
         "ytick.color": INK,
         "axes.spines.top": False,
         "axes.spines.right": False,
-        "figure.dpi": 160,
-        "savefig.bbox": "tight",
+        "figure.dpi": 300,
+        # No tight bounding box: it would change the width, and with it the
+        # size of the lettering once printed.
+        "figure.constrained_layout.use": True,
     })
     FIG_DIR.mkdir(exist_ok=True)
 
@@ -59,22 +79,22 @@ def figure_weight_blocks(weights_by_date: dict[str, np.ndarray], labels: list[st
     dates = list(weights_by_date)
     matrix = np.array([weights_by_date[d] for d in dates]).T
 
-    fig, ax = plt.subplots(figsize=(7.0, 0.28 * len(labels) + 1.2))
+    fig, ax = plt.subplots(figsize=(COLUMN, 0.16 * len(labels) + 1.15))
     im = ax.imshow(matrix, aspect="auto", cmap="Greys", vmin=0,
                    interpolation="nearest")
     ax.set_yticks(range(len(labels)))
-    ax.set_yticklabels(labels, fontsize=8)
-    step = max(1, len(dates) // 12)
+    ax.set_yticklabels(labels)
+    step = max(1, len(dates) // 8)
     ax.set_xticks(range(0, len(dates), step))
     ax.set_xticklabels([dates[i] for i in range(0, len(dates), step)],
-                       rotation=90, fontsize=7)
-    ax.set_ylabel("asset, in the order assigned to wires")
-    fig.colorbar(im, ax=ax, label="weight", fraction=0.025, pad=0.02)
+                       rotation=90)
+    ax.set_ylabel("asset, in wire order")
+    fig.colorbar(im, ax=ax, label="weight", fraction=0.05, pad=0.02)
     return _save(fig, name)
 
 
 def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
-                       method_spread: float, name="permutation", period=""):
+                       method_spread: float, name="permutation"):
     """The order of the tickers moves more than the difference between methods.
 
     The distribution under permutation is drawn and, over it, the band that
@@ -83,7 +103,7 @@ def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
     methods.
     """
     _setup()
-    fig, ax = plt.subplots(figsize=(6.2, 3.0))
+    fig, ax = plt.subplots(figsize=(COLUMN, 2.3))
 
     counts, _, _ = ax.hist(perm_returns * 100, bins=18, color=LIGHT,
                            edgecolor=MUTED, linewidth=0.6)
@@ -95,30 +115,20 @@ def figure_permutation(perm_returns: np.ndarray, alphabetical: float,
     # ylim is set by the tallest bar, so 0.86 of that limit falls inside the data
     # whenever a tall bar is nearby.
     ceiling = counts.max()
-    ax.set_ylim(0, ceiling * 1.42)
+    ax.set_ylim(0, ceiling * 1.3)
     band = ceiling * 1.12
 
-    # The label is centred on the median, which falls to the left of the
-    # histogram, so without margin its left end overlaps the Y-axis ticks.
-    # Room is made by widening the left limit.
-    x0, x1 = ax.get_xlim()
-    ax.set_xlim(x0 - 0.16 * (x1 - x0), x1)
-
     centre = float(np.median(perm_returns)) * 100
-    ax.annotate("", xy=(centre - method_spread * 50, band),
-                xytext=(centre + method_spread * 50, band),
-                arrowprops=dict(arrowstyle="<->", color=INK, linewidth=1.1))
-    ax.text(centre, band + ceiling * 0.06,
-            f"1/N vs. mean-variance: {method_spread*100:.1f} points",
-            ha="center", va="bottom", fontsize=8)
+    # The bar is named in the legend and not next to it: its length depends on
+    # the universe and may leave no room on either side.
+    ax.plot([centre - method_spread * 50, centre + method_spread * 50], [band, band],
+            color=INK, linewidth=1.1, marker="|", markersize=6,
+            label=f"1/N vs. mean-variance: {method_spread*100:.1f} points")
 
-    # The figure must say how many permutations it has and over what period:
-    # they go on the axis, not only in the caption.
-    when = f", {period}" if period else ""
-    ax.set_xlabel(f"mean annual return (%)\n{len(perm_returns)} random "
-                  f"permutations of the asset order{when}")
+    ax.set_xlabel("mean annual return (%)")
     ax.set_ylabel("permutations")
-    ax.legend(frameon=False, fontsize=8, loc="upper right")
+    # Above the axes: inside, it would cover the bars.
+    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     return _save(fig, name)
 
 
@@ -131,7 +141,7 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
     not an optimum.
     """
     _setup()
-    fig, ax = plt.subplots(figsize=(6.0, 3.2))
+    fig, ax = plt.subplots(figsize=(COLUMN, 2.7))
     x = np.arange(len(budgets))
 
     ax.plot(x, sharpe, "o-", color=INK, linewidth=1.4, markersize=4,
@@ -141,7 +151,7 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
     ax.set_xticks(x)
     ax.set_xticklabels([str(b) for b in budgets])
     # The budgets are not equally spaced and the positions are: this is stated.
-    ax.set_xlabel("optimiser steps (categorical positions, not to scale)")
+    ax.set_xlabel("optimiser steps (categorical, not to scale)")
     ax.set_ylabel("aggregate Sharpe")
 
     twin = ax.twinx()
@@ -152,21 +162,27 @@ def figure_budget(budgets, sharpe, equal_fraction, reference_sharpe,
     twin.spines["right"].set_visible(True)
     twin.spines["right"].set_color(ACCENT)
 
+    # Extra room above the second series, so that the two curves do not coincide.
+    low, high = min(equal_fraction), max(equal_fraction)
+    twin.set_ylim(low - 0.10 * (high - low), high + 0.22 * (high - low))
+
     if paper_budget in list(budgets):
         # Anchoring the label at min(sharpe) would put it where the two curves and
         # the equal-weight line cross, over the data. Headroom is opened above and
         # the label hangs from it, next to the vertical line.
         lo, hi = min(min(sharpe), reference_sharpe), max(sharpe)
         margin = (hi - lo) or 1.0
-        ax.set_ylim(lo - 0.10 * margin, hi + 0.22 * margin)
+        ax.set_ylim(lo - 0.10 * margin, hi + 0.38 * margin)
         i = list(budgets).index(paper_budget)
         ax.axvline(i, color=INK, linewidth=0.8, alpha=0.35)
-        ax.text(i + 0.12, hi + 0.17 * margin, "audited configuration",
-                fontsize=7.5, va="top", ha="left", color=INK)
+        ax.text(i + 0.12, hi + 0.35 * margin, "audited\nconfiguration",
+                va="top", ha="left", color=INK)
 
     handles = ax.get_legend_handles_labels()[0] + twin.get_legend_handles_labels()[0]
     labels = ax.get_legend_handles_labels()[1] + twin.get_legend_handles_labels()[1]
-    ax.legend(handles, labels, frameon=False, fontsize=8, loc="center left")
+    # Above the axes: at this width any position inside covers a curve.
+    ax.legend(handles, labels, frameon=False, ncol=2, loc="lower center",
+              bbox_to_anchor=(0.5, 1.0), handlelength=1.8, columnspacing=1.0)
     return _save(fig, name)
 
 
@@ -174,7 +190,7 @@ def figure_noise_control(vqa_sharpe: float, noise_sharpe: np.ndarray,
                          equal_sharpe: float, name="noise_control"):
     """On the metric it optimises, the VQA is indistinguishable from noise."""
     _setup()
-    fig, ax = plt.subplots(figsize=(6.0, 2.4))
+    fig, ax = plt.subplots(figsize=(COLUMN, 1.7))
 
     ax.scatter(noise_sharpe, np.zeros_like(noise_sharpe), s=34, color=LIGHT,
                edgecolor=MUTED, linewidth=0.6, zorder=2,
@@ -187,68 +203,63 @@ def figure_noise_control(vqa_sharpe: float, noise_sharpe: np.ndarray,
     ax.set_yticks([])
     ax.set_xlabel("aggregate Sharpe")
     ax.spines["left"].set_visible(False)
-    ax.legend(frameon=False, fontsize=8, loc="upper center",
-              bbox_to_anchor=(0.5, 1.45), ncol=3)
+    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     return _save(fig, name)
 
 
-def figure_noise_collapse(levels, fraction, sharpe, equal_sharpe,
-                          universe_label="", note=None,
-                          name="noise_collapse"):
+def figure_noise_collapse(universes, name="noise_collapse"):
     """The trap: the circuit stops choosing and the Sharpe barely falls.
 
     It is the central figure of the paper, and that is why it carries both series
     together. The left one shows the portfolio going to 1/N; the right one, that
     the Sharpe does not notice. Separately, each looks like a minor result;
     together they say that the reported metric does not see the failure.
+
+    `universes` is a list of (levels, fraction, sharpe, equal_sharpe), one row of
+    panels each. Which universe is in which row is said in the caption.
     """
     _setup()
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.2, 2.9))
-    x = np.arange(len(levels))
-    labels = [f"{p:g}" for p in levels]
+    fig, axes = plt.subplots(len(universes), 2, squeeze=False,
+                             figsize=(PAGE, 1.85 * len(universes)))
+    for row, (levels, fraction, sharpe, equal_sharpe) in zip(axes, universes):
+        ax, bx = row
+        x = np.arange(len(levels))
 
-    ax.plot(x, fraction, "o-", color=ACCENT, linewidth=1.5, markersize=4)
-    ax.axhline(1.0, color=MUTED, linestyle=":", linewidth=1.1)
-    ax.text(0, 1.0, " equal weight", fontsize=7.5, va="bottom", color=MUTED)
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels)
-    ax.set_ylim(0, 1.08)
-    ax.set_xlabel("depolarising noise p\n(categorical positions, not to scale)")
-    ax.set_ylabel("fraction of the way to 1/N")
+        ax.plot(x, fraction, "o-", color=ACCENT, linewidth=1.5, markersize=4)
+        ax.axhline(1.0, color=MUTED, linestyle=":", linewidth=1.1)
+        ax.text(0, 1.01, "equal weight", va="bottom", color=MUTED_TEXT)
+        ax.set_ylim(0, 1.18)
+        ax.set_ylabel("fraction of the way to 1/N")
 
-    bx.plot(x, sharpe, "o-", color=INK, linewidth=1.5, markersize=4)
-    bx.axhline(equal_sharpe, color=MUTED, linestyle=":", linewidth=1.1)
-    # The line is labelled instead of using a legend: with the curve descending
-    # from left to right, any legend box lands on top of the data.
-    bx.text(0.02, equal_sharpe, " equal weight", fontsize=7.5, va="bottom",
-            color=MUTED)
-    bx.set_xticks(x)
-    bx.set_xticklabels(labels)
-    bx.set_xlabel("depolarising noise p\n(categorical positions, not to scale)")
-    bx.set_ylabel("aggregate Sharpe")
+        bx.plot(x, sharpe, "o-", color=INK, linewidth=1.5, markersize=4)
+        bx.axhline(equal_sharpe, color=MUTED, linestyle=":", linewidth=1.1)
+        # The line is labelled instead of using a legend: with the curve
+        # descending from left to right, any legend box lands on the data.
+        bx.text(0, equal_sharpe, "equal weight", va="bottom", color=MUTED_TEXT)
+        span = max(sharpe) - min(sharpe)
+        bx.set_ylim(min(equal_sharpe, min(sharpe)) - 0.25 * span,
+                    max(sharpe) + 0.25 * span)
+        bx.set_ylabel("aggregate Sharpe")
 
-    # An annotation, "no longer selecting", used to be here and was withdrawn:
-    # turnover against the target does not measure whether the circuit selects.
-    # `note` is kept in the signature and ignored.
-    span = max(sharpe) - min(sharpe)
-    bx.set_ylim(min(equal_sharpe, min(sharpe)) - 0.25 * span,
-                max(sharpe) + 0.25 * span)
-    if universe_label:
-        fig.suptitle(universe_label, fontsize=8.5, color=MUTED, y=1.02)
-    fig.tight_layout()
+        for panel in row:
+            panel.set_xticks(x)
+            panel.set_xticklabels([f"{p:g}" for p in levels])
+            panel.set_xlabel("depolarising noise p (categorical, not to scale)")
+    for letter, panel in zip("abcdefgh", axes.flat):
+        panel.set_title(letter, loc="left", fontsize=LETTERING, fontweight="bold")
     return _save(fig, name)
 
 
 def figure_size_scaling(sizes, vqa, best_classical, equal, name="size_scaling",
-                         min_variance=None, sd=None, n_draws=None):
+                         min_variance=None, sd=None):
     """The circuit sits between 1/N and minimum variance at all sizes.
 
     `sd` is {series: standard deviation across draws}. The bars are that
     standard deviation, not a confidence interval: with five nested draws there
-    is no basis for one, and the axis says so.
+    is no basis for one, and the caption says so.
     """
     _setup()
-    fig, ax = plt.subplots(figsize=(6.0, 3.2))
+    fig, ax = plt.subplots(figsize=(COLUMN, 2.9))
     x = np.asarray(sizes, dtype=float)
     sd = sd or {}
     top = min_variance if min_variance is not None else best_classical
@@ -270,13 +281,12 @@ def figure_size_scaling(sizes, vqa, best_classical, equal, name="size_scaling",
     series(equal, "equal_weight", "^:", MUTED, "equal weight", linewidth=1.2, markersize=4)
 
     ax.set_xlabel("number of assets")
-    draws = f"mean and s.d. over {n_draws} draws" if n_draws else "mean over draws"
-    ax.set_ylabel(f"aggregate Sharpe\n({draws})")
+    ax.set_ylabel("aggregate Sharpe")
     ax.set_xticks(x)
-    # The legend goes BELOW: the series fill the whole box and any inner position
-    # covered data.
-    ax.legend(frameon=False, fontsize=8, ncol=2, loc="upper center",
-              bbox_to_anchor=(0.5, -0.22), handlelength=1.6, columnspacing=1.2)
+    # The legend goes ABOVE the axes: the series fill the whole box and any inner
+    # position covered data.
+    ax.legend(frameon=False, ncol=2, loc="lower center",
+              bbox_to_anchor=(0.45, 1.0), handlelength=1.6, columnspacing=1.0)
     return _save(fig, name)
 
 
@@ -290,19 +300,17 @@ def figure_effort_robustness(arms, labels, name="effort_robustness"):
     and the quantum one is fragile to everything.
     """
     _setup()
-    fig, ax = plt.subplots(figsize=(6.0, 3.0))
+    fig, ax = plt.subplots(figsize=(COLUMN, 2.1))
     colours = [MUTED, LIGHT, ACCENT]
     for i, (key, values) in enumerate(arms.items()):
         v = np.asarray(values, dtype=float)
         y = np.full_like(v, i, dtype=float) + np.random.default_rng(i).normal(0, 0.06, len(v))
         ax.scatter(v, y, s=13, color=colours[i % len(colours)],
-                   edgecolor=INK, linewidth=0.25, alpha=0.75, zorder=2)
+                   edgecolor=INK, linewidth=0.4, alpha=0.75, zorder=2)
         ax.scatter([v.min()], [i], s=70, marker="|", color=INK, zorder=3,
                    linewidth=1.6)
     ax.set_yticks(range(len(arms)))
     ax.set_yticklabels(labels)
-    ax.set_xlabel("training cost attained (lower is better)\n"
-                  "each point is one of the 126 configurations; "
-                  "the bar marks the best of each arm", fontsize=8.5)
+    ax.set_xlabel("training cost (lower is better)")
     ax.invert_xaxis()
     return _save(fig, name)
