@@ -48,7 +48,7 @@ covers 2018-2024.
 |---|---|---|
 | `backtest_<universe>_<cost>bps_<first>_<last>.csv` | `run_backtest.py` | Rolling backtest of five classical methods and five seeds of the circuit, at 0 and 10 bp, over the years in the file name |
 | `final_analysis_<cost>bps.csv` | `run_final_analysis.py` | Sharpe-difference tests against `1/N` on the declared metric, with Holm correction per universe |
-| `configuration_ledger.json` | `build_ledger.py` | Count of every configuration evaluated in the project, from the declared grids |
+| `configuration_ledger.json` | `build_ledger.py` | Count of the configurations evaluated in the project, from grids transcribed in the script. It is not an exact inventory of the files in this directory; `REPRODUCE.md` lists the differences |
 | `block_deflation_<count>.json` | `run_block_deflation_and_drift.py` | Deflated threshold at the ledger count in the file name, equicorrelated and block-structured; the article quotes the largest count |
 | `drift_robustness_10bps.csv` | `run_block_deflation_and_drift.py` | The 45 series of the final analysis and the 1/N reference of each universe, with turnover measured against target and against drifted weights |
 | `final_analysis_10bps_realised.csv` | `run_realised_turnover.py` | The final analysis at 10 bp with costs charged on realised turnover; these are the 10 bp figures of the article |

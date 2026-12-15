@@ -225,7 +225,11 @@ checked: the backtests, permutations, budget sweeps and random-tilt controls of
 the inherited universes (`u5`, `u10`, `u15`), the random-tilt controls of the
 other two, `ansatz_sweep_u10.csv`, `benchmark_robustness.csv`,
 `sensitivity_broad.csv` and `strong_vqa_broad.csv`. `results/README.md` names
-the script that writes each one.
+the script that writes each one. For the inherited universes over 2016-2024,
+`python scripts/run_backtest.py --cost-bps 10` writes the three backtests at
+10 bp, and `python scripts/run_permutation.py --universe <name>` and
+`python scripts/run_random_tilt.py --universe <name>` write `permutation_<name>.csv`
+and `random_tilt_<name>.csv`; `u15` is the default universe of both.
 
 
 ## Order of the steps, and one deviation
@@ -253,6 +257,17 @@ and the article does not use it.
 files, so that it also includes what was run and discarded. The grids are
 transcribed by hand in the `GRIDS` table of that script; nothing checks them
 against the scripts that run the experiments.
+
+The ledger is therefore not an exact inventory of the stored files, and
+comparing the two shows differences in both directions. The `backtest` family
+counts 50 series more than are stored: it assumes two ranges of years and two
+cost levels for four universes, whereas the sector universe has one range and
+the inherited universes have no stored backtest at 10 bp from 2018. Three sets
+of series are stored and not counted: the budget sweep of the sector universe
+(5), its random-tilt controls (16) and the 20 classical variants of
+`benchmark_robustness.csv`. The differences nearly cancel, 50 against 41, and
+the threshold is insensitive to a difference of that size: the equicorrelated
+threshold is 3.91 at 1,917 configurations and 3.93 at 2,045.
 
 **The warm start of the effort sweep is not exactly 1/N.** The analysis plan
 describes the `uniform` initialisation as a warm start exactly at 1/N. The code

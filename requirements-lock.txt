@@ -1,6 +1,6 @@
 # Versions of every package in the environment on 14 December 2026: the
-# dependencies declared in pyproject.toml and everything they pull in, plus
-# ruff, which the workflow runs. Every package listed here that the lock
+# dependencies declared in pyproject.toml, with the development extras, and
+# everything they pull in. Every package listed here that the lock
 # committed on 1 September 2026 also listed is at the version given there,
 # the direct dependencies among them. That lock did not list the full closure; of the
 # packages added here, certifi, pytz and tzdata are releases later than the
